@@ -112,6 +112,7 @@ export function render() {
   }
   document.querySelector("#header-coins").textContent = balance(state);
   app.innerHTML = pages[current]();
+  document.body.classList.toggle("entry", Boolean(app.querySelector(".entry-screen")));
 }
 
 export function tag(text, variant = "", glyph = "") {

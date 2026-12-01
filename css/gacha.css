@@ -2,6 +2,141 @@
    負責人：主視覺。只改自己負責的檔案；要改別人的檔案，先在 PR 裡說明。 */
 
 /* 偏好設定視窗裡的試玩 ID */
-.id-card { border: 1px dashed #6b5290; border-radius: 12px; padding: 10px 12px; background: #1d1530; color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
-.id-card b { color: var(--green); font-family: ui-monospace, Menlo, monospace; font-size: 1.05rem; letter-spacing: .04em; }
-.id-card small { display: block; margin-top: 3px; font-size: .78rem; }
+.id-card { border: 1px dashed #6b5290; border-radius: 12px; padding: 10px 12px; background: #1d1530; color: var(--muted); font-size: var(--fs-14); margin-bottom: 12px; }
+.id-card b { color: var(--green); font-family: ui-monospace, Menlo, monospace; font-size: var(--fs-16); letter-spacing: .04em; }
+.id-card small { display: block; margin-top: 3px; font-size: var(--fs-12); }
+
+/* 新扭蛋機（透明水晶）＋稜光流線背景 */
+.hero-art { display: grid; place-items: center; isolation: isolate; }
+.hero-art::before { content: ""; position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%; z-index: 0;
+  background: conic-gradient(from 200deg, rgba(143,247,228,.2), rgba(195,176,255,.26), rgba(255,154,214,.2), rgba(255,201,138,.16), rgba(143,247,228,.2));
+  filter: blur(30px); animation: prism-spin 40s linear infinite; }
+
+.prism-streams { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
+.prism-streams path { fill: none; stroke: url(#prism-grad); stroke-linecap: round; }
+.prism-base path { stroke-width: 1.2; stroke-opacity: .32; }
+.prism-flow path { stroke-width: 2.2; stroke-opacity: .9; stroke-dasharray: 50 220; animation: prism-dash 9s linear infinite; }
+.prism-flow path:nth-child(2n) { animation-duration: 12s; animation-direction: reverse; }
+.prism-flow path:nth-child(3n) { animation-duration: 15s; }
+.prism-spark { fill: #fff; transform-box: fill-box; transform-origin: center; animation: prism-twinkle 3s ease-in-out infinite; }
+.draw-modal { display: grid; place-items: center; padding: 8px 0; }
+@keyframes prism-dash { to { stroke-dashoffset: -540; } }
+@keyframes prism-twinkle { 0%, 100% { opacity: .1; scale: .6; } 50% { opacity: .95; scale: 1.2; } }
+@keyframes prism-spin { to { rotate: 360deg; } }
+@media (max-width: 660px) {
+  .hero-art { aspect-ratio: 1 / 1; }
+}
+@media (prefers-reduced-motion: reduce) { .hero-art::before, .prism-flow path, .prism-spark { animation: none; } }
+
+/* 打字機標題（T2）：隱形的完整句子先佔位，文字從游標處一個字一個字長出來；標題固定一行 */
+.hero h1.typewriter { display: inline-grid; white-space: nowrap; line-height: 1.2; font-size: min(var(--fs-40), max(var(--fs-28), 5vw)); }
+.typewriter > * { grid-area: 1 / 1; }
+.typewriter .ghost { visibility: hidden; }
+.typewriter .live { justify-self: start; }
+.typewriter .ch { display: none; }
+.typewriter .ch.on { display: inline; }
+/* 游標本身寬度是 0（浮在文字右邊），標題寬度從頭到尾都不變，頁面不會跟著縮放 */
+.typewriter .caret { display: inline-block; position: relative; width: 0; height: .95em; vertical-align: -.08em; }
+.typewriter .caret::after { content: ""; position: absolute; left: 3px; top: 0; width: 3px; height: 100%; border-radius: 2px; background: #fff; box-shadow: 0 0 10px #c3b0ff; animation: caret-blink 1s steps(1) infinite; }
+@keyframes caret-blink { 50% { opacity: 0; } }
+/* 副標題（S2）：只在逗號後換行，每句話不拆開 */
+.hero-copy p.phrases { max-width: 30em; }
+.phrases span { display: inline-block; }
+/* 手機：標題字級依卡片寬度計算，任何手機都放得下一行 */
+@media (max-width: 660px) { .hero-copy { container-type: inline-size; } .hero h1.typewriter { font-size: min(var(--fs-28), calc(100cqw / 11.6)); max-width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .typewriter .ch { display: inline; } .typewriter .caret { display: none; } }
+/* 任何元素多出一點點，都不讓整頁可以左右滑動（避免 iPhone 自動縮放頁面） */
+html, body { overflow-x: clip; }
+
+/* ===================================================================
+   入口頁：① LINE 登入（L2 水晶卡片）② 興趣偏好（P2 主題小卡＋K3 水晶滑軌）
+   進入口頁時（body.entry）先隱藏頁首、導覽列與頁尾
+   =================================================================== */
+body.entry .header, body.entry .footer, body.entry .nav { display: none; }
+body.entry .main { margin-top: 0; }
+.entry-screen { min-height: 100dvh; display: grid; align-content: center; gap: 14px; padding-block: 24px 32px; width: min(100%, 440px); margin: 0 auto; }
+.entry-brand { display: flex; align-items: center; gap: 10px; }
+.entry-brand img { width: 40px; height: 40px; filter: drop-shadow(0 0 5px rgba(169,139,255,.28)); }
+.entry-brand b { display: block; font: 900 var(--fs-20) var(--font-head); line-height: 1.1; white-space: nowrap; }
+.entry-brand small { display: block; color: #d5c4e6; font: 700 var(--fs-12) var(--font-head); letter-spacing: .08em; }
+/* 登入卡片：沿用水晶卡片的內部切角與稜鏡邊 */
+.login-card { --c: #c08cff; position: relative; border-radius: 26px; padding: 26px 20px; display: grid; gap: 14px; justify-items: center; text-align: center; container-type: inline-size;
+  background: linear-gradient(118deg, transparent 0 30%, rgba(255,255,255,.10) 30% 31.5%, transparent 31.5% 36%, rgba(255,255,255,.05) 36% 44%, transparent 44%), linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, transparent), color-mix(in srgb, var(--c) 3%, transparent));
+  box-shadow: inset 0 0 0 4px rgba(6,5,11,.35), inset 0 0 0 5px color-mix(in srgb, var(--c) 30%, transparent), inset 0 0 24px color-mix(in srgb, var(--c) 22%, transparent), 0 12px 30px rgba(0,0,0,.3); }
+.login-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: .85;
+  background: conic-gradient(from 210deg, var(--c), #8ff7e4, #c3b0ff, #ff9ad6, #ffc98a, var(--c));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.login-machine { width: 58%; max-width: 230px; filter: drop-shadow(0 12px 20px rgba(0,0,0,.5)); }
+.login-title { margin: 0; font: 900 min(var(--fs-28), 7.4cqw) var(--font-head); white-space: nowrap;
+  background-image: var(--text-aurora); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: text-flow 8s linear infinite; }
+.login-sub { margin: 0; color: var(--muted); font-size: var(--fs-14); }
+.login-actions { width: 100%; display: grid; gap: 8px; container-type: inline-size; }
+.btn.line-login { width: 100%; min-height: 50px; background: #06c755; color: #fff; box-shadow: 0 3px 0 #04913e; font-size: var(--fs-16); }
+.btn.line-login:hover { background: #05b84e; }
+.demo-tag { font-size: var(--fs-12); font-weight: 800; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.22); margin-left: 6px; }
+/* 隱私說明：和綠色按鈕同寬、固定一行，字會自動縮到剛好放得下（最大 12px） */
+.login-note { margin: 0; color: var(--muted); white-space: nowrap; text-align: center; font-size: min(var(--fs-12), 3.6cqw); }
+.login-sub, .login-note { text-shadow: 0 0 1px rgba(6,5,11,1), 0 0 6px rgba(6,5,11,.95); }
+
+/* 偏好頁 */
+.pref-step { font-size: var(--fs-12); letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.pref-title { margin: 0; font: 900 var(--fs-28) var(--font-head); line-height: 1.2;
+  background-image: var(--text-aurora); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: text-flow 8s linear infinite; }
+.pref-form { display: grid; gap: 16px; margin: 0; }
+.pref-q { display: grid; gap: 8px; }
+.pref-q legend { font: 700 var(--fs-14) var(--font-head); margin-bottom: 8px; padding: 0; }
+.pref-submit { width: 100%; min-height: 50px; margin-top: 6px; }
+/* P2 主題小卡 */
+.topic-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.topic-tile { --c: #a98bff; position: relative; display: flex; align-items: center; gap: 9px; padding: 12px 10px; border-radius: 16px; cursor: pointer; font-weight: 700; font-size: var(--fs-14);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, transparent), color-mix(in srgb, var(--c) 3%, transparent)); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); transition: box-shadow .25s, border-color .25s; }
+.topic-tile input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.topic-tile .orb { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: var(--fs-12); font-weight: 800;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), var(--c) 45%, rgba(0,0,0,.2) 100%); box-shadow: 0 0 12px var(--c); }
+.topic-tile:has(input:checked) { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 18px color-mix(in srgb, var(--c) 45%, transparent); }
+.topic-tile:has(input:checked)::after { content: "✓"; position: absolute; top: 6px; right: 10px; font-size: var(--fs-12); color: #fff; }
+.topic-tile:has(input:focus-visible) { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+/* K3 水晶滑軌：偏好的時間、推薦方式，以及試玩回饋的選擇題 */
+.track, .radio-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; padding: 4px; border-radius: 16px; margin-top: 0;
+  background: linear-gradient(118deg, transparent 0 30%, rgba(255,255,255,.07) 30% 31.5%, transparent 31.5%), rgba(6,5,11,.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), inset 0 0 18px rgba(192,140,255,.14); }
+.track label, .radio-row label { position: relative; cursor: pointer; }
+.track input, .radio-row input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.track span, .radio-row span { display: flex; align-items: center; justify-content: center; min-height: 42px; padding: 8px 6px; border: 0; border-radius: 12px; color: var(--muted); font-weight: 700; font-size: var(--fs-14); text-align: center; background: transparent; transition: background .25s, color .25s, box-shadow .25s; }
+.track input:checked + span, .radio-row input:checked + span { color: #fff; border: 0; background: linear-gradient(180deg, rgba(192,140,255,.42), rgba(192,140,255,.16)); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(192,140,255,.7), 0 0 14px rgba(192,140,255,.4); }
+.track input:focus-visible + span, .radio-row input:focus-visible + span { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+/* ===================================================================
+   扭蛋機（空機器＋可動零件，程式在 pages/gacha-machine.js）
+   座標以 900×900 圖片為準，--u 換算成百分比
+   =================================================================== */
+.gm { --u: calc(100% / 900); position: relative; z-index: 2; height: 92%; aspect-ratio: 1; max-width: 100%; isolation: isolate; }
+.draw-modal .gm { width: min(100%, 320px); height: auto; margin: 0 auto; }
+.gm img { position: absolute; inset: auto; width: auto; height: auto; max-width: none; object-fit: fill; -webkit-mask-image: none; mask-image: none; }
+.gm .gm-machine { inset: 0; width: 100%; height: 100%; z-index: 2; filter: drop-shadow(0 16px 26px rgba(0,0,0,.55)); }
+/* 扭蛋在機器後面，從透明球罩透出來 */
+.gm-balls { position: absolute; inset: 0; z-index: 1;
+  -webkit-mask-image: radial-gradient(ellipse calc(244 * 100% / 900) calc(172 * 100% / 900) at calc(449 * 100% / 900) calc(228 * 100% / 900), #000 99%, transparent 100%);
+  mask-image: radial-gradient(ellipse calc(244 * 100% / 900) calc(172 * 100% / 900) at calc(449 * 100% / 900) calc(228 * 100% / 900), #000 99%, transparent 100%); }
+.gm .gm-balls img { left: 0; top: 0; width: calc(96 * 100% / 900); will-change: transform; }
+.gm .gm-p { left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); translate: -50% -50%; z-index: 3; }
+/* 轉鈕轉兩圈，三個齒輪跟著轉（大、中齒輪方向相反，像咬合在一起） */
+.gm.spinning .gm-knob { animation: gm-spin 1.8s cubic-bezier(.45, 0, .2, 1) forwards; --deg: 720deg; }
+.gm.spinning [data-gear="1"] { animation: gm-spin 1.8s cubic-bezier(.45, 0, .2, 1) forwards; --deg: -540deg; }
+.gm.spinning [data-gear="2"] { animation: gm-spin 1.8s cubic-bezier(.45, 0, .2, 1) forwards; --deg: 780deg; }
+.gm.spinning [data-gear="3"] { animation: gm-spin 1.8s cubic-bezier(.45, 0, .2, 1) forwards; --deg: -820deg; }
+@keyframes gm-spin { to { rotate: var(--deg); } }
+/* 出口掉出扭蛋 → 彈到中央放大 → 閃光 → 換成打開的扭蛋 */
+.gm .gm-drop { opacity: 0; }
+.gm .gm-drop.fall { filter: drop-shadow(0 0 8px var(--glow)) drop-shadow(0 0 20px var(--glow)); animation: gm-fall .9s cubic-bezier(.3, 0, .4, 1) forwards; }
+@keyframes gm-fall { 0% { opacity: 0; translate: -50% -140%; } 15% { opacity: 1; } 55% { translate: -50% -50%; } 70% { translate: -50% -78%; } 82% { translate: -50% -50%; } 90% { translate: -50% -60%; } 100% { opacity: 1; translate: -50% -50%; } }
+.gm .gm-drop.pop { z-index: 5; opacity: 1; animation: gm-pop .7s cubic-bezier(.34, 1.4, .64, 1) forwards; }
+@keyframes gm-pop { to { left: 50%; top: 42%; width: calc(260 * 100% / 900); } }
+.gm .gm-drop.gone { opacity: 0; }
+.gm-flash { position: absolute; z-index: 5; left: 50%; top: 42%; width: 80%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(circle, #fff 0%, var(--glow, #fff) 22%, transparent 62%); }
+.gm-flash.on { animation: gm-flash .7s ease-out forwards; }
+@keyframes gm-flash { 0% { opacity: 0; scale: .3; } 30% { opacity: .95; } 100% { opacity: 0; scale: 1.5; } }
+.gm .gm-open { z-index: 6; left: 50%; top: 42%; width: calc(320 * 100% / 900); translate: -50% -50%; opacity: 0; scale: .7; filter: drop-shadow(0 0 18px var(--glow)) drop-shadow(0 0 40px var(--glow)); }
+.gm .gm-open.on { animation: gm-open .5s cubic-bezier(.34, 1.6, .64, 1) forwards; }
+@keyframes gm-open { to { opacity: 1; scale: 1; } }
+@media (max-width: 660px) { .gm { height: 94%; } }

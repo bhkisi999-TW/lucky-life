@@ -3,14 +3,114 @@
 // 負責人：主視覺
 import { topics, rarity } from "../content.js";
 import { icon } from "../icons.js";
-import { dayKey, balance, checkedIn, todayRuns, activeRun, drawPlan, drawOdds, costFor, checkinCoins, paidRerollCoins } from "../model.js";
+import { dayKey, balance, checkedIn, todayRuns, activeRun, drawPlan, drawOdds, costFor, checkinCoins, paidRerollCoins, missionById } from "../model.js";
 import {
-  state, drawing, setDrawing, dialog, mutate, render, say, view, escape, tag, button, modal, selectOptions,
+  state, drawing, setDrawing, dialog, mutate, render, say, view, escape, tag, button, modal,
   registerPage, registerActions, registerForms,
 } from "../core.js";
 import { showTask } from "./missions.js";
+import { machineHTML, playDraw } from "./gacha-machine.js";
+
+// 稜光流線：彩虹光線從上方流下，碰到扭蛋機就彎曲繞開（樣式在 css/gacha.css）
+const streamPaths = [
+  "M-30 -10 C 40 -6, 62 90, 70 150 S 60 250, 120 330",
+  "M-30 22 C 30 26, 46 100, 52 152 S 40 248, 90 330",
+  "M-30 54 C 18 60, 30 112, 34 156 S 20 246, 56 330",
+  "M330 -10 C 260 -6, 238 90, 230 150 S 240 250, 180 330",
+  "M330 22 C 270 26, 254 100, 248 152 S 260 248, 210 330",
+  "M330 54 C 282 60, 270 112, 266 156 S 280 246, 244 330",
+];
+const sparks = [[34, 70, 1.6, 0], [268, 52, 1.4, -1], [22, 210, 1.2, -2], [280, 196, 1.6, -0.5], [150, 18, 1.2, -1.6], [60, 290, 1.4, -2.4], [244, 286, 1.2, -0.9]];
+const prismStreams = `<svg class="prism-streams" viewBox="0 0 300 300" preserveAspectRatio="xMidYMid meet">
+  <defs><linearGradient id="prism-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff7e4"/><stop offset=".35" stop-color="#c3b0ff"/><stop offset=".7" stop-color="#ff9ad6"/><stop offset="1" stop-color="#ffc98a"/></linearGradient></defs>
+  <g class="prism-base">${streamPaths.map(d => `<path d="${d}"/>`).join("")}</g>
+  <g class="prism-flow">${streamPaths.map(d => `<path d="${d}"/>`).join("")}</g>
+  <g>${sparks.map(([x, y, r, delay]) => `<circle class="prism-spark" cx="${x}" cy="${y}" r="${r}" style="animation-delay:${delay}s"/>`).join("")}</g>
+</svg>`;
+
+// 打字機標題（T2 循環）：先只有游標 → 一個字一個字打出來 → 停 3 秒 → 刪掉 → 重打
+// 第一次打字比較快；首頁重新畫面時，會接著目前的進度，不會從頭開始
+const TITLE = "今天，抽一顆人生扭蛋。";
+const titleChars = [...TITLE];
+const tw = { shown: 0, holding: false, first: true, timer: null };
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function typewriterHTML() {
+  const shown = reducedMotion() ? titleChars.length : tw.shown;
+  const chars = titleChars.map((c, i) => `<span class="ch${i < shown ? " on" : ""}">${c}</span>`);
+  chars.splice(shown, 0, `<span class="caret${tw.holding ? " hold" : ""}"></span>`);
+  return `<span class="ghost" aria-hidden="true">${TITLE}</span><span class="live" aria-hidden="true">${chars.join("")}</span>`;
+}
+function paintTitle() {
+  const live = document.querySelector("#main-title .live");
+  if (!live) return;
+  const chars = live.querySelectorAll(".ch");
+  const caret = live.querySelector(".caret");
+  chars.forEach((ch, i) => ch.classList.toggle("on", i < tw.shown));
+  caret.classList.toggle("hold", tw.holding);
+  if (tw.shown) chars[tw.shown - 1].after(caret); else live.prepend(caret);
+}
+function typewriterStep(phase = "start") {
+  clearTimeout(tw.timer);
+  if (reducedMotion()) return;
+  const next = (ms, p) => { tw.timer = setTimeout(() => typewriterStep(p), ms); };
+  if (phase === "start") return next(tw.first ? 400 : 600, "type");
+  if (phase === "type") {
+    tw.holding = false;
+    if (tw.shown < titleChars.length) { tw.shown++; paintTitle(); return next(tw.first ? 70 : 120, "type"); }
+    tw.first = false; tw.holding = true; paintTitle(); return next(3000, "erase");
+  }
+  if (phase === "erase") {
+    tw.holding = false;
+    if (tw.shown > 0) { tw.shown--; paintTitle(); return next(45, "erase"); }
+    return next(0, "start");
+  }
+}
+typewriterStep();
+
+// ===== 入口：① LINE 登入頁（示範）→ ② 第一次登入的興趣偏好頁 → 首頁 =====
+const topicColors = { ai: "#ff7cc8", reading: "#4fe0c8", life: "#ffc857", health: "#7cf08a", career: "#a98bff" };
+const track = (name, options, value) => `<div class="track" role="radiogroup">${options.map(([v, label]) =>
+  `<label><input type="radio" name="${name}" value="${v}"${String(v) === String(value) ? " checked" : ""}><span>${label}</span></label>`).join("")}</div>`;
+
+// 偏好題目：偏好頁與右上角「設定」視窗共用
+function prefFields(pref, scenario = "") {
+  const topic = scenario || pref?.topic || "ai";
+  const tiles = Object.entries(topics).map(([id, t]) => `<label class="topic-tile" style="--c:${topicColors[id]}">
+    <input type="radio" name="topic" value="${id}"${id === topic ? " checked" : ""}><span class="orb">${t.mark}</span><span>${t.label}</span></label>`).join("");
+  return `<fieldset class="pref-q"><legend>想試的主題</legend><div class="topic-tiles">${tiles}</div></fieldset>
+    <fieldset class="pref-q"><legend>每天可投入的時間</legend>${track("minutes", [[30, "30 分鐘"], [60, "60 分鐘"], [180, "3 小時"]], scenario ? 30 : pref?.minutes || 30)}</fieldset>
+    <fieldset class="pref-q"><legend>推薦方式</legend>${track("mode", [["rotate", "輪替探索"], ["focus", "單一主題"]], scenario ? "focus" : pref?.mode || "rotate")}</fieldset>`;
+}
+
+function loginPage() {
+  return `<section class="entry-screen login-screen" aria-labelledby="login-title">
+    <div class="login-card">
+      <div class="entry-brand"><img src="logo-icon.webp" alt="" width="40" height="40"><span><b>Lucky Life</b><small>人生扭蛋</small></span></div>
+      <img class="login-machine" src="gacha-machine.webp" alt="透明水晶扭蛋機">
+      <h1 id="login-title" class="login-title">今天，抽一顆人生扭蛋。</h1>
+      <p class="login-sub">每天一個小任務，累積幸運幣。</p>
+      <div class="login-actions">
+        <button type="button" class="btn line-login" data-action="line-login">使用 LINE 登入<span class="demo-tag">示範</span></button>
+        <p class="login-note">只會取得你的 LINE 使用者 ID，不會讀取姓名與照片。</p>
+      </div>
+    </div>
+  </section>`;
+}
+
+function prefPage() {
+  return `<section class="entry-screen pref-screen" aria-labelledby="pref-title">
+    <div class="entry-brand"><img src="logo-icon.webp" alt="" width="40" height="40"><span><b>Lucky Life</b><small>人生扭蛋</small></span></div>
+    <span class="pref-step">步驟 2／2・興趣偏好</span>
+    <h1 id="pref-title" class="pref-title">你想從哪裡開始？</h1>
+    <form data-form="preference" class="pref-form">
+      ${prefFields(null)}
+      <button class="btn primary pref-submit" type="submit">完成，開始抽扭蛋 ✦</button>
+    </form>
+  </section>`;
+}
 
 function home() {
+  if (!state.profile) return state.login ? prefPage() : loginPage();
   const now = Date.now();
   const today = dayKey(now);
   const used = todayRuns(state, today).length;
@@ -18,7 +118,9 @@ function home() {
   const active = activeRun(state, now);
   const plan = drawPlan(state, now);
   const title = plan.kind === "paid" ? `用 ${paidRerollCoins} 幸運幣重抽` : plan.kind === "free" ? "免費重抽" : "抽一顆扭蛋";
-  const mainAction = active
+  const mainAction = drawing
+    ? button("draw", "扭蛋滾動中…", "primary draw", { glyph: "capsule", disabled: true })
+    : active
     ? button("task", "查看手上的任務", "primary draw", { id: active.id, glyph: "list" })
     : button("draw", drawing ? "扭蛋滾動中…" : title, "primary draw", { glyph: "capsule", disabled: drawing || Boolean(state.profile && (plan.error || balance(state) < costFor(plan.kind))) });
   const sub = !state.profile ? "首次試玩先選主題與時間"
@@ -29,10 +131,10 @@ function home() {
   return `<section class="hero" aria-labelledby="main-title">
     <div class="hero-copy">
       <span class="kicker">${icon("sparkles")} 每日短任務</span>
-      <h1 id="main-title">今天，抽一顆<br><strong>人生扭蛋。</strong></h1>
-      <p>做一件今天能完成的小任務，領取幸運幣，解鎖相關資源與示範優惠。</p>
+      <h1 id="main-title" class="typewriter" aria-label="${TITLE}">${typewriterHTML()}</h1>
+      <p class="phrases"><span>做一件今天能完成的小任務，</span><span>領取幸運幣，</span><span>解鎖相關資源與示範優惠。</span></p>
     </div>
-    <div class="hero-art${drawing ? " drawing" : ""}" aria-hidden="true"><img src="${drawing && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'capsules-bounce.webp' : 'gacha-idle.webp'}" fetchpriority="high" alt=""></div>
+    <div class="hero-art${drawing ? " drawing" : ""}">${prismStreams}${machineHTML()}</div>
     <div class="hero-action">${mainAction}<span class="hint">${sub}</span></div>
   </section>
   <section class="strip" aria-label="今日試玩狀態">
@@ -56,12 +158,10 @@ export function showProfile(scenario = "", thenDraw = false) {
   const submitLabel = thenDraw ? "儲存並抽扭蛋" : "儲存偏好";
   modal("設定試玩偏好", tag("快速開始", "", "settings"),
     active ? "今天已抽到的任務會保留，新設定從下一次抽取生效。" : "用暱稱即可試玩。偏好會決定下一張任務卡的主題與時間。",
-    `<form data-form="profile" data-draw="${thenDraw}">
+    `<form data-form="profile" data-draw="${thenDraw}" class="pref-form">
       ${pref?.user_id ? `<p class="id-card">試玩 ID：<b>${pref.user_id}</b></p>` : ""}
       <label>試玩暱稱（選填）<input name="nickname" maxlength="16" autocomplete="off" placeholder="例如：小幸運" value="${escape(pref?.nickname)}"></label>
-      <label>推薦模式<select name="mode">${selectOptions([["rotate", "輪替推薦・探索不同主題"], ["focus", "單一主題・集中練習"]], scenario ? "focus" : pref?.mode || "rotate")}</select></label>
-      <label>想試的主題<select name="topic">${selectOptions(Object.entries(topics).map(([id, data]) => [id, data.label]), selected)}</select></label>
-      <label>可用時間<select name="minutes">${selectOptions([[30, "30 分鐘以內"], [60, "60 分鐘以內"], [180, "3 小時以內"]], scenario ? 30 : pref?.minutes || 30)}</select></label>
+      ${prefFields(pref, scenario)}
       <div class="actions"><button class="btn primary" type="submit">${submitLabel}</button>${state.runs.length || state.ledger.length ? button("reset", "重新開始試玩", "text") : ""}</div>
     </form>`);
 }
@@ -89,21 +189,19 @@ export async function draw() {
   if (balance(state) < costFor(plan.kind)) throw new Error("幸運幣不足，無法重抽。");
   setDrawing(true);
   if (dialog.open) dialog.close();
-  render();
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!reduced) {
-    if (view() !== "home") {
-      modal("扭蛋滾動中…", "", "", '<img src="capsules-bounce.webp" alt="球罩裡的彩色扭蛋正在滾動" style="width:100%;border-radius:12px">');
-    } else {
-      document.querySelector(".hero-art")?.scrollIntoView({ block: "nearest" });
-    }
-    await new Promise(resolve => setTimeout(resolve, 3100));
-  }
+  // 先決定抽到哪一張任務（存進資料），動畫才知道要掉出哪一種稀有度的扭蛋
   let run;
   try {
     run = await mutate({ type: "draw", kind: plan.kind, replaceId: plan.replaceId });
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (view() !== "home") modal("扭蛋滾動中…", "", "", `<div class="draw-modal">${machineHTML("扭蛋機正在轉動")}</div>`);
+      const stage = (dialog.open ? dialog : document).querySelector(".gm");
+      stage?.scrollIntoView({ block: "nearest" });
+      await playDraw(stage, missionById.get(run.missionId).rarity);
+    }
   } finally {
     setDrawing(false);
+    if (dialog.open) dialog.close();
     render();
   }
   showTask(run.id, true);
@@ -112,6 +210,7 @@ export async function draw() {
 registerPage("home", home);
 
 registerActions({
+  "line-login": () => mutate({ type: "login" }),
   profile: () => showProfile(),
   scenario: id => showProfile(id, !activeRun(state, Date.now()) && !todayRuns(state, dayKey()).length),
   rules: () => showRules(),
@@ -123,6 +222,11 @@ registerActions({
 });
 
 registerForms({
+  preference: async (form, values) => {
+    await mutate({ type: "profile", profile: { ...values, minutes: Number(values.minutes) } });
+    say(`歡迎！你的試玩 ID 是 ${state.profile.user_id}`);
+    await draw();
+  },
   profile: async (form, values) => {
     const thenDraw = form.dataset.draw === "true";
     await mutate({ type: "profile", profile: { ...values, minutes: Number(values.minutes) } });

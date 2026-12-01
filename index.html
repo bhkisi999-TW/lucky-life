@@ -3,11 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#050816">
+  <meta name="theme-color" content="#0d0b1a">
   <meta name="robots" content="noindex, nofollow">
   <meta name="description" content="Lucky Life 人生扭蛋。抽一個今天做得完的任務，累積能力與幸運幣。">
   <title>Lucky Life 人生扭蛋</title>
-  <link rel="preload" as="image" href="capsules-bounce.webp" media="(prefers-reduced-motion: no-preference)">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" as="image" href="img/gacha/machine-empty.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700&family=Outfit:wght@500;700;800&display=swap">
@@ -20,10 +22,14 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="backdrop" aria-hidden="true">
+    <div class="facets"></div><div class="fade"></div>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="backdrop-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ff7e4"/><stop offset=".35" stop-color="#c3b0ff"/><stop offset=".7" stop-color="#ff9ad6"/><stop offset="1" stop-color="#ffc98a"/></linearGradient></defs><g class="base"><path pathLength="100" d="M3 -5 C 12 15, 1 35, 6 55 S 14 85, 4 105"/><path pathLength="100" d="M8 -5 C 15 18, 5 38, 10 58 S 18 88, 9 105"/><path pathLength="100" d="M-2 10 C 6 28, -1 48, 3 66 S 9 92, 1 108"/><path pathLength="100" d="M97 -5 C 88 15, 99 35, 94 55 S 86 85, 96 105"/><path pathLength="100" d="M92 -5 C 85 18, 95 38, 90 58 S 82 88, 91 105"/><path pathLength="100" d="M102 10 C 94 28, 101 48, 97 66 S 91 92, 99 108"/></g><g class="flow"><path pathLength="100" d="M3 -5 C 12 15, 1 35, 6 55 S 14 85, 4 105"/><path pathLength="100" d="M8 -5 C 15 18, 5 38, 10 58 S 18 88, 9 105"/><path pathLength="100" d="M-2 10 C 6 28, -1 48, 3 66 S 9 92, 1 108"/><path pathLength="100" d="M97 -5 C 88 15, 99 35, 94 55 S 86 85, 96 105"/><path pathLength="100" d="M92 -5 C 85 18, 95 38, 90 58 S 82 88, 91 105"/><path pathLength="100" d="M102 10 C 94 28, 101 48, 97 66 S 91 92, 99 108"/></g></svg>
+    <i class="spark" style="left:6%;top:18%;animation-delay:0s"></i><i class="spark" style="left:93%;top:12%;animation-delay:-1s"></i><i class="spark" style="left:4%;top:52%;animation-delay:-2s"></i><i class="spark" style="left:95%;top:46%;animation-delay:-0.6s"></i><i class="spark" style="left:11%;top:80%;animation-delay:-1.6s"></i><i class="spark" style="left:88%;top:76%;animation-delay:-2.4s"></i><i class="spark" style="left:50%;top:4%;animation-delay:-0.9s"></i><i class="spark" style="left:46%;top:96%;animation-delay:-2.8s"></i>
+  </div>
   <header class="header">
     <div class="nav-shell">
-      <a class="brand" href="#home" aria-label="Lucky Life 人生扭蛋首頁"><span class="brand-icon">✦</span><span><strong>Lucky Life</strong><small>人生扭蛋</small></span></a>
+      <a class="brand" href="#home" aria-label="Lucky Life 人生扭蛋首頁"><img class="brand-icon" src="logo-icon.webp" alt="" width="40" height="40"><span><strong>Lucky Life</strong><small>人生扭蛋</small></span></a>
       <nav class="nav" aria-label="主要導覽">
         <a href="#home" data-view="home"><i data-icon="capsule"></i>扭蛋機</a>
         <a href="#missions" data-view="missions"><i data-icon="list"></i>我的任務</a>

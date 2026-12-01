@@ -1,4 +1,4 @@
-// 幸運幣錢包頁面：示範優惠、我的券、交易紀錄、3D 卡片傾斜
+// 幸運幣錢包頁面：示範優惠、我的券、交易紀錄（3D 傾斜在 effects.js，全站共用）
 // 負責人：錢包組
 import { coupons } from "../content.js";
 import { dayKey, balance, missionById } from "../model.js";
@@ -12,7 +12,7 @@ export function offerCards(offers) {
   const coins = balance(state);
   return offers.map(c => {
     const held = state.vouchers.some(item => item.id === `${c.id}:${today}`);
-    return `<article class="item-card tilt-card">
+    return `<article class="item-card">
       <div><div class="tags">${tag("模擬優惠", "gold")} ${points(c.cost)}</div><h3><span class="mark">${c.mark}</span> ${c.name}</h3><p>${c.merchant}</p></div>
       ${button("redeem", held ? "今日已兌換" : coins < c.cost ? `還差 ${c.cost - coins} 幸運幣` : "兌換示範券", "secondary", { id: c.id, disabled: held || coins < c.cost })}</article>`;
   }).join("");
@@ -24,7 +24,7 @@ function wallet() {
   const offers = [...coupons].sort((a, b) => Number(b.topic === lastTopic) - Number(a.topic === lastTopic));
   const vouchers = [...state.vouchers].reverse().map(v => {
     const c = coupons.find(offer => offer.id === v.couponId);
-    return `<article class="item-card tilt-card"><div><div class="tags">${tag("模擬券", "gold")} ${tag(v.usedAt === null ? "可核銷" : "已核銷", v.usedAt === null ? "success" : "mute")}</div>
+    return `<article class="item-card"><div><div class="tags">${tag("模擬券", "gold")} ${tag(v.usedAt === null ? "可核銷" : "已核銷", v.usedAt === null ? "success" : "mute")}</div>
       <h3>${c.name}</h3><p>兌換於 ${fmtDate.format(v.redeemedAt)}</p></div>
       ${button("voucher", "查看券", "secondary", { id: v.id })}</article>`;
   }).join("");
@@ -62,45 +62,4 @@ registerActions({
   },
   voucher: id => showVoucher(id),
   use: async id => { await mutate({ type: "use", id }); showVoucher(id); say("示範券已核銷。"); },
-});
-
-// 3D 卡片傾斜：示範優惠與我的券（手指或滑鼠移動時往該方向傾斜）
-const tiltMax = 16;
-let tilted = null;
-const noMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-function tilt(card, event) {
-  const r = card.getBoundingClientRect();
-  const x = Math.min(Math.max((event.clientX - r.left) / r.width, 0), 1);
-  const y = Math.min(Math.max((event.clientY - r.top) / r.height, 0), 1);
-  card.style.setProperty("--ry", `${(x - .5) * 2 * tiltMax}deg`);
-  card.style.setProperty("--rx", `${(.5 - y) * 2 * tiltMax}deg`);
-  card.style.setProperty("--gx", `${x * 100}%`);
-  card.style.setProperty("--gy", `${y * 100}%`);
-  card.classList.add("tilting");
-  tilted = card;
-}
-function untilt() {
-  if (!tilted) return;
-  tilted.classList.remove("tilting");
-  for (const prop of ["--rx", "--ry"]) tilted.style.removeProperty(prop);
-  tilted = null;
-}
-document.addEventListener("pointerdown", event => {
-  const card = event.target.closest(".tilt-card");
-  if (card && !noMotion()) tilt(card, event);
-}, { passive: true });
-document.addEventListener("pointermove", event => {
-  if (noMotion()) return;
-  const card = event.target.closest(".tilt-card");
-  if (event.pointerType === "mouse") {
-    if (tilted && tilted !== card) untilt();
-    if (card) tilt(card, event);
-  } else if (tilted && card === tilted) {
-    tilt(card, event);
-  }
-}, { passive: true });
-document.addEventListener("pointerup", event => { if (event.pointerType !== "mouse") untilt(); });
-document.addEventListener("pointercancel", untilt);
-document.addEventListener("pointerout", event => {
-  if (tilted && event.pointerType === "mouse" && !tilted.contains(event.relatedTarget)) untilt();
 });

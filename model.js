@@ -20,7 +20,7 @@ export function preferencePayload(state) {
 }
 
 export function newState() {
-  return { profile: null, runs: [], ledger: [], vouchers: [], feedback: null };
+  return { login: null, profile: null, runs: [], ledger: [], vouchers: [], feedback: null };
 }
 
 const taipei = new Intl.DateTimeFormat("en-CA", {
@@ -113,6 +113,11 @@ export function apply(state, input, now = Date.now(), random = Math.random) {
   const found = state.runs.find(run => run.id === input.id);
   const active = activeRun(state, now);
   switch (input.type) {
+    case "login": {
+      // 目前是示範登入；之後串接 LINE 時，改成存 LINE 回傳的使用者 ID
+      state.login = { method: "line-demo", at: now };
+      return state.login;
+    }
     case "profile": {
       const { mode, topic, minutes } = input.profile;
       if (!["rotate", "focus"].includes(mode) || !Object.hasOwn(topics, topic) || !times.includes(minutes)) {
