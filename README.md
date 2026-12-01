@@ -17,13 +17,13 @@
 | index.html | 網頁入口 | 主視覺 |
 | app.js | 把各頁面接起來（點擊、表單、換頁） | 主視覺 |
 | core.js | 共用核心：資料儲存、畫面切換、共用小工具 | 主視覺 |
-| effects.js | 按壓回饋特效 | 主視覺 |
+| effects.js | 按壓回饋特效、全站卡片 3D 傾斜 | 主視覺 |
 | pages/gacha.js | 扭蛋機頁面、登入與偏好 | 主視覺 |
 | pages/missions.js | 任務頁面 | 任務組 |
-| pages/wallet.js | 幸運幣錢包頁面、3D 卡片 | 錢包組 |
+| pages/wallet.js | 幸運幣錢包頁面 | 錢包組 |
 | pages/results.js | 我的成果、試玩回饋 | 待分配 |
 | style.css | 共用基礎樣式 | 主視覺 |
-| css/theme.css | 主視覺：極光、毛玻璃、字體、漸層文字 | 主視覺 |
+| css/theme.css | 主視覺：水晶切面背景、水晶卡片、字體、漸層文字 | 主視覺 |
 | css/gacha.css、missions.css、wallet.css、results.css | 各頁面樣式 | 同上各頁 |
 | model.js | 抽選、點數、兌換規則 | 共用 |
 | content.js | 任務、資源、優惠券內容 | 共用 |
