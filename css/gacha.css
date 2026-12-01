@@ -31,3 +31,18 @@
   .hero-art img { height: 94%; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-art::before, .prism-flow path, .prism-spark, .hero-art.drawing img, .draw-modal img { animation: none; } }
+
+/* 打字機標題（T2）：隱形的完整句子先佔位，文字從游標處一個字一個字長出來；標題固定一行 */
+.hero h1.typewriter { display: inline-grid; white-space: nowrap; line-height: 1.2; font-size: min(var(--fs-40), max(var(--fs-28), 5vw)); }
+.typewriter > * { grid-area: 1 / 1; }
+.typewriter .ghost { visibility: hidden; }
+.typewriter .live { justify-self: start; }
+.typewriter .ch { display: none; }
+.typewriter .ch.on { display: inline; }
+.typewriter .caret { display: inline-block; width: 3px; height: .95em; margin-left: 3px; vertical-align: -.08em; border-radius: 2px; background: #fff; box-shadow: 0 0 10px #c3b0ff; animation: caret-blink 1s steps(1) infinite; }
+@keyframes caret-blink { 50% { opacity: 0; } }
+/* 副標題（S2）：只在逗號後換行，每句話不拆開 */
+.hero-copy p.phrases { max-width: 30em; }
+.phrases span { display: inline-block; }
+@media (max-width: 660px) { .hero h1.typewriter { font-size: min(var(--fs-28), 7.4vw); } }
+@media (prefers-reduced-motion: reduce) { .typewriter .ch { display: inline; } .typewriter .caret { display: none; } }

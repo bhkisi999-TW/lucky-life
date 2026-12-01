@@ -27,6 +27,45 @@ const prismStreams = `<svg class="prism-streams" viewBox="0 0 300 300" preserveA
   <g>${sparks.map(([x, y, r, delay]) => `<circle class="prism-spark" cx="${x}" cy="${y}" r="${r}" style="animation-delay:${delay}s"/>`).join("")}</g>
 </svg>`;
 
+// 打字機標題（T2 循環）：先只有游標 → 一個字一個字打出來 → 停 3 秒 → 刪掉 → 重打
+// 第一次打字比較快；首頁重新畫面時，會接著目前的進度，不會從頭開始
+const TITLE = "今天，抽一顆人生扭蛋。";
+const titleChars = [...TITLE];
+const tw = { shown: 0, holding: false, first: true, timer: null };
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function typewriterHTML() {
+  const shown = reducedMotion() ? titleChars.length : tw.shown;
+  const chars = titleChars.map((c, i) => `<span class="ch${i < shown ? " on" : ""}">${c}</span>`);
+  chars.splice(shown, 0, `<span class="caret${tw.holding ? " hold" : ""}"></span>`);
+  return `<span class="ghost" aria-hidden="true">${TITLE}</span><span class="live" aria-hidden="true">${chars.join("")}</span>`;
+}
+function paintTitle() {
+  const live = document.querySelector("#main-title .live");
+  if (!live) return;
+  const chars = live.querySelectorAll(".ch");
+  const caret = live.querySelector(".caret");
+  chars.forEach((ch, i) => ch.classList.toggle("on", i < tw.shown));
+  caret.classList.toggle("hold", tw.holding);
+  if (tw.shown) chars[tw.shown - 1].after(caret); else live.prepend(caret);
+}
+function typewriterStep(phase = "start") {
+  clearTimeout(tw.timer);
+  if (reducedMotion()) return;
+  const next = (ms, p) => { tw.timer = setTimeout(() => typewriterStep(p), ms); };
+  if (phase === "start") return next(tw.first ? 400 : 600, "type");
+  if (phase === "type") {
+    tw.holding = false;
+    if (tw.shown < titleChars.length) { tw.shown++; paintTitle(); return next(tw.first ? 70 : 120, "type"); }
+    tw.first = false; tw.holding = true; paintTitle(); return next(3000, "erase");
+  }
+  if (phase === "erase") {
+    tw.holding = false;
+    if (tw.shown > 0) { tw.shown--; paintTitle(); return next(45, "erase"); }
+    return next(0, "start");
+  }
+}
+typewriterStep();
+
 function home() {
   const now = Date.now();
   const today = dayKey(now);
@@ -46,8 +85,8 @@ function home() {
   return `<section class="hero" aria-labelledby="main-title">
     <div class="hero-copy">
       <span class="kicker">${icon("sparkles")} 每日短任務</span>
-      <h1 id="main-title">今天，抽一顆<br><strong>人生扭蛋。</strong></h1>
-      <p>做一件今天能完成的小任務，領取幸運幣，解鎖相關資源與示範優惠。</p>
+      <h1 id="main-title" class="typewriter" aria-label="${TITLE}">${typewriterHTML()}</h1>
+      <p class="phrases"><span>做一件今天能完成的小任務，</span><span>領取幸運幣，</span><span>解鎖相關資源與示範優惠。</span></p>
     </div>
     <div class="hero-art${drawing ? " drawing" : ""}" aria-hidden="true">${prismStreams}<img src="gacha-machine.webp" fetchpriority="high" alt=""></div>
     <div class="hero-action">${mainAction}<span class="hint">${sub}</span></div>
