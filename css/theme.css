@@ -37,8 +37,6 @@ body { background: transparent; color: var(--ink); }
 .btn.primary { background: #fff; color: var(--navy-ink); box-shadow: 0 3px 0 rgba(255,255,255,.35); }
 .btn.primary:hover { background: #eef1ff; }
 .btn.primary:disabled, .btn.secondary:disabled { background: rgba(255,255,255,.12); color: rgba(255,255,255,.5); border-color: transparent; box-shadow: none; }
-.chip input:checked + span, .radio-row input:checked + span { background: #fff; color: var(--navy-ink); border-color: #fff; }
-.chip span, .radio-row span { border-color: var(--glass-line); }
 .id-card b { color: #7ff5df; }
 .steps li::marker { color: #fff; }
 .modal-status { color: #fff; }

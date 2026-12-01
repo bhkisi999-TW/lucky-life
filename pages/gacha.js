@@ -5,7 +5,7 @@ import { topics, rarity } from "../content.js";
 import { icon } from "../icons.js";
 import { dayKey, balance, checkedIn, todayRuns, activeRun, drawPlan, drawOdds, costFor, checkinCoins, paidRerollCoins } from "../model.js";
 import {
-  state, drawing, setDrawing, dialog, mutate, render, say, view, escape, tag, button, modal, selectOptions,
+  state, drawing, setDrawing, dialog, mutate, render, say, view, escape, tag, button, modal,
   registerPage, registerActions, registerForms,
 } from "../core.js";
 import { showTask } from "./missions.js";
@@ -66,7 +66,50 @@ function typewriterStep(phase = "start") {
 }
 typewriterStep();
 
+// ===== 入口：① LINE 登入頁（示範）→ ② 第一次登入的興趣偏好頁 → 首頁 =====
+const topicColors = { ai: "#ff7cc8", reading: "#4fe0c8", life: "#ffc857", health: "#7cf08a", career: "#a98bff" };
+const track = (name, options, value) => `<div class="track" role="radiogroup">${options.map(([v, label]) =>
+  `<label><input type="radio" name="${name}" value="${v}"${String(v) === String(value) ? " checked" : ""}><span>${label}</span></label>`).join("")}</div>`;
+
+// 偏好題目：偏好頁與右上角「設定」視窗共用
+function prefFields(pref, scenario = "") {
+  const topic = scenario || pref?.topic || "ai";
+  const tiles = Object.entries(topics).map(([id, t]) => `<label class="topic-tile" style="--c:${topicColors[id]}">
+    <input type="radio" name="topic" value="${id}"${id === topic ? " checked" : ""}><span class="orb">${t.mark}</span><span>${t.label}</span></label>`).join("");
+  return `<fieldset class="pref-q"><legend>想試的主題</legend><div class="topic-tiles">${tiles}</div></fieldset>
+    <fieldset class="pref-q"><legend>每天可投入的時間</legend>${track("minutes", [[30, "30 分鐘"], [60, "60 分鐘"], [180, "3 小時"]], scenario ? 30 : pref?.minutes || 30)}</fieldset>
+    <fieldset class="pref-q"><legend>推薦方式</legend>${track("mode", [["rotate", "輪替探索"], ["focus", "單一主題"]], scenario ? "focus" : pref?.mode || "rotate")}</fieldset>`;
+}
+
+function loginPage() {
+  return `<section class="entry-screen login-screen" aria-labelledby="login-title">
+    <div class="login-card">
+      <div class="entry-brand"><img src="logo-icon.webp" alt="" width="40" height="40"><span><b>Lucky Life</b><small>人生扭蛋</small></span></div>
+      <img class="login-machine" src="gacha-machine.webp" alt="透明水晶扭蛋機">
+      <h1 id="login-title" class="login-title">今天，抽一顆人生扭蛋。</h1>
+      <p class="login-sub">每天一個小任務，累積幸運幣。</p>
+      <div class="login-actions">
+        <button type="button" class="btn line-login" data-action="line-login">使用 LINE 登入<span class="demo-tag">示範</span></button>
+        <p class="login-note">只會取得你的 LINE 使用者 ID，不會讀取姓名與照片。</p>
+      </div>
+    </div>
+  </section>`;
+}
+
+function prefPage() {
+  return `<section class="entry-screen pref-screen" aria-labelledby="pref-title">
+    <div class="entry-brand"><img src="logo-icon.webp" alt="" width="40" height="40"><span><b>Lucky Life</b><small>人生扭蛋</small></span></div>
+    <span class="pref-step">步驟 2／2・興趣偏好</span>
+    <h1 id="pref-title" class="pref-title">你想從哪裡開始？</h1>
+    <form data-form="preference" class="pref-form">
+      ${prefFields(null)}
+      <button class="btn primary pref-submit" type="submit">完成，開始抽扭蛋 ✦</button>
+    </form>
+  </section>`;
+}
+
 function home() {
+  if (!state.profile) return state.login ? prefPage() : loginPage();
   const now = Date.now();
   const today = dayKey(now);
   const used = todayRuns(state, today).length;
@@ -112,12 +155,10 @@ export function showProfile(scenario = "", thenDraw = false) {
   const submitLabel = thenDraw ? "儲存並抽扭蛋" : "儲存偏好";
   modal("設定試玩偏好", tag("快速開始", "", "settings"),
     active ? "今天已抽到的任務會保留，新設定從下一次抽取生效。" : "用暱稱即可試玩。偏好會決定下一張任務卡的主題與時間。",
-    `<form data-form="profile" data-draw="${thenDraw}">
+    `<form data-form="profile" data-draw="${thenDraw}" class="pref-form">
       ${pref?.user_id ? `<p class="id-card">試玩 ID：<b>${pref.user_id}</b></p>` : ""}
       <label>試玩暱稱（選填）<input name="nickname" maxlength="16" autocomplete="off" placeholder="例如：小幸運" value="${escape(pref?.nickname)}"></label>
-      <label>推薦模式<select name="mode">${selectOptions([["rotate", "輪替推薦・探索不同主題"], ["focus", "單一主題・集中練習"]], scenario ? "focus" : pref?.mode || "rotate")}</select></label>
-      <label>想試的主題<select name="topic">${selectOptions(Object.entries(topics).map(([id, data]) => [id, data.label]), selected)}</select></label>
-      <label>可用時間<select name="minutes">${selectOptions([[30, "30 分鐘以內"], [60, "60 分鐘以內"], [180, "3 小時以內"]], scenario ? 30 : pref?.minutes || 30)}</select></label>
+      ${prefFields(pref, scenario)}
       <div class="actions"><button class="btn primary" type="submit">${submitLabel}</button>${state.runs.length || state.ledger.length ? button("reset", "重新開始試玩", "text") : ""}</div>
     </form>`);
 }
@@ -168,6 +209,7 @@ export async function draw() {
 registerPage("home", home);
 
 registerActions({
+  "line-login": () => mutate({ type: "login" }),
   profile: () => showProfile(),
   scenario: id => showProfile(id, !activeRun(state, Date.now()) && !todayRuns(state, dayKey()).length),
   rules: () => showRules(),
@@ -179,6 +221,11 @@ registerActions({
 });
 
 registerForms({
+  preference: async (form, values) => {
+    await mutate({ type: "profile", profile: { ...values, minutes: Number(values.minutes) } });
+    say(`歡迎！你的試玩 ID 是 ${state.profile.user_id}`);
+    await draw();
+  },
   profile: async (form, values) => {
     const thenDraw = form.dataset.draw === "true";
     await mutate({ type: "profile", profile: { ...values, minutes: Number(values.minutes) } });

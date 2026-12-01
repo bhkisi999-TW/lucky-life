@@ -46,3 +46,61 @@
 .phrases span { display: inline-block; }
 @media (max-width: 660px) { .hero h1.typewriter { font-size: min(var(--fs-28), 7.4vw); } }
 @media (prefers-reduced-motion: reduce) { .typewriter .ch { display: inline; } .typewriter .caret { display: none; } }
+
+/* ===================================================================
+   入口頁：① LINE 登入（L2 水晶卡片）② 興趣偏好（P2 主題小卡＋K3 水晶滑軌）
+   進入口頁時（body.entry）先隱藏頁首、導覽列與頁尾
+   =================================================================== */
+body.entry .header, body.entry .footer, body.entry .nav { display: none; }
+body.entry .main { margin-top: 0; }
+.entry-screen { min-height: 100dvh; display: grid; align-content: center; gap: 14px; padding-block: 24px 32px; width: min(100%, 440px); margin: 0 auto; }
+.entry-brand { display: flex; align-items: center; gap: 10px; }
+.entry-brand img { width: 40px; height: 40px; filter: drop-shadow(0 0 5px rgba(169,139,255,.28)); }
+.entry-brand b { display: block; font: 900 var(--fs-20) var(--font-head); line-height: 1.1; white-space: nowrap; }
+.entry-brand small { display: block; color: #d5c4e6; font: 700 var(--fs-12) var(--font-head); letter-spacing: .08em; }
+/* 登入卡片：沿用水晶卡片的內部切角與稜鏡邊 */
+.login-card { --c: #c08cff; position: relative; border-radius: 26px; padding: 26px 20px; display: grid; gap: 14px; justify-items: center; text-align: center; container-type: inline-size;
+  background: linear-gradient(118deg, transparent 0 30%, rgba(255,255,255,.10) 30% 31.5%, transparent 31.5% 36%, rgba(255,255,255,.05) 36% 44%, transparent 44%), linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, transparent), color-mix(in srgb, var(--c) 3%, transparent));
+  box-shadow: inset 0 0 0 4px rgba(6,5,11,.35), inset 0 0 0 5px color-mix(in srgb, var(--c) 30%, transparent), inset 0 0 24px color-mix(in srgb, var(--c) 22%, transparent), 0 12px 30px rgba(0,0,0,.3); }
+.login-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: .85;
+  background: conic-gradient(from 210deg, var(--c), #8ff7e4, #c3b0ff, #ff9ad6, #ffc98a, var(--c));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.login-machine { width: 58%; max-width: 230px; filter: drop-shadow(0 12px 20px rgba(0,0,0,.5)); }
+.login-title { margin: 0; font: 900 min(var(--fs-28), 7.4cqw) var(--font-head); white-space: nowrap;
+  background-image: var(--text-aurora); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: text-flow 8s linear infinite; }
+.login-sub { margin: 0; color: var(--muted); font-size: var(--fs-14); }
+.login-actions { width: 100%; display: grid; gap: 8px; container-type: inline-size; }
+.btn.line-login { width: 100%; min-height: 50px; background: #06c755; color: #fff; box-shadow: 0 3px 0 #04913e; font-size: var(--fs-16); }
+.btn.line-login:hover { background: #05b84e; }
+.demo-tag { font-size: var(--fs-12); font-weight: 800; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.22); margin-left: 6px; }
+/* 隱私說明：和綠色按鈕同寬、固定一行，字會自動縮到剛好放得下（最大 12px） */
+.login-note { margin: 0; color: var(--muted); white-space: nowrap; text-align: center; font-size: min(var(--fs-12), 3.6cqw); }
+.login-sub, .login-note { text-shadow: 0 0 1px rgba(6,5,11,1), 0 0 6px rgba(6,5,11,.95); }
+
+/* 偏好頁 */
+.pref-step { font-size: var(--fs-12); letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.pref-title { margin: 0; font: 900 var(--fs-28) var(--font-head); line-height: 1.2;
+  background-image: var(--text-aurora); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: text-flow 8s linear infinite; }
+.pref-form { display: grid; gap: 16px; margin: 0; }
+.pref-q { display: grid; gap: 8px; }
+.pref-q legend { font: 700 var(--fs-14) var(--font-head); margin-bottom: 8px; padding: 0; }
+.pref-submit { width: 100%; min-height: 50px; margin-top: 6px; }
+/* P2 主題小卡 */
+.topic-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.topic-tile { --c: #a98bff; position: relative; display: flex; align-items: center; gap: 9px; padding: 12px 10px; border-radius: 16px; cursor: pointer; font-weight: 700; font-size: var(--fs-14);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, transparent), color-mix(in srgb, var(--c) 3%, transparent)); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); transition: box-shadow .25s, border-color .25s; }
+.topic-tile input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.topic-tile .orb { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: var(--fs-12); font-weight: 800;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), var(--c) 45%, rgba(0,0,0,.2) 100%); box-shadow: 0 0 12px var(--c); }
+.topic-tile:has(input:checked) { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 18px color-mix(in srgb, var(--c) 45%, transparent); }
+.topic-tile:has(input:checked)::after { content: "✓"; position: absolute; top: 6px; right: 10px; font-size: var(--fs-12); color: #fff; }
+.topic-tile:has(input:focus-visible) { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+/* K3 水晶滑軌：偏好的時間、推薦方式，以及試玩回饋的選擇題 */
+.track, .radio-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; padding: 4px; border-radius: 16px; margin-top: 0;
+  background: linear-gradient(118deg, transparent 0 30%, rgba(255,255,255,.07) 30% 31.5%, transparent 31.5%), rgba(6,5,11,.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), inset 0 0 18px rgba(192,140,255,.14); }
+.track label, .radio-row label { position: relative; cursor: pointer; }
+.track input, .radio-row input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.track span, .radio-row span { display: flex; align-items: center; justify-content: center; min-height: 42px; padding: 8px 6px; border: 0; border-radius: 12px; color: var(--muted); font-weight: 700; font-size: var(--fs-14); text-align: center; background: transparent; transition: background .25s, color .25s, box-shadow .25s; }
+.track input:checked + span, .radio-row input:checked + span { color: #fff; border: 0; background: linear-gradient(180deg, rgba(192,140,255,.42), rgba(192,140,255,.16)); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(192,140,255,.7), 0 0 14px rgba(192,140,255,.4); }
+.track input:focus-visible + span, .radio-row input:focus-visible + span { outline: 2px solid var(--yellow); outline-offset: 2px; }
