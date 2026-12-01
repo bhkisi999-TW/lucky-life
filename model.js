@@ -1,7 +1,7 @@
 import { topics, missions, rarity, coupons } from "./content.js";
 
-export const checkinLP = 5;
-export const paidRerollLP = 10;
+export const checkinCoins = 5;
+export const paidRerollCoins = 10;
 const hours24 = 24 * 60 * 60 * 1000;
 const times = [30, 60, 180];
 export const missionById = new Map(missions.map(m => [m.id, m]));
@@ -33,7 +33,7 @@ export const todayRuns = (state, day) => state.runs.filter(run => run.day === da
 export const activeRun = (state, now) => state.runs.find(run =>
   !["completed", "skipped"].includes(run.status) && now < run.createdAt + hours24);
 export const isExpired = (run, now) => !["completed", "skipped"].includes(run.status) && now >= run.createdAt + hours24;
-export const costFor = kind => kind === "paid" ? paidRerollLP : 0;
+export const costFor = kind => kind === "paid" ? paidRerollCoins : 0;
 
 export function drawPlan(state, now) {
   const { profile } = state;
@@ -124,7 +124,7 @@ export function apply(state, input, now = Date.now(), random = Math.random) {
     }
     case "checkin": {
       if (checkedIn(state, day)) throw new Error("今天已經簽到。");
-      event(state, `checkin:${day}`, checkinLP, "每日簽到", now);
+      event(state, `checkin:${day}`, checkinCoins, "每日簽到", now);
       const streak = streakLength(state, now);
       if (streak === 3) event(state, `streak:${day}`, 5, "連續 3 天簽到", now);
       return { earned: streak === 3 ? 10 : 5, streak };
@@ -136,7 +136,7 @@ export function apply(state, input, now = Date.now(), random = Math.random) {
         throw new Error("抽取狀態已更新，請確認目前的扭蛋。");
       }
       const cost = costFor(plan.kind);
-      if (balance(state) < cost) throw new Error("LP 不足，無法進行點數重抽。");
+      if (balance(state) < cost) throw new Error("幸運幣不足，無法進行點數重抽。");
       const m = pick(plan.candidates, random);
       const run = { id: `${day}:${todayRuns(state, day).length + 1}`, day, missionId: m.id, status: "offered", createdAt: now };
       if (active) active.status = "skipped";
@@ -169,7 +169,7 @@ export function apply(state, input, now = Date.now(), random = Math.random) {
       if (!found || active?.id !== found.id || found.status !== "review") throw new Error("這個任務已提交或已失效。");
       const m = missionById.get(found.missionId);
       evidence(found.report);
-      event(state, `task:${found.id}`, m.lp, m.title, now);
+      event(state, `task:${found.id}`, m.coins, m.title, now);
       found.status = "completed";
       found.completedAt = now;
       return found;
@@ -184,7 +184,7 @@ export function apply(state, input, now = Date.now(), random = Math.random) {
       if (!offer) throw new Error("找不到此模擬優惠。");
       const id = `${offer.id}:${day}`;
       if (state.vouchers.some(v => v.id === id)) throw new Error("今天已兌換此優惠。");
-      if (balance(state) < offer.cost) throw new Error("LP 不足，這次沒有扣點。");
+      if (balance(state) < offer.cost) throw new Error("幸運幣不足，這次沒有扣點。");
       event(state, `voucher:${id}`, -offer.cost, offer.name, now);
       const voucher = { id, couponId: offer.id, redeemedAt: now, usedAt: null };
       state.vouchers.push(voucher);

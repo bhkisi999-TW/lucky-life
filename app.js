@@ -2,7 +2,7 @@ import { topics, rarity, resources, coupons } from "./content.js";
 import { icon } from "./icons.js";
 import {
   newState, apply, dayKey, balance, checkedIn, todayRuns, activeRun,
-  isExpired, drawPlan, drawOdds, costFor, checkinLP, paidRerollLP, missionById,
+  isExpired, drawPlan, drawOdds, costFor, checkinCoins, paidRerollCoins, missionById,
   makeUserId, preferencePayload,
 } from "./model.js";
 
@@ -127,9 +127,9 @@ function button(action, text, variant = "primary", options = {}) {
   return `<button type="button" class="btn ${variant}" data-action="${action}"${id ? ` data-id="${id}"` : ""}${disabled ? " disabled" : ""}>${glyph ? icon(glyph) : ""}${text}</button>`;
 }
 const link = (anchor, text, variant = "secondary") => `<a href="#${anchor}" class="btn ${variant}">${text}</a>`;
-const points = amount => tag(`<span class="price-flow">${amount} LP</span>`, "gold");
+const points = amount => tag(`<span class="price-flow">${amount} 幸運幣</span>`, "gold");
 const pageHead = (kicker, title, copy) => `<section class="page-head"><span class="kicker">${kicker}</span><h1>${title}</h1><p>${copy}</p></section>`;
-const missionTags = m => `${tag(topics[m.topic].label)} ${tag(rarity[m.rarity].label, m.rarity, m.rarity === "common" ? "" : "sparkles")} ${tag(`${m.minutes} 分鐘`, "mute", "clock")} ${points(`+${m.lp}`)}`;
+const missionTags = m => `${tag(topics[m.topic].label)} ${tag(rarity[m.rarity].label, m.rarity, m.rarity === "common" ? "" : "sparkles")} ${tag(`${m.minutes} 分鐘`, "mute", "clock")} ${points(`+${m.coins}`)}`;
 const missionSteps = m => `<ol class="steps">${m.steps.map(step => `<li>${step}</li>`).join("")}</ol>`;
 
 function render() {
@@ -138,7 +138,7 @@ function render() {
     if (nav.dataset.view === current) nav.setAttribute("aria-current", "page");
     else nav.removeAttribute("aria-current");
   }
-  document.querySelector("#header-lp").textContent = balance(state);
+  document.querySelector("#header-coins").textContent = balance(state);
   write({ home, missions: missionPage, wallet, results }[current]());
 }
 
@@ -150,26 +150,26 @@ function home() {
   const signed = checkedIn(state, today);
   const active = activeRun(state, now);
   const plan = drawPlan(state, now);
-  const title = plan.kind === "paid" ? `用 ${paidRerollLP} LP 重抽` : plan.kind === "free" ? "免費重抽" : "抽一顆扭蛋";
+  const title = plan.kind === "paid" ? `用 ${paidRerollCoins} 幸運幣重抽` : plan.kind === "free" ? "免費重抽" : "抽一顆扭蛋";
   const mainAction = active
     ? button("task", "查看手上的任務", "primary draw", { id: active.id, glyph: "list" })
     : button("draw", drawing ? "扭蛋滾動中…" : title, "primary draw", { glyph: "capsule", disabled: drawing || Boolean(state.profile && (plan.error || balance(state) < costFor(plan.kind))) });
   const sub = !state.profile ? "首次試玩先選主題與時間"
     : !active && plan.error ? plan.error
-    : !active && balance(state) < costFor(plan.kind) ? `點數重抽需要 ${paidRerollLP} LP`
+    : !active && balance(state) < costFor(plan.kind) ? `點數重抽需要 ${paidRerollCoins} 幸運幣`
     : `今日免費抽取 ${used ? 0 : 1} 次・免費重抽 ${used > 1 ? 0 : 1} 次`;
   const pref = state.profile;
   return `<section class="hero" aria-labelledby="main-title">
     <div class="hero-copy">
       <span class="kicker">${icon("sparkles")} 每日短任務</span>
       <h1 id="main-title">今天，抽一顆<br><strong>人生扭蛋。</strong></h1>
-      <p>做一件今天能完成的小任務，領取 LP，解鎖相關資源與示範優惠。</p>
+      <p>做一件今天能完成的小任務，領取幸運幣，解鎖相關資源與示範優惠。</p>
     </div>
     <div class="hero-art${drawing ? " drawing" : ""}" aria-hidden="true"><img src="${drawing && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'capsules-bounce.webp' : 'gacha-idle.webp'}" fetchpriority="high" alt=""></div>
     <div class="hero-action">${mainAction}<span class="hint">${sub}</span></div>
   </section>
   <section class="strip" aria-label="今日試玩狀態">
-    <article class="strip-card"><span class="block-icon gold">${icon("calendar")}</span><div><h2>每日簽到</h2><p>${signed ? "今日已入帳" : `領取 +${checkinLP} LP`}</p></div>${button("checkin", signed ? "已簽到" : "立即簽到", "secondary", { disabled: signed })}</article>
+    <article class="strip-card"><span class="block-icon gold">${icon("calendar")}</span><div><h2>每日簽到</h2><p>${signed ? "今日已入帳" : `領取 +${checkinCoins} 幸運幣`}</p></div>${button("checkin", signed ? "已簽到" : "立即簽到", "secondary", { disabled: signed })}</article>
     <article class="strip-card"><span class="block-icon">${icon("settings")}</span><div><h2>推薦偏好</h2><p>${pref ? `${pref.mode === "focus" ? "單一主題" : "輪替推薦"} · ${topics[pref.topic].label}` : "選擇主題與時間"}</p></div>${button("profile", pref ? "修改偏好" : "設定偏好", "secondary")}</article>
     <article class="strip-card"><span class="block-icon green">${icon("sparkles")}</span><div><h2>抽取規則</h2><p>普通・稀有・限定</p></div>${button("rules", "查看規則", "secondary")}</article>
   </section>
@@ -199,12 +199,12 @@ function missionPage() {
 
 function offerCards(offers) {
   const today = dayKey();
-  const lp = balance(state);
+  const coins = balance(state);
   return offers.map(c => {
     const held = state.vouchers.some(item => item.id === `${c.id}:${today}`);
     return `<article class="item-card tilt-card">
       <div><div class="tags">${tag("模擬優惠", "gold")} ${points(c.cost)}</div><h3><span class="mark">${c.mark}</span> ${c.name}</h3><p>${c.merchant}</p></div>
-      ${button("redeem", held ? "今日已兌換" : lp < c.cost ? `還差 ${c.cost - lp} LP` : "兌換示範券", "secondary", { id: c.id, disabled: held || lp < c.cost })}</article>`;
+      ${button("redeem", held ? "今日已兌換" : coins < c.cost ? `還差 ${c.cost - coins} 幸運幣` : "兌換示範券", "secondary", { id: c.id, disabled: held || coins < c.cost })}</article>`;
   }).join("");
 }
 
@@ -218,19 +218,19 @@ function wallet() {
       <h3>${c.name}</h3><p>兌換於 ${fmtDate.format(v.redeemedAt)}</p></div>
       ${button("voucher", "查看券", "secondary", { id: v.id })}</article>`;
   }).join("");
-  const ledger = [...state.ledger].reverse().map(e => `<li><span>${e.label}<span class="ledger-time">${fmtDate.format(e.time)}</span></span><span class="${e.delta > 0 ? "ledger-positive" : "ledger-negative"}">${e.delta > 0 ? "+" : ""}${e.delta} LP</span></li>`).join("");
-  return `${pageHead("點數與兌換", "LP 錢包", "看看 LP 從哪裡來，並用點數試兌換一張優惠券。")}
-    <div class="wallet-top"><div class="wallet-total"><span class="coin">LP</span><strong>${balance(state)}</strong></div>${tag("課堂試玩點數", "gold")}</div>
+  const ledger = [...state.ledger].reverse().map(e => `<li><span>${e.label}<span class="ledger-time">${fmtDate.format(e.time)}</span></span><span class="${e.delta > 0 ? "ledger-positive" : "ledger-negative"}">${e.delta > 0 ? "+" : ""}${e.delta} 幸運幣</span></li>`).join("");
+  return `${pageHead("點數與兌換", "幸運幣錢包", "看看幸運幣從哪裡來，並用點數試兌換一張優惠券。")}
+    <div class="wallet-top"><div class="wallet-total"><span class="coin">幸</span><strong>${balance(state)}</strong></div>${tag("課堂試玩點數", "gold")}</div>
     <section class="section"><h2>示範優惠</h2><p class="hint">券面與核銷只供操作演示，無法在店家使用。</p><div class="item-list">${offerCards(offers)}</div></section>
     <section class="section"><h2>我的券</h2><div class="item-list">${vouchers || '<p class="hint">兌換的券會出現在這裡。</p>'}</div></section>
-    <section class="section"><div class="section-head"><h2>LP 交易紀錄</h2></div><div class="panel">${ledger ? `<ul class="ledger">${ledger}</ul>` : '<p>簽到或完成任務後會新增交易。</p>'}</div></section>`;
+    <section class="section"><div class="section-head"><h2>幸運幣交易紀錄</h2></div><div class="panel">${ledger ? `<ul class="ledger">${ledger}</ul>` : '<p>簽到或完成任務後會新增交易。</p>'}</div></section>`;
 }
 
 function results() {
   const items = state.runs.filter(run => run.status === "completed").reverse().map(run => {
     const m = missionById.get(run.missionId);
     return `<article class="item-card single">
-      <div><div class="tags">${tag(m.skill)} ${points(`+${m.lp}`)} ${run.report.sample ? tag("示範回報", "mute") : ""}</div><h3>${m.title}</h3><p>${escape(run.report.outcome)}</p></div>
+      <div><div class="tags">${tag(m.skill)} ${points(`+${m.coins}`)} ${run.report.sample ? tag("示範回報", "mute") : ""}</div><h3>${m.title}</h3><p>${escape(run.report.outcome)}</p></div>
       ${button("task", run.savedStory ? "查看履歷素材" : "查看成果與資源", "secondary", { id: run.id })}</article>`;
   }).join("");
   return `${pageHead("能力紀錄", "我的成果", "保留做過的事、實際成果與可延伸的資源，想用於求職時可以手動收藏。")}
@@ -275,11 +275,11 @@ function showRules() {
   const odds = plan.candidates ? drawOdds(plan.candidates).map(o => `${rarity[o.type].label} ${Number(o.percent.toFixed(1))}%`).join("・") : "";
   modal("抽取與點數規則", tag("遊戲規則"), "每日額度以台灣時間換日。",
     `<ul class="steps">
-      <li>每日 1 次免費抽取、1 次免費重抽，再加 1 次 ${paidRerollLP} LP 重抽。</li>
+      <li>每日 1 次免費抽取、1 次免費重抽，再加 1 次 ${paidRerollCoins} 幸運幣重抽。</li>
       <li>重抽會換掉目前待接受的任務。接受後要先完成或放棄。</li>
       <li>完成當日抽到的任務後，隔天再抽。</li>
       <li>三種稀有度齊備時，普通 75%、稀有 20%、限定 5%。可抽到的稀有度依偏好與剩餘題庫調整。${odds ? ` 目前下一抽為 ${odds}。` : ""}</li>
-      <li>簽到 +5 LP，連續第 3 天額外 +5 LP。任務回報確認後，LP 即時入帳。</li>
+      <li>簽到 +5 幸運幣，連續第 3 天額外 +5 幸運幣。任務回報確認後，幸運幣即時入帳。</li>
     </ul>`);
 }
 
@@ -316,7 +316,7 @@ function showTask(id, justDrawn = false) {
   const rerollCost = costFor(plan.kind);
   const actions = status === "offered"
     ? button("accept", "接受任務", "primary", { id }) +
-      (canReroll ? button("draw", rerollCost ? `重抽需 ${rerollCost} LP` : "免費重抽", "secondary", { disabled: balance(state) < rerollCost }) : "")
+      (canReroll ? button("draw", rerollCost ? `重抽需 ${rerollCost} 幸運幣` : "免費重抽", "secondary", { disabled: balance(state) < rerollCost }) : "")
     : button("start", "開始任務", "primary", { id });
   modal(m.title, `<div class="tags">${missionTags(m)}</div>`,
     `${justDrawn ? "抽到了！" : ""}${m.desc}`,
@@ -346,9 +346,9 @@ function evidenceUI(report) {
 }
 
 function showReview(run) {
-  modal("確認並提交回報", tag("待驗證", "gold"), "確認行動與成果後送出，LP 將立即入帳。",
+  modal("確認並提交回報", tag("待驗證", "gold"), "確認行動與成果後送出，幸運幣將立即入帳。",
     `${run.report.sample ? '<p class="hint">本次將標記為示範回報。</p>' : ""}${evidenceUI(run.report)}
-    <div class="actions">${button("complete", "確認完成並領取 LP", "primary", { id: run.id, glyph: "check" })}
+    <div class="actions">${button("complete", "確認完成並領取幸運幣", "primary", { id: run.id, glyph: "check" })}
     ${button("edit-report", "修改回報", "secondary", { id: run.id })}${button("skip", "放棄任務", "text", { id: run.id })}</div>`);
 }
 
@@ -362,7 +362,7 @@ function showCompletion(run, earned = false) {
   const suggested = coupons.filter(c => c.topic === m.topic);
   modal(earned ? "任務完成！" : m.title, tag("已完成", "success", "check"),
     `累積能力 ${m.skill}${run.report.sample ? " · 示範回報" : ""}`,
-    `<div class="reward"><span class="coin">LP</span><div><b>+${m.lp} LP</b><small>目前餘額 ${balance(state)} LP</small></div></div>
+    `<div class="reward"><span class="coin">幸</span><div><b>+${m.coins} 幸運幣</b><small>目前餘額 ${balance(state)} 幸運幣</small></div></div>
     <section class="section"><h3>我的成果</h3>${evidenceUI(run.report)}</section>
     <section class="section"><h3>履歷素材</h3>
       ${run.savedStory ? `<div class="guide report-block"><p>${escape(story(run))}</p></div>` : '<p class="hint">確認內容之後，可以收藏為履歷或面試素材。</p>'}
@@ -372,7 +372,7 @@ function showCompletion(run, earned = false) {
       ${suggested.length && m.topic === "reading" ? '<p class="hint">閱讀任務可搭配下列書店及咖啡店示範優惠。</p>' : resourceUI(m.topic, "after")}
       ${suggested.length ? `<div class="item-list">${offerCards(suggested)}</div>` : ""}
     </section>
-    <div class="actions">${link("wallet", "前往 LP 錢包", "primary")}${button("feedback", "填寫試玩回饋", "ghost")}</div>`);
+    <div class="actions">${link("wallet", "前往幸運幣錢包", "primary")}${button("feedback", "填寫試玩回饋", "ghost")}</div>`);
 }
 
 function showVoucher(id) {
@@ -383,7 +383,7 @@ function showVoucher(id) {
   modal(c.name, tag(used ? "已核銷" : "模擬優惠券", used ? "success" : "gold"),
     `${c.merchant} · 僅用於課堂示範`,
     `<div class="guide">${used ? `核銷時間 ${fmtDate.format(voucher.usedAt)}。` : "此處可試用一次核銷操作。核銷後券仍保留在錢包中。"} </div>
-    <div class="actions">${used ? "" : button("use", "核銷示範券", "primary", { id })}${link("wallet", "返回 LP 錢包")}</div>`);
+    <div class="actions">${used ? "" : button("use", "核銷示範券", "primary", { id })}${link("wallet", "返回幸運幣錢包")}</div>`);
 }
 
 function radio(name, labels, value) {
@@ -419,7 +419,7 @@ async function draw() {
   }
   const plan = drawPlan(state, Date.now());
   if (plan.error) throw new Error(plan.error);
-  if (balance(state) < costFor(plan.kind)) throw new Error("LP 不足，無法重抽。");
+  if (balance(state) < costFor(plan.kind)) throw new Error("幸運幣不足，無法重抽。");
   drawing = true;
   if (dialog.open) dialog.close();
   render();
@@ -468,7 +468,7 @@ async function onAction(action, id) {
     case "task": showTask(id); break;
     case "checkin": {
       const result = await mutate({ type: "checkin" });
-      say(`簽到成功，+${result.earned} LP。連續簽到 ${result.streak} 天。`);
+      say(`簽到成功，+${result.earned} 幸運幣。連續簽到 ${result.streak} 天。`);
       break;
     }
     case "accept":
@@ -500,14 +500,14 @@ async function onAction(action, id) {
     case "copy-story": await copy(story(find(id))); break;
     case "redeem": {
       const c = coupons.find(offer => offer.id === id);
-      modal("確認兌換示範券", tag("模擬優惠", "gold"), `${c.name}，需使用 ${c.cost} LP。`,
-        `<div class="actions">${button("confirm-redeem", `扣除 ${c.cost} LP 並兌換`, "primary", { id })}${button("close", "取消", "secondary")}</div>`);
+      modal("確認兌換示範券", tag("模擬優惠", "gold"), `${c.name}，需使用 ${c.cost} 幸運幣。`,
+        `<div class="actions">${button("confirm-redeem", `扣除 ${c.cost} 幸運幣並兌換`, "primary", { id })}${button("close", "取消", "secondary")}</div>`);
       break;
     }
     case "confirm-redeem": {
       const voucher = await mutate({ type: "redeem", id });
       showVoucher(voucher.id);
-      say("兌換成功，示範券已放入 LP 錢包。");
+      say("兌換成功，示範券已放入幸運幣錢包。");
       break;
     }
     case "voucher": showVoucher(id); break;
@@ -526,7 +526,7 @@ async function onAction(action, id) {
       break;
     }
     case "reset":
-      modal("開始新一輪試玩？", tag("重新開始"), "這會清除這台裝置的試玩進度、LP、示範券和回饋。請先複製想留存的內容。",
+      modal("開始新一輪試玩？", tag("重新開始"), "這會清除這台裝置的試玩進度、幸運幣、示範券和回饋。請先複製想留存的內容。",
         `<div class="actions">${button("confirm-reset", "清除這輪試玩並重新開始", "danger")}${button("profile", "返回偏好設定", "secondary")}</div>`);
       break;
     case "confirm-reset": pendingId = makeUserId(); await mutate({ type: "reset" }); go("home"); say("可以開始新一輪試玩了。"); break;
@@ -554,7 +554,7 @@ document.addEventListener("pointerdown", event => {
   }
 }, { passive: true });
 
-// 3D 卡片傾斜：LP 錢包的示範優惠與我的券
+// 3D 卡片傾斜：幸運幣錢包的示範優惠與我的券
 const tiltMax = 16;
 let tilted = null;
 function tilt(card, event) {
