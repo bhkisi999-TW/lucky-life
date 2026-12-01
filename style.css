@@ -304,3 +304,15 @@ dialog, #toast { background: rgba(30,36,80,.55); border-color: var(--glass-line)
 .tilt-card.tilting { --ts: 1.04; transition: transform .08s linear; z-index: 2; }
 .tilt-card.tilting::after { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .tilt-card { transform: none !important; } }
+
+/* 字體方案 A：圓潤現代（標題昭源圓體、數字 Outfit、內文 Noto Sans TC） */
+:root {
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-head: "Chiron GoRound TC", var(--font-body);
+  --font-num: "Outfit", var(--font-body);
+  font-family: var(--font-body);
+}
+h1, h2, h3, .brand strong, .kicker, .btn, .chip span, .nav a { font-family: var(--font-head); }
+.hero h1, .welcome-card h1, .page-head h1 { font-weight: 900; letter-spacing: -.01em; }
+#header-lp, .wallet-total strong, .reward b, .price-flow, .ledger-positive, .ledger-negative, .coin { font-family: var(--font-num); font-weight: 800; }
+body, p, .body, input, textarea, select { line-height: 1.7; }
