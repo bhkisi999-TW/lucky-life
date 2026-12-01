@@ -1,3 +1,6 @@
+/* 共用基礎樣式（版面、按鈕、表單、對話框）
+   負責人：主視覺。要修改請先在 PR 說明，因為會影響所有頁面。 */
+
 :root {
   color-scheme: dark;
   --bg: #151021;
@@ -191,12 +194,6 @@ input::placeholder, textarea::placeholder { color: #b6a4c7; }
   .modal { padding: 16px; }
   #toast { bottom: 72px; right: 12px; }
 }
-/* 按壓回饋：縮小回彈（B）＋星星噴出 */
-.btn, .chip span, .scenario, .nav a, .icon-button, .balance-chip, .brand { transition: transform .25s cubic-bezier(.34, 1.8, .64, 1); }
-.btn:not(:disabled):active, .chip:active span, .scenario:active, .nav a:active, .icon-button:active, .balance-chip:active { transform: scale(.94); transition-duration: .06s; }
-.press-spark { position: fixed; z-index: 1000; pointer-events: none; color: var(--yellow); font-size: 14px; line-height: 1; margin: -7px 0 0 -7px; animation: press-spark .6s ease-out forwards; }
-.press-spark:nth-child(even) { color: var(--lavender); }
-@keyframes press-spark { to { transform: translate(var(--x), var(--y)) scale(.4) rotate(90deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }
@@ -204,115 +201,3 @@ input::placeholder, textarea::placeholder { color: #b6a4c7; }
 @media (max-width: 660px) {
   .mobile-rules { display: inline-flex; min-height: 36px; }
 }
-
-/* S1-C01 登入／偏好頁（方案 B） */
-.welcome { display: grid; place-items: center; }
-.welcome-card { width: min(100%, 520px); background: var(--surface); border: 1px solid #53406b; border-radius: 24px; padding: 24px 22px; display: grid; gap: 16px; }
-.welcome-card h1 { font-size: clamp(1.9rem, 6vw, 2.5rem); font-weight: 900; line-height: 1.15; letter-spacing: -.04em; }
-.welcome-card h1 strong { color: var(--yellow); }
-.welcome-card fieldset { border: 0; padding: 0; margin: 0; }
-.welcome-card .btn { width: 100%; margin-top: 4px; }
-.id-card { border: 1px dashed #6b5290; border-radius: 12px; padding: 10px 12px; background: #1d1530; color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
-.welcome-card .id-card { margin-bottom: 0; }
-.id-card b { color: var(--green); font-family: ui-monospace, Menlo, monospace; font-size: 1.05rem; letter-spacing: .04em; }
-.id-card small { display: block; margin-top: 3px; font-size: .78rem; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.chip { position: relative; cursor: pointer; }
-.chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.chip span { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-weight: 700; font-size: .92rem; }
-.chip input:checked + span { background: #4a2f73; border-color: var(--lavender); color: var(--ink); }
-.chip input:focus-visible + span { outline: 2px solid var(--yellow); outline-offset: 3px; }
-
-/* 極光背景＋毛玻璃（A） */
-:root {
-  --bg: #050816; --ink: #ffffff; --muted: rgba(255,255,255,.74); --lavender: #e6e9ff;
-  --navy-ink: #0a1030;
-  --glass: rgba(255,255,255,.08); --glass-hi: rgba(255,255,255,.14); --glass-line: rgba(255,255,255,.2);
-  --glass-blur: blur(18px) saturate(140%);
-}
-html { background: var(--bg); }
-body { background: transparent; color: var(--ink); }
-.aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse at 50% 120%, #0d1a4a 0%, var(--bg) 60%); }
-.aurora i { position: absolute; width: 62vmax; height: 62vmax; border-radius: 50%; filter: blur(120px); mix-blend-mode: screen; opacity: .75; }
-.aurora i:nth-child(1) { background: #18e0c4; left: -18vmax; top: -16vmax; animation: orbit1 32s ease-in-out infinite; }
-.aurora i:nth-child(2) { background: #7b4dff; right: -20vmax; top: 2vmax; animation: orbit2 38s ease-in-out infinite; }
-.aurora i:nth-child(3) { background: #ff4fb3; left: 8vmax; bottom: -26vmax; animation: orbit3 44s ease-in-out infinite; opacity: .6; }
-.aurora i:nth-child(4) { background: #ff9a3d; right: -10vmax; bottom: -24vmax; animation: orbit4 36s ease-in-out infinite; opacity: .5; }
-@keyframes orbit1 { 0%,100% { transform: translate(0,0); } 33% { transform: translate(22vw,14vh); } 66% { transform: translate(8vw,32vh); } }
-@keyframes orbit2 { 0%,100% { transform: translate(0,0); } 33% { transform: translate(-26vw,20vh); } 66% { transform: translate(-6vw,40vh); } }
-@keyframes orbit3 { 0%,100% { transform: translate(0,0); } 33% { transform: translate(24vw,-22vh); } 66% { transform: translate(-10vw,-12vh); } }
-@keyframes orbit4 { 0%,100% { transform: translate(0,0); } 33% { transform: translate(-20vw,-30vh); } 66% { transform: translate(-30vw,-6vh); } }
-
-/* 文字白色、按鈕白底深字 */
-.hero h1 strong, .welcome-card h1 strong { color: #fff; }
-.hero-copy p, .hero-action .hint, .steps, .scenario small, .resource p, .guide, .footer, .footer p { color: var(--muted); }
-.footer strong { color: #fff; }
-.btn.primary { background: #fff; color: var(--navy-ink); box-shadow: 0 3px 0 rgba(255,255,255,.35); }
-.btn.primary:hover { background: #eef1ff; }
-.btn.primary:disabled, .btn.secondary:disabled { background: rgba(255,255,255,.12); color: rgba(255,255,255,.5); border-color: transparent; box-shadow: none; }
-.chip input:checked + span, .radio-row input:checked + span { background: #fff; color: var(--navy-ink); border-color: #fff; }
-.chip span, .radio-row span { border-color: var(--glass-line); }
-.id-card b { color: #7ff5df; }
-.steps li::marker { color: #fff; }
-.modal-status { color: #fff; }
-
-/* 共用：表面元素 */
-.header, .hero, .strip-card, .panel, .item-card, .empty, .scenario, .scenario:nth-child(2), .wallet-top, dialog, .welcome-card,
-.btn.secondary, .btn.ghost, .tag, .kicker, .block-icon, .balance-chip, .icon-button, .resource, .guide, .id-card,
-input:not([type="radio"]), select, textarea, #toast, .reward, .nav, .nav-x { transition: background .3s, border-color .3s; }
-.header { border-bottom-color: var(--glass-line); }
-.footer { border-top-color: var(--glass-line); }
-.btn.text, .resource a, .report-block a { color: #fff; }
-.tag.limited, .tag.gold, .block-icon.gold, .balance-chip { color: #ffd874; }
-dialog::backdrop { background: rgba(5,8,22,.6); backdrop-filter: blur(4px); }
-
-/* 毛玻璃卡片 */
-.header { background: rgba(255,255,255,.06); }
-.nav { background: rgba(255,255,255,.06); }
-@media (max-width: 660px) { .nav { background: rgba(20,26,70,.45); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); } }
-:is(.hero, .strip-card, .panel, .item-card, .empty, .scenario, .scenario:nth-child(2), .wallet-top, .welcome-card, .reward) { background: var(--glass); border-color: var(--glass-line); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
-dialog, #toast { background: rgba(30,36,80,.55); border-color: var(--glass-line); backdrop-filter: blur(28px) saturate(150%); -webkit-backdrop-filter: blur(28px) saturate(150%); }
-:is(.btn.secondary, .tag, .kicker, .block-icon, .balance-chip, .icon-button, .resource, .guide, .id-card, input:not([type="radio"]), select, textarea) { background: var(--glass-hi); border-color: var(--glass-line); color: #fff; }
-
-@media (prefers-reduced-motion: reduce) { .aurora i { animation: none; } }
-
-/* 文字遮罩漸變：標題用淡極光彩，價格用香檳金，漸層在字裡慢慢流動 */
-:root {
-  --text-aurora: linear-gradient(100deg, #8ff7e4, #c3b0ff, #ff9ad6, #ffc98a, #8ff7e4, #c3b0ff, #ff9ad6);
-  --text-gold: linear-gradient(100deg, #fff3cf, #ffd874, #ffb347, #fff3cf, #ffd874, #ffb347, #fff3cf);
-}
-.hero h1, .page-head h1, .welcome-card h1, .section h2, .section-head h2,
-.wallet-total strong, .reward b, .price-flow {
-  background-size: 300% 100%; -webkit-background-clip: text; background-clip: text;
-  color: transparent; -webkit-text-fill-color: transparent; animation: text-flow 8s linear infinite;
-}
-.hero h1, .page-head h1, .welcome-card h1, .section h2, .section-head h2 { background-image: var(--text-aurora); }
-.wallet-total strong, .reward b, .price-flow { background-image: var(--text-gold); }
-.hero h1 strong, .welcome-card h1 strong { color: transparent; -webkit-text-fill-color: transparent; }
-.section-head h2 { animation-delay: -2s; }
-@keyframes text-flow { to { background-position: 300% 0; } }
-
-/* 3D 卡片傾斜 */
-.item-list:has(.tilt-card) { perspective: 900px; }
-.tilt-card { position: relative; isolation: auto; background: transparent !important; border-color: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
-  transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--ts, 1)); transition: transform .45s cubic-bezier(.2, .8, .2, 1); touch-action: pan-y; }
-.tilt-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
-.tilt-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.55), rgba(255,255,255,0) 45%); mix-blend-mode: soft-light; transform: translateZ(1px); }
-.tilt-card > * { position: relative; transform: translateZ(18px); transform-style: preserve-3d; }
-.tilt-card h3 { transform-style: preserve-3d; }
-.tilt-card .mark { display: inline-block; transform: translateZ(28px); font-size: 1.3em; filter: drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
-.tilt-card.tilting { --ts: 1.04; transition: transform .08s linear; z-index: 2; }
-.tilt-card.tilting::after { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .tilt-card { transform: none !important; } }
-
-/* 字體方案 A：圓潤現代（標題昭源圓體、數字 Outfit、內文 Noto Sans TC） */
-:root {
-  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
-  --font-head: "Chiron GoRound TC", var(--font-body);
-  --font-num: "Outfit", var(--font-body);
-  font-family: var(--font-body);
-}
-h1, h2, h3, .brand strong, .kicker, .btn, .chip span, .nav a { font-family: var(--font-head); }
-.hero h1, .welcome-card h1, .page-head h1 { font-weight: 900; letter-spacing: -.01em; }
-#header-coins, .wallet-total strong, .reward b, .price-flow, .ledger-positive, .ledger-negative, .coin { font-family: var(--font-num); font-weight: 800; }
-body, p, .body, input, textarea, select { line-height: 1.7; }

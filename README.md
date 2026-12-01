@@ -12,17 +12,27 @@
 
 ## 檔案
 
-| 檔案 | 用途 |
-|---|---|
-| index.html | 網頁入口 |
-| style.css | 樣式 |
-| app.js | 畫面與按鈕 |
-| model.js | 抽選、點數、兌換規則 |
-| content.js | 任務、資源、優惠券內容 |
-| icons.js | 圖示（原始設計來源不確定） |
-| *.webp | 扭蛋機圖片與動畫；原始插畫以 OpenAI 圖像生成製作 |
+| 檔案 | 用途 | 負責人 |
+|---|---|---|
+| index.html | 網頁入口 | 主視覺 |
+| app.js | 把各頁面接起來（點擊、表單、換頁） | 主視覺 |
+| core.js | 共用核心：資料儲存、畫面切換、共用小工具 | 主視覺 |
+| effects.js | 按壓回饋特效 | 主視覺 |
+| pages/gacha.js | 扭蛋機頁面、登入與偏好 | 主視覺 |
+| pages/missions.js | 任務頁面 | 任務組 |
+| pages/wallet.js | 幸運幣錢包頁面、3D 卡片 | 錢包組 |
+| pages/results.js | 我的成果、試玩回饋 | 待分配 |
+| style.css | 共用基礎樣式 | 主視覺 |
+| css/theme.css | 主視覺：極光、毛玻璃、字體、漸層文字 | 主視覺 |
+| css/gacha.css、missions.css、wallet.css、results.css | 各頁面樣式 | 同上各頁 |
+| model.js | 抽選、點數、兌換規則 | 共用 |
+| content.js | 任務、資源、優惠券內容 | 共用 |
+| icons.js | 圖示（原始設計來源不確定） | 共用 |
+| *.webp | 扭蛋機圖片與動畫；原始插畫以 OpenAI 圖像生成製作 | 主視覺 |
 
 ## 協作規則
 
-- 同一個檔案同時間只由一個人修改
+完整規則見 [docs/協作規則.md](docs/協作規則.md)。
+
+- 只改自己負責的檔案，一律開分支、發 PR，由專案負責人核准後合併
 - 不上傳 API 金鑰、密碼或個人資料；金鑰只放 Apps Script 的指令碼屬性
