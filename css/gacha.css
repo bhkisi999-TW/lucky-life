@@ -39,13 +39,18 @@
 .typewriter .live { justify-self: start; }
 .typewriter .ch { display: none; }
 .typewriter .ch.on { display: inline; }
-.typewriter .caret { display: inline-block; width: 3px; height: .95em; margin-left: 3px; vertical-align: -.08em; border-radius: 2px; background: #fff; box-shadow: 0 0 10px #c3b0ff; animation: caret-blink 1s steps(1) infinite; }
+/* 游標本身寬度是 0（浮在文字右邊），標題寬度從頭到尾都不變，頁面不會跟著縮放 */
+.typewriter .caret { display: inline-block; position: relative; width: 0; height: .95em; vertical-align: -.08em; }
+.typewriter .caret::after { content: ""; position: absolute; left: 3px; top: 0; width: 3px; height: 100%; border-radius: 2px; background: #fff; box-shadow: 0 0 10px #c3b0ff; animation: caret-blink 1s steps(1) infinite; }
 @keyframes caret-blink { 50% { opacity: 0; } }
 /* 副標題（S2）：只在逗號後換行，每句話不拆開 */
 .hero-copy p.phrases { max-width: 30em; }
 .phrases span { display: inline-block; }
-@media (max-width: 660px) { .hero h1.typewriter { font-size: min(var(--fs-28), 7.4vw); } }
+/* 手機：標題字級依卡片寬度計算，任何手機都放得下一行 */
+@media (max-width: 660px) { .hero-copy { container-type: inline-size; } .hero h1.typewriter { font-size: min(var(--fs-28), calc(100cqw / 11.6)); max-width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .typewriter .ch { display: inline; } .typewriter .caret { display: none; } }
+/* 任何元素多出一點點，都不讓整頁可以左右滑動（避免 iPhone 自動縮放頁面） */
+html, body { overflow-x: clip; }
 
 /* ===================================================================
    入口頁：① LINE 登入（L2 水晶卡片）② 興趣偏好（P2 主題小卡＋K3 水晶滑軌）
