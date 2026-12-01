@@ -9,7 +9,7 @@
   font-family: var(--font-body);
 }
 h1, h2, h3, .brand strong, .kicker, .btn, .chip span, .nav a { font-family: var(--font-head); }
-.hero h1, .welcome-card h1, .page-head h1 { font-weight: 900; letter-spacing: -.01em; }
+.hero h1, .page-head h1 { font-weight: 900; letter-spacing: -.01em; }
 #header-coins, .wallet-total strong, .reward b, .price-flow, .ledger-positive, .ledger-negative, .coin { font-family: var(--font-num); font-weight: 800; }
 body, p, .body, input, textarea, select { line-height: 1.7; }
 
@@ -41,7 +41,7 @@ body { background: transparent; color: var(--ink); }
 @keyframes orbit4 { 0%,100% { transform: translate(0,0); } 33% { transform: translate(-20vw,-30vh); } 66% { transform: translate(-30vw,-6vh); } }
 
 /* 文字白色、按鈕白底深字 */
-.hero h1 strong, .welcome-card h1 strong { color: #fff; }
+.hero h1 strong { color: #fff; }
 .hero-copy p, .hero-action .hint, .steps, .scenario small, .resource p, .guide, .footer, .footer p { color: var(--muted); }
 .footer strong { color: #fff; }
 .btn.primary { background: #fff; color: var(--navy-ink); box-shadow: 0 3px 0 rgba(255,255,255,.35); }
@@ -54,7 +54,7 @@ body { background: transparent; color: var(--ink); }
 .modal-status { color: #fff; }
 
 /* 共用：表面元素 */
-.header, .hero, .strip-card, .panel, .item-card, .empty, .scenario, .scenario:nth-child(2), .wallet-top, dialog, .welcome-card,
+.header, .hero, .strip-card, .panel, .item-card, .empty, .scenario, .scenario:nth-child(2), .wallet-top, dialog,
 .btn.secondary, .btn.ghost, .tag, .kicker, .block-icon, .balance-chip, .icon-button, .resource, .guide, .id-card,
 input:not([type="radio"]), select, textarea, #toast, .reward, .nav, .nav-x { transition: background .3s, border-color .3s; }
 .header { border-bottom-color: var(--glass-line); }
@@ -67,7 +67,7 @@ dialog::backdrop { background: rgba(5,8,22,.6); backdrop-filter: blur(4px); }
 .header { background: rgba(255,255,255,.06); }
 .nav { background: rgba(255,255,255,.06); }
 @media (max-width: 660px) { .nav { background: rgba(20,26,70,.45); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); } }
-:is(.hero, .strip-card, .panel, .item-card, .empty, .scenario, .scenario:nth-child(2), .wallet-top, .welcome-card, .reward) { background: var(--glass); border-color: var(--glass-line); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+:is(.hero, .strip-card, .panel, .item-card, .empty, .scenario, .scenario:nth-child(2), .wallet-top, .reward) { background: var(--glass); border-color: var(--glass-line); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
 dialog, #toast { background: rgba(30,36,80,.55); border-color: var(--glass-line); backdrop-filter: blur(28px) saturate(150%); -webkit-backdrop-filter: blur(28px) saturate(150%); }
 :is(.btn.secondary, .tag, .kicker, .block-icon, .balance-chip, .icon-button, .resource, .guide, .id-card, input:not([type="radio"]), select, textarea) { background: var(--glass-hi); border-color: var(--glass-line); color: #fff; }
 
@@ -78,13 +78,13 @@ dialog, #toast { background: rgba(30,36,80,.55); border-color: var(--glass-line)
   --text-aurora: linear-gradient(100deg, #8ff7e4, #c3b0ff, #ff9ad6, #ffc98a, #8ff7e4, #c3b0ff, #ff9ad6);
   --text-gold: linear-gradient(100deg, #fff3cf, #ffd874, #ffb347, #fff3cf, #ffd874, #ffb347, #fff3cf);
 }
-.hero h1, .page-head h1, .welcome-card h1, .section h2, .section-head h2,
+.hero h1, .page-head h1, .section h2, .section-head h2,
 .wallet-total strong, .reward b, .price-flow {
   background-size: 300% 100%; -webkit-background-clip: text; background-clip: text;
   color: transparent; -webkit-text-fill-color: transparent; animation: text-flow 8s linear infinite;
 }
-.hero h1, .page-head h1, .welcome-card h1, .section h2, .section-head h2 { background-image: var(--text-aurora); }
+.hero h1, .page-head h1, .section h2, .section-head h2 { background-image: var(--text-aurora); }
 .wallet-total strong, .reward b, .price-flow { background-image: var(--text-gold); }
-.hero h1 strong, .welcome-card h1 strong { color: transparent; -webkit-text-fill-color: transparent; }
+.hero h1 strong { color: transparent; -webkit-text-fill-color: transparent; }
 .section-head h2 { animation-delay: -2s; }
 @keyframes text-flow { to { background-position: 300% 0; } }

@@ -6,7 +6,7 @@
 
 | 欄位 | 型別 | 說明 | 範例 |
 |---|---|---|---|
-| `user_id` | 文字 | 測試使用者 ID，進站時自動產生，格式 `LL-` + 5 碼英數（不含易混淆的 0/O/1/I） | `LL-7K3Q9` |
+| `user_id` | 文字 | 測試使用者 ID，第一次儲存偏好時自動產生（之後改用 LINE 登入的使用者 ID），格式 `LL-` + 5 碼英數（不含易混淆的 0/O/1/I） | `LL-7K3Q9` |
 | `nickname` | 文字 | 暱稱，選填，最多 16 字，可為空字串 | `小幸運` |
 | `mode` | 文字 | 推薦模式：`rotate`（輪替探索）或 `focus`（單一主題） | `rotate` |
 | `topic` | 文字 | 主題：`ai`、`reading`、`life`、`health`、`career` | `ai` |
@@ -35,6 +35,8 @@
 3. 偏好每次儲存後會發出 `lucky-life:preference` 事件（`event.detail` 為上面的物件）。
 
 ## 待確認
+
+- [ ] PM：之後串 LINE 登入時，`user_id` 改用 LINE 的使用者 ID，格式要再確認
 
 - [ ] A：`user_id` 格式與欄位名稱是否符合資料字典
 - [ ] B / F：Apps Script 接收時要用哪個網址與傳送方式（由 C03 串接）

@@ -5,7 +5,7 @@ import {
   state, app, dialog, key, mutate, render, go, say, tag, button, modal, ordered,
   runAction, runForm, registerActions, sharePreference, reloadState, returnFocus,
 } from "./core.js";
-import { newPendingId } from "./pages/gacha.js";
+import "./pages/gacha.js";
 import "./pages/missions.js";
 import "./pages/wallet.js";
 import "./pages/results.js";
@@ -16,7 +16,7 @@ registerActions({
   close: () => dialog.close(),
   reset: () => modal("開始新一輪試玩？", tag("重新開始"), "這會清除這台裝置的試玩進度、幸運幣、示範券和回饋。請先複製想留存的內容。",
     `<div class="actions">${button("confirm-reset", "清除這輪試玩並重新開始", "danger")}${button("profile", "返回偏好設定", "secondary")}</div>`),
-  "confirm-reset": async () => { newPendingId(); await mutate({ type: "reset" }); go("home"); say("可以開始新一輪試玩了。"); },
+  "confirm-reset": async () => { await mutate({ type: "reset" }); go("home"); say("可以開始新一輪試玩了。"); },
 });
 
 document.addEventListener("click", event => {

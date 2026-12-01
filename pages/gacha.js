@@ -1,40 +1,16 @@
-// 扭蛋機頁面：登入／偏好、首頁扭蛋機、抽扭蛋
+// 扭蛋機頁面：首頁扭蛋機、偏好設定、抽扭蛋
+// 登入之後改串 LINE，目前不做登入頁
 // 負責人：主視覺
 import { topics, rarity } from "../content.js";
 import { icon } from "../icons.js";
-import { dayKey, balance, checkedIn, todayRuns, activeRun, drawPlan, drawOdds, costFor, checkinCoins, paidRerollCoins, makeUserId } from "../model.js";
+import { dayKey, balance, checkedIn, todayRuns, activeRun, drawPlan, drawOdds, costFor, checkinCoins, paidRerollCoins } from "../model.js";
 import {
   state, drawing, setDrawing, dialog, mutate, render, say, view, escape, tag, button, modal, selectOptions,
   registerPage, registerActions, registerForms,
 } from "../core.js";
 import { showTask } from "./missions.js";
 
-let pendingId = makeUserId();
-export const newPendingId = () => { pendingId = makeUserId(); };
-
-function chips(name, options, value) {
-  return `<div class="chips" role="radiogroup">${options.map(([id, text]) =>
-    `<label class="chip"><input type="radio" name="${name}" value="${id}"${String(id) === String(value) ? " checked" : ""}><span>${text}</span></label>`).join("")}</div>`;
-}
-
-function welcome() {
-  return `<section class="welcome" aria-labelledby="welcome-title">
-    <form data-form="welcome" class="welcome-card">
-      <span class="kicker">${icon("sparkles")} 開始試玩</span>
-      <h1 id="welcome-title">嗨！先告訴我<br><strong>你想抽什麼</strong></h1>
-      <p class="id-card">試玩 ID：<b>${pendingId}</b><small>（自動產生・不需註冊或真實個資）</small></p>
-      <input type="hidden" name="user_id" value="${pendingId}">
-      <label>暱稱（選填）<input name="nickname" maxlength="16" autocomplete="off" placeholder="例如：小幸運"></label>
-      <fieldset><legend>想試的主題</legend>${chips("topic", Object.entries(topics).map(([id, data]) => [id, data.label]), "ai")}</fieldset>
-      <fieldset><legend>可用時間</legend>${chips("minutes", [[30, "30 分鐘"], [60, "60 分鐘"], [180, "3 小時"]], 30)}</fieldset>
-      <fieldset><legend>推薦模式</legend>${chips("mode", [["rotate", "輪替探索"], ["focus", "單一主題"]], "rotate")}</fieldset>
-      <button class="btn primary draw" type="submit">開始抽扭蛋 ✦</button>
-    </form>
-  </section>`;
-}
-
 function home() {
-  if (!state.profile) return welcome();
   const now = Date.now();
   const today = dayKey(now);
   const used = todayRuns(state, today).length;
@@ -152,11 +128,5 @@ registerForms({
     await mutate({ type: "profile", profile: { ...values, minutes: Number(values.minutes) } });
     if (thenDraw) await draw();
     else { dialog.close(); say("偏好已儲存。"); }
-  },
-  welcome: async (form, values) => {
-    await mutate({ type: "profile", profile: { ...values, minutes: Number(values.minutes) } });
-    newPendingId();
-    say(`歡迎！你的試玩 ID 是 ${state.profile.user_id}`);
-    await draw();
   },
 });
