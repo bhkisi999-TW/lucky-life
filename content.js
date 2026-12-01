@@ -99,8 +99,8 @@ export const resources = {
       { type: "工具", title: "ChatGPT 網頁版", desc: "拿公開資料做一版摘要，再自行核對結果。", source: "OpenAI", url: "https://chatgpt.com/" },
     ],
     after: [
-      { type: "公司", title: "聯發創新基地", desc: "了解以 AI 和機器學習為主的研究團隊。", source: "MediaTek Research", url: "https://i.mediatek.com/zh-tw/mediatekresearch" },
-      { type: "職涯", title: "探索 AI／機器學習職務", desc: "到官方職涯頁搜尋 AI 或 Machine Learning，查看職務條件。", source: "MediaTek Careers", url: "https://careers.mediatek.com/zh-tw" },
+      { type: "公司", title: "彩蛋島科技（虛構企業）", desc: "課堂示範用的虛構公司，設定為協助小型店家導入 AI 工具的團隊。" },
+      { type: "職涯", title: "AI 應用助理（模擬職缺）", desc: "課堂示範用，並非真實徵才。設定工作為整理資料、測試提示詞與撰寫操作說明。" },
       { type: "課程", title: "生成式 AI 基礎", desc: "延伸了解提示詞、語言模型與使用情境。", source: "Microsoft Learn", url: "https://learn.microsoft.com/zh-tw/training/modules/fundamentals-generative-ai/" },
     ],
   },
