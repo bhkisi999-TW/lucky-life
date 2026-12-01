@@ -158,3 +158,8 @@ dialog, #toast { background: linear-gradient(118deg, transparent 0 30%, rgba(255
   :is(.strip-card, .scenario, .item-card, .wallet-top) { transform: none !important; }
   .backdrop .facets, .backdrop .flow path, .backdrop .spark { animation: none; }
 }
+
+/* Logo：水晶扭蛋膠囊圖示；文字固定一行 */
+.brand-icon { display: block; width: 40px; height: 40px; border-radius: 0; background: none; box-shadow: none; object-fit: contain; filter: drop-shadow(0 0 10px rgba(169,139,255,.45)); }
+.brand strong, .brand small { white-space: nowrap; }
+@media (max-width: 660px) { .brand-icon { width: 36px; height: 36px; } }
