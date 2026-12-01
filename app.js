@@ -127,7 +127,7 @@ function button(action, text, variant = "primary", options = {}) {
   return `<button type="button" class="btn ${variant}" data-action="${action}"${id ? ` data-id="${id}"` : ""}${disabled ? " disabled" : ""}>${glyph ? icon(glyph) : ""}${text}</button>`;
 }
 const link = (anchor, text, variant = "secondary") => `<a href="#${anchor}" class="btn ${variant}">${text}</a>`;
-const points = amount => tag(`${amount} LP`, "gold");
+const points = amount => tag(`<span class="price-flow">${amount} LP</span>`, "gold");
 const pageHead = (kicker, title, copy) => `<section class="page-head"><span class="kicker">${kicker}</span><h1>${title}</h1><p>${copy}</p></section>`;
 const missionTags = m => `${tag(topics[m.topic].label)} ${tag(rarity[m.rarity].label, m.rarity, m.rarity === "common" ? "" : "sparkles")} ${tag(`${m.minutes} 分鐘`, "mute", "clock")} ${points(`+${m.lp}`)}`;
 const missionSteps = m => `<ol class="steps">${m.steps.map(step => `<li>${step}</li>`).join("")}</ol>`;
@@ -202,8 +202,8 @@ function offerCards(offers) {
   const lp = balance(state);
   return offers.map(c => {
     const held = state.vouchers.some(item => item.id === `${c.id}:${today}`);
-    return `<article class="item-card">
-      <div><div class="tags">${tag("模擬優惠", "gold")} ${points(c.cost)}</div><h3>${c.mark} ${c.name}</h3><p>${c.merchant}</p></div>
+    return `<article class="item-card tilt-card">
+      <div><div class="tags">${tag("模擬優惠", "gold")} ${points(c.cost)}</div><h3><span class="mark">${c.mark}</span> ${c.name}</h3><p>${c.merchant}</p></div>
       ${button("redeem", held ? "今日已兌換" : lp < c.cost ? `還差 ${c.cost - lp} LP` : "兌換示範券", "secondary", { id: c.id, disabled: held || lp < c.cost })}</article>`;
   }).join("");
 }
@@ -214,7 +214,7 @@ function wallet() {
   const offers = [...coupons].sort((a, b) => Number(b.topic === lastTopic) - Number(a.topic === lastTopic));
   const vouchers = [...state.vouchers].reverse().map(v => {
     const c = coupons.find(offer => offer.id === v.couponId);
-    return `<article class="item-card"><div><div class="tags">${tag("模擬券", "gold")} ${tag(v.usedAt === null ? "可核銷" : "已核銷", v.usedAt === null ? "success" : "mute")}</div>
+    return `<article class="item-card tilt-card"><div><div class="tags">${tag("模擬券", "gold")} ${tag(v.usedAt === null ? "可核銷" : "已核銷", v.usedAt === null ? "success" : "mute")}</div>
       <h3>${c.name}</h3><p>兌換於 ${fmtDate.format(v.redeemedAt)}</p></div>
       ${button("voucher", "查看券", "secondary", { id: v.id })}</article>`;
   }).join("");
@@ -553,6 +553,47 @@ document.addEventListener("pointerdown", event => {
     setTimeout(() => spark.remove(), 650);
   }
 }, { passive: true });
+
+// 3D 卡片傾斜：LP 錢包的示範優惠與我的券
+const tiltMax = 16;
+let tilted = null;
+function tilt(card, event) {
+  const r = card.getBoundingClientRect();
+  const x = Math.min(Math.max((event.clientX - r.left) / r.width, 0), 1);
+  const y = Math.min(Math.max((event.clientY - r.top) / r.height, 0), 1);
+  card.style.setProperty("--ry", `${(x - .5) * 2 * tiltMax}deg`);
+  card.style.setProperty("--rx", `${(.5 - y) * 2 * tiltMax}deg`);
+  card.style.setProperty("--gx", `${x * 100}%`);
+  card.style.setProperty("--gy", `${y * 100}%`);
+  card.classList.add("tilting");
+  tilted = card;
+}
+function untilt() {
+  if (!tilted) return;
+  tilted.classList.remove("tilting");
+  for (const prop of ["--rx", "--ry"]) tilted.style.removeProperty(prop);
+  tilted = null;
+}
+const noMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.addEventListener("pointerdown", event => {
+  const card = event.target.closest(".tilt-card");
+  if (card && !noMotion()) tilt(card, event);
+}, { passive: true });
+document.addEventListener("pointermove", event => {
+  if (noMotion()) return;
+  const card = event.target.closest(".tilt-card");
+  if (event.pointerType === "mouse") {
+    if (tilted && tilted !== card) untilt();
+    if (card) tilt(card, event);
+  } else if (tilted && card === tilted) {
+    tilt(card, event);
+  }
+}, { passive: true });
+document.addEventListener("pointerup", event => { if (event.pointerType !== "mouse") untilt(); });
+document.addEventListener("pointercancel", untilt);
+document.addEventListener("pointerout", event => {
+  if (tilted && event.pointerType === "mouse" && !tilted.contains(event.relatedTarget)) untilt();
+});
 
 document.addEventListener("click", event => {
   const route = event.target.closest('dialog a[href^="#"]');
