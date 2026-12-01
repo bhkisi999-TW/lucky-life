@@ -3,6 +3,7 @@ import { icon } from "./icons.js";
 import {
   newState, apply, dayKey, balance, checkedIn, todayRuns, activeRun,
   isExpired, drawPlan, drawOdds, costFor, checkinLP, paidRerollLP, missionById,
+  makeUserId, preferencePayload,
 } from "./model.js";
 
 const app = document.querySelector("#app");
@@ -15,6 +16,8 @@ let busy = false;
 let drawing = false;
 let toastTimer;
 let trigger;
+let pendingId = makeUserId();
+const prefKey = "lucky-life:preference";
 
 const labels = { offered: "待接受", accepted: "已接受", doing: "進行中", review: "待驗證", completed: "已完成", skipped: "已略過" };
 const fmtDate = new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -47,6 +50,7 @@ async function mutate(input) {
       localSupported = false;
     }
     state = candidate;
+    sharePreference();
     return result;
   };
   const result = navigator.locks
@@ -55,6 +59,38 @@ async function mutate(input) {
   render();
   if (!localSupported) say("目前瀏覽器無法儲存，請在關閉頁面前複製需要保留的成果。");
   return result;
+}
+
+// 偏好傳遞：同時存一份固定格式，給 B/F 或 C03 串接時讀取
+function sharePreference() {
+  const payload = preferencePayload(state);
+  try {
+    if (payload) localStorage.setItem(prefKey, JSON.stringify(payload));
+    else localStorage.removeItem(prefKey);
+  } catch {}
+  window.dispatchEvent(new CustomEvent("lucky-life:preference", { detail: payload }));
+}
+window.LuckyLife = { getPreference: () => preferencePayload(state) };
+
+function chips(name, options, value) {
+  return `<div class="chips" role="radiogroup">${options.map(([id, text]) =>
+    `<label class="chip"><input type="radio" name="${name}" value="${id}"${String(id) === String(value) ? " checked" : ""}><span>${text}</span></label>`).join("")}</div>`;
+}
+
+function welcome() {
+  return `<section class="welcome" aria-labelledby="welcome-title">
+    <form data-form="welcome" class="welcome-card">
+      <span class="kicker">${icon("sparkles")} 開始試玩</span>
+      <h1 id="welcome-title">嗨！先告訴我<br><strong>你想抽什麼</strong></h1>
+      <p class="id-card">試玩 ID：<b>${pendingId}</b><small>（自動產生・不需註冊或真實個資）</small></p>
+      <input type="hidden" name="user_id" value="${pendingId}">
+      <label>暱稱（選填）<input name="nickname" maxlength="16" autocomplete="off" placeholder="例如：小幸運"></label>
+      <fieldset><legend>想試的主題</legend>${chips("topic", Object.entries(topics).map(([id, data]) => [id, data.label]), "ai")}</fieldset>
+      <fieldset><legend>可用時間</legend>${chips("minutes", [[30, "30 分鐘"], [60, "60 分鐘"], [180, "3 小時"]], 30)}</fieldset>
+      <fieldset><legend>推薦模式</legend>${chips("mode", [["rotate", "輪替探索"], ["focus", "單一主題"]], "rotate")}</fieldset>
+      <button class="btn primary draw" type="submit">開始抽扭蛋 ✦</button>
+    </form>
+  </section>`;
 }
 
 function say(text) {
@@ -107,6 +143,7 @@ function render() {
 }
 
 function home() {
+  if (!state.profile) return welcome();
   const now = Date.now();
   const today = dayKey(now);
   const used = todayRuns(state, today).length;
@@ -224,6 +261,7 @@ function showProfile(scenario = "", thenDraw = false) {
   modal("設定試玩偏好", tag("快速開始", "", "settings"),
     active ? "今天已抽到的任務會保留，新設定從下一次抽取生效。" : "用暱稱即可試玩。偏好會決定下一張任務卡的主題與時間。",
     `<form data-form="profile" data-draw="${thenDraw}">
+      ${pref?.user_id ? `<p class="id-card">試玩 ID：<b>${pref.user_id}</b></p>` : ""}
       <label>試玩暱稱（選填）<input name="nickname" maxlength="16" autocomplete="off" placeholder="例如：小幸運" value="${escape(pref?.nickname)}"></label>
       <label>推薦模式<select name="mode">${selectOptions([["rotate", "輪替推薦・探索不同主題"], ["focus", "單一主題・集中練習"]], scenario ? "focus" : pref?.mode || "rotate")}</select></label>
       <label>想試的主題<select name="topic">${selectOptions(Object.entries(topics).map(([id, data]) => [id, data.label]), selected)}</select></label>
@@ -491,7 +529,7 @@ async function onAction(action, id) {
       modal("開始新一輪試玩？", tag("重新開始"), "這會清除這台裝置的試玩進度、LP、示範券和回饋。請先複製想留存的內容。",
         `<div class="actions">${button("confirm-reset", "清除這輪試玩並重新開始", "danger")}${button("profile", "返回偏好設定", "secondary")}</div>`);
       break;
-    case "confirm-reset": await mutate({ type: "reset" }); go("home"); say("可以開始新一輪試玩了。"); break;
+    case "confirm-reset": pendingId = makeUserId(); await mutate({ type: "reset" }); go("home"); say("可以開始新一輪試玩了。"); break;
   }
 }
 
@@ -527,6 +565,18 @@ dialog.addEventListener("submit", event => {
     }
   });
 });
+app.addEventListener("submit", event => {
+  const form = event.target;
+  if (form.dataset.form !== "welcome") return;
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(form));
+  ordered(async () => {
+    await mutate({ type: "profile", profile: { ...values, minutes: Number(values.minutes) } });
+    pendingId = makeUserId();
+    say(`歡迎！你的試玩 ID 是 ${state.profile.user_id}`);
+    await draw();
+  });
+});
 dialog.addEventListener("close", () => {
   if (!dialog.open && trigger?.isConnected) trigger.focus({ preventScroll: true });
 });
@@ -545,4 +595,6 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) render();
 });
 for (const mark of document.querySelectorAll("[data-icon]")) mark.outerHTML = icon(mark.dataset.icon);
+if (state.profile && !state.profile.user_id) ordered(() => mutate({ type: "profile", profile: state.profile }));
+else sharePreference();
 render();

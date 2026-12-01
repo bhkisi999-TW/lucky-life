@@ -6,6 +6,19 @@ const hours24 = 24 * 60 * 60 * 1000;
 const times = [30, 60, 180];
 export const missionById = new Map(missions.map(m => [m.id, m]));
 
+const idChars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+export const isUserId = value => /^LL-[2-9A-HJ-NP-Z]{5}$/.test(String(value ?? ""));
+export function makeUserId(random = Math.random) {
+  return "LL-" + Array.from({ length: 5 }, () => idChars[Math.floor(random() * idChars.length)]).join("");
+}
+
+// 交給 B/F 的偏好格式（欄位名稱依 S1-A02 待定案後再對齊）
+export function preferencePayload(state) {
+  const p = state.profile;
+  if (!p) return null;
+  return { user_id: p.user_id, nickname: p.nickname, mode: p.mode, topic: p.topic, minutes: p.minutes, updated_at: p.updated_at ?? null };
+}
+
 export function newState() {
   return { profile: null, runs: [], ledger: [], vouchers: [], feedback: null };
 }
@@ -105,7 +118,8 @@ export function apply(state, input, now = Date.now(), random = Math.random) {
       if (!["rotate", "focus"].includes(mode) || !Object.hasOwn(topics, topic) || !times.includes(minutes)) {
         throw new Error("請選擇主題、推薦模式和任務時間。");
       }
-      state.profile = { mode, topic, minutes, nickname: String(input.profile.nickname ?? "").trim().slice(0, 16) };
+      const user_id = state.profile?.user_id || (isUserId(input.profile.user_id) ? input.profile.user_id : makeUserId(random));
+      state.profile = { user_id, mode, topic, minutes, nickname: String(input.profile.nickname ?? "").trim().slice(0, 16), updated_at: new Date(now).toISOString() };
       return state.profile;
     }
     case "checkin": {

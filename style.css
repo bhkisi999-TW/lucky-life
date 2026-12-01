@@ -198,3 +198,21 @@ input::placeholder, textarea::placeholder { color: #b6a4c7; }
 @media (max-width: 660px) {
   .mobile-rules { display: inline-flex; min-height: 36px; }
 }
+
+/* S1-C01 登入／偏好頁（方案 B） */
+.welcome { display: grid; place-items: center; }
+.welcome-card { width: min(100%, 520px); background: var(--surface); border: 1px solid #53406b; border-radius: 24px; padding: 24px 22px; display: grid; gap: 16px; }
+.welcome-card h1 { font-size: clamp(1.9rem, 6vw, 2.5rem); font-weight: 900; line-height: 1.15; letter-spacing: -.04em; }
+.welcome-card h1 strong { color: var(--yellow); }
+.welcome-card fieldset { border: 0; padding: 0; margin: 0; }
+.welcome-card .btn { width: 100%; margin-top: 4px; }
+.id-card { border: 1px dashed #6b5290; border-radius: 12px; padding: 10px 12px; background: #1d1530; color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
+.welcome-card .id-card { margin-bottom: 0; }
+.id-card b { color: var(--green); font-family: ui-monospace, Menlo, monospace; font-size: 1.05rem; letter-spacing: .04em; }
+.id-card small { display: block; margin-top: 3px; font-size: .78rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chip { position: relative; cursor: pointer; }
+.chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chip span { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-weight: 700; font-size: .92rem; }
+.chip input:checked + span { background: #4a2f73; border-color: var(--lavender); color: var(--ink); }
+.chip input:focus-visible + span { outline: 2px solid var(--yellow); outline-offset: 3px; }
