@@ -10,6 +10,23 @@ import {
 } from "../core.js";
 import { showTask } from "./missions.js";
 
+// 稜光流線：彩虹光線從上方流下，碰到扭蛋機就彎曲繞開（樣式在 css/gacha.css）
+const streamPaths = [
+  "M-30 -10 C 40 -6, 62 90, 70 150 S 60 250, 120 330",
+  "M-30 22 C 30 26, 46 100, 52 152 S 40 248, 90 330",
+  "M-30 54 C 18 60, 30 112, 34 156 S 20 246, 56 330",
+  "M330 -10 C 260 -6, 238 90, 230 150 S 240 250, 180 330",
+  "M330 22 C 270 26, 254 100, 248 152 S 260 248, 210 330",
+  "M330 54 C 282 60, 270 112, 266 156 S 280 246, 244 330",
+];
+const sparks = [[34, 70, 1.6, 0], [268, 52, 1.4, -1], [22, 210, 1.2, -2], [280, 196, 1.6, -0.5], [150, 18, 1.2, -1.6], [60, 290, 1.4, -2.4], [244, 286, 1.2, -0.9]];
+const prismStreams = `<svg class="prism-streams" viewBox="0 0 300 300" preserveAspectRatio="xMidYMid meet">
+  <defs><linearGradient id="prism-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff7e4"/><stop offset=".35" stop-color="#c3b0ff"/><stop offset=".7" stop-color="#ff9ad6"/><stop offset="1" stop-color="#ffc98a"/></linearGradient></defs>
+  <g class="prism-base">${streamPaths.map(d => `<path d="${d}"/>`).join("")}</g>
+  <g class="prism-flow">${streamPaths.map(d => `<path d="${d}"/>`).join("")}</g>
+  <g>${sparks.map(([x, y, r, delay]) => `<circle class="prism-spark" cx="${x}" cy="${y}" r="${r}" style="animation-delay:${delay}s"/>`).join("")}</g>
+</svg>`;
+
 function home() {
   const now = Date.now();
   const today = dayKey(now);
@@ -32,7 +49,7 @@ function home() {
       <h1 id="main-title">今天，抽一顆<br><strong>人生扭蛋。</strong></h1>
       <p>做一件今天能完成的小任務，領取幸運幣，解鎖相關資源與示範優惠。</p>
     </div>
-    <div class="hero-art${drawing ? " drawing" : ""}" aria-hidden="true"><img src="${drawing && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'capsules-bounce.webp' : 'gacha-idle.webp'}" fetchpriority="high" alt=""></div>
+    <div class="hero-art${drawing ? " drawing" : ""}" aria-hidden="true">${prismStreams}<img src="gacha-machine.webp" fetchpriority="high" alt=""></div>
     <div class="hero-action">${mainAction}<span class="hint">${sub}</span></div>
   </section>
   <section class="strip" aria-label="今日試玩狀態">
@@ -93,7 +110,7 @@ export async function draw() {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!reduced) {
     if (view() !== "home") {
-      modal("扭蛋滾動中…", "", "", '<img src="capsules-bounce.webp" alt="球罩裡的彩色扭蛋正在滾動" style="width:100%;border-radius:12px">');
+      modal("扭蛋滾動中…", "", "", '<div class="draw-modal"><img src="gacha-machine.webp" alt="扭蛋機正在轉動"></div>');
     } else {
       document.querySelector(".hero-art")?.scrollIntoView({ block: "nearest" });
     }
