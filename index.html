@@ -3,33 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#19122b">
+  <meta name="theme-color" content="#050816">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="Lucky Life 人生扭蛋。抽一個今天做得完的任務，累積能力與 LP 點數。">
+  <meta name="description" content="Lucky Life 人生扭蛋。抽一個今天做得完的任務，累積能力與幸運幣。">
   <title>Lucky Life 人生扭蛋</title>
   <link rel="preload" as="image" href="capsules-bounce.webp" media="(prefers-reduced-motion: no-preference)">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700&family=Outfit:wght@500;700;800&display=swap">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/gacha.css">
+  <link rel="stylesheet" href="css/missions.css">
+  <link rel="stylesheet" href="css/wallet.css">
+  <link rel="stylesheet" href="css/results.css">
+  <link rel="stylesheet" href="css/theme.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <header class="header">
     <div class="nav-shell">
       <a class="brand" href="#home" aria-label="Lucky Life 人生扭蛋首頁"><span class="brand-icon">✦</span><span><strong>Lucky Life</strong><small>人生扭蛋</small></span></a>
       <nav class="nav" aria-label="主要導覽">
         <a href="#home" data-view="home"><i data-icon="capsule"></i>扭蛋機</a>
         <a href="#missions" data-view="missions"><i data-icon="list"></i>我的任務</a>
-        <a href="#wallet" data-view="wallet"><i data-icon="wallet"></i>LP 錢包</a>
+        <a href="#wallet" data-view="wallet"><i data-icon="wallet"></i>幸運幣錢包</a>
         <a href="#results" data-view="results"><i data-icon="book"></i>我的成果</a>
       </nav>
       <div class="header-actions">
-        <a href="#wallet" class="balance-chip" aria-label="查看 LP 餘額"><span class="coin mini">LP</span><b id="header-lp">0</b></a>
+        <a href="#wallet" class="balance-chip" aria-label="查看幸運幣餘額"><span class="coin mini">幸</span><b id="header-coins">0</b></a>
         <button class="icon-button" data-action="profile" aria-label="試玩偏好" title="試玩偏好"><i data-icon="settings"></i></button>
       </div>
     </div>
   </header>
   <main class="main" id="app" tabindex="-1"></main>
   <footer class="footer">
-    <div><strong>Lucky Life 人生扭蛋</strong><p>課堂公開試玩。進度與回饋保存在此瀏覽器，LP 和優惠券皆為示範。</p></div>
+    <div><strong>Lucky Life 人生扭蛋</strong><p>課堂公開試玩。進度與回饋保存在此瀏覽器，幸運幣和優惠券皆為示範。</p></div>
     <button class="btn ghost" data-action="feedback"><i data-icon="message"></i>試玩回饋</button>
   </footer>
   <dialog id="dialog" aria-labelledby="dialog-title"></dialog>

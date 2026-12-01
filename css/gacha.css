@@ -1,0 +1,7 @@
+/* 扭蛋機頁面：扭蛋機、偏好設定
+   負責人：主視覺。只改自己負責的檔案；要改別人的檔案，先在 PR 裡說明。 */
+
+/* 偏好設定視窗裡的試玩 ID */
+.id-card { border: 1px dashed #6b5290; border-radius: 12px; padding: 10px 12px; background: #1d1530; color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
+.id-card b { color: var(--green); font-family: ui-monospace, Menlo, monospace; font-size: 1.05rem; letter-spacing: .04em; }
+.id-card small { display: block; margin-top: 3px; font-size: .78rem; }
