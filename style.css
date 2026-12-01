@@ -314,5 +314,5 @@ dialog, #toast { background: rgba(30,36,80,.55); border-color: var(--glass-line)
 }
 h1, h2, h3, .brand strong, .kicker, .btn, .chip span, .nav a { font-family: var(--font-head); }
 .hero h1, .welcome-card h1, .page-head h1 { font-weight: 900; letter-spacing: -.01em; }
-#header-lp, .wallet-total strong, .reward b, .price-flow, .ledger-positive, .ledger-negative, .coin { font-family: var(--font-num); font-weight: 800; }
+#header-coins, .wallet-total strong, .reward b, .price-flow, .ledger-positive, .ledger-negative, .coin { font-family: var(--font-num); font-weight: 800; }
 body, p, .body, input, textarea, select { line-height: 1.7; }
