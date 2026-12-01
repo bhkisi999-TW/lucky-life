@@ -3,12 +3,13 @@
 // 負責人：主視覺
 import { topics, rarity } from "../content.js";
 import { icon } from "../icons.js";
-import { dayKey, balance, checkedIn, todayRuns, activeRun, drawPlan, drawOdds, costFor, checkinCoins, paidRerollCoins } from "../model.js";
+import { dayKey, balance, checkedIn, todayRuns, activeRun, drawPlan, drawOdds, costFor, checkinCoins, paidRerollCoins, missionById } from "../model.js";
 import {
   state, drawing, setDrawing, dialog, mutate, render, say, view, escape, tag, button, modal,
   registerPage, registerActions, registerForms,
 } from "../core.js";
 import { showTask } from "./missions.js";
+import { machineHTML, playDraw } from "./gacha-machine.js";
 
 // 稜光流線：彩虹光線從上方流下，碰到扭蛋機就彎曲繞開（樣式在 css/gacha.css）
 const streamPaths = [
@@ -117,7 +118,9 @@ function home() {
   const active = activeRun(state, now);
   const plan = drawPlan(state, now);
   const title = plan.kind === "paid" ? `用 ${paidRerollCoins} 幸運幣重抽` : plan.kind === "free" ? "免費重抽" : "抽一顆扭蛋";
-  const mainAction = active
+  const mainAction = drawing
+    ? button("draw", "扭蛋滾動中…", "primary draw", { glyph: "capsule", disabled: true })
+    : active
     ? button("task", "查看手上的任務", "primary draw", { id: active.id, glyph: "list" })
     : button("draw", drawing ? "扭蛋滾動中…" : title, "primary draw", { glyph: "capsule", disabled: drawing || Boolean(state.profile && (plan.error || balance(state) < costFor(plan.kind))) });
   const sub = !state.profile ? "首次試玩先選主題與時間"
@@ -131,7 +134,7 @@ function home() {
       <h1 id="main-title" class="typewriter" aria-label="${TITLE}">${typewriterHTML()}</h1>
       <p class="phrases"><span>做一件今天能完成的小任務，</span><span>領取幸運幣，</span><span>解鎖相關資源與示範優惠。</span></p>
     </div>
-    <div class="hero-art${drawing ? " drawing" : ""}" aria-hidden="true">${prismStreams}<img src="gacha-machine.webp" fetchpriority="high" alt=""></div>
+    <div class="hero-art${drawing ? " drawing" : ""}">${prismStreams}${machineHTML()}</div>
     <div class="hero-action">${mainAction}<span class="hint">${sub}</span></div>
   </section>
   <section class="strip" aria-label="今日試玩狀態">
@@ -186,21 +189,19 @@ export async function draw() {
   if (balance(state) < costFor(plan.kind)) throw new Error("幸運幣不足，無法重抽。");
   setDrawing(true);
   if (dialog.open) dialog.close();
-  render();
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!reduced) {
-    if (view() !== "home") {
-      modal("扭蛋滾動中…", "", "", '<div class="draw-modal"><img src="gacha-machine.webp" alt="扭蛋機正在轉動"></div>');
-    } else {
-      document.querySelector(".hero-art")?.scrollIntoView({ block: "nearest" });
-    }
-    await new Promise(resolve => setTimeout(resolve, 3100));
-  }
+  // 先決定抽到哪一張任務（存進資料），動畫才知道要掉出哪一種稀有度的扭蛋
   let run;
   try {
     run = await mutate({ type: "draw", kind: plan.kind, replaceId: plan.replaceId });
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (view() !== "home") modal("扭蛋滾動中…", "", "", `<div class="draw-modal">${machineHTML("扭蛋機正在轉動")}</div>`);
+      const stage = (dialog.open ? dialog : document).querySelector(".gm");
+      stage?.scrollIntoView({ block: "nearest" });
+      await playDraw(stage, missionById.get(run.missionId).rarity);
+    }
   } finally {
     setDrawing(false);
+    if (dialog.open) dialog.close();
     render();
   }
   showTask(run.id, true);

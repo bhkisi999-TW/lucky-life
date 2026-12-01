@@ -58,7 +58,6 @@ button:disabled { cursor: default; }
 .hero-art { grid-column: 2; grid-row: 1 / 3; overflow: hidden; position: relative; min-height: 250px; }
 .hero-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mask-image: radial-gradient(ellipse 67% 70% at 52% 47%, black 49%, transparent 94%); }
 .hero-art.drawing img { animation: none; }
-@keyframes wobble { 15%, 45%, 75% { transform: rotate(-3deg) scale(1.04); } 30%, 60%, 90% { transform: rotate(3deg) scale(1.04); } }
 .hero-action { align-self: start; padding-top: 18px; padding-bottom: 35px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 13px; }
 .hero-action .hint { color: #d4c0ec; max-width: 24em; margin: 0; }
 .kicker, .tag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-14); font-weight: 780; border-radius: 10px; padding: 6px 9px; color: #e1caff; border: 1px solid #5e4580; background: #362352; width: fit-content; }

@@ -11,9 +11,7 @@
 .hero-art::before { content: ""; position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%; z-index: 0;
   background: conic-gradient(from 200deg, rgba(143,247,228,.2), rgba(195,176,255,.26), rgba(255,154,214,.2), rgba(255,201,138,.16), rgba(143,247,228,.2));
   filter: blur(30px); animation: prism-spin 40s linear infinite; }
-.hero-art img { position: relative; inset: auto; z-index: 2; width: auto; height: 92%; max-width: 100%; object-fit: contain; -webkit-mask-image: none; mask-image: none;
-  filter: drop-shadow(0 16px 26px rgba(0,0,0,.55)); }
-.hero-art.drawing img, .draw-modal img { animation: wobble .5s ease-in-out infinite; }
+
 .prism-streams { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
 .prism-streams path { fill: none; stroke: url(#prism-grad); stroke-linecap: round; }
 .prism-base path { stroke-width: 1.2; stroke-opacity: .32; }
@@ -22,15 +20,13 @@
 .prism-flow path:nth-child(3n) { animation-duration: 15s; }
 .prism-spark { fill: #fff; transform-box: fill-box; transform-origin: center; animation: prism-twinkle 3s ease-in-out infinite; }
 .draw-modal { display: grid; place-items: center; padding: 8px 0; }
-.draw-modal img { width: min(70%, 260px); }
 @keyframes prism-dash { to { stroke-dashoffset: -540; } }
 @keyframes prism-twinkle { 0%, 100% { opacity: .1; scale: .6; } 50% { opacity: .95; scale: 1.2; } }
 @keyframes prism-spin { to { rotate: 360deg; } }
 @media (max-width: 660px) {
   .hero-art { aspect-ratio: 1 / 1; }
-  .hero-art img { height: 94%; }
 }
-@media (prefers-reduced-motion: reduce) { .hero-art::before, .prism-flow path, .prism-spark, .hero-art.drawing img, .draw-modal img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-art::before, .prism-flow path, .prism-spark { animation: none; } }
 
 /* 打字機標題（T2）：隱形的完整句子先佔位，文字從游標處一個字一個字長出來；標題固定一行 */
 .hero h1.typewriter { display: inline-grid; white-space: nowrap; line-height: 1.2; font-size: min(var(--fs-40), max(var(--fs-28), 5vw)); }
@@ -109,3 +105,38 @@ body.entry .main { margin-top: 0; }
 .track span, .radio-row span { display: flex; align-items: center; justify-content: center; min-height: 42px; padding: 8px 6px; border: 0; border-radius: 12px; color: var(--muted); font-weight: 700; font-size: var(--fs-14); text-align: center; background: transparent; transition: background .25s, color .25s, box-shadow .25s; }
 .track input:checked + span, .radio-row input:checked + span { color: #fff; border: 0; background: linear-gradient(180deg, rgba(192,140,255,.42), rgba(192,140,255,.16)); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(192,140,255,.7), 0 0 14px rgba(192,140,255,.4); }
 .track input:focus-visible + span, .radio-row input:focus-visible + span { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+/* ===================================================================
+   扭蛋機（空機器＋可動零件，程式在 pages/gacha-machine.js）
+   座標以 900×900 圖片為準，--u 換算成百分比
+   =================================================================== */
+.gm { --u: calc(100% / 900); position: relative; z-index: 2; height: 92%; aspect-ratio: 1; max-width: 100%; isolation: isolate; }
+.draw-modal .gm { width: min(100%, 320px); height: auto; margin: 0 auto; }
+.gm img { position: absolute; inset: auto; width: auto; height: auto; max-width: none; object-fit: fill; -webkit-mask-image: none; mask-image: none; }
+.gm .gm-machine { inset: 0; width: 100%; height: 100%; z-index: 2; filter: drop-shadow(0 16px 26px rgba(0,0,0,.55)); }
+/* 扭蛋在機器後面，從透明球罩透出來 */
+.gm-balls { position: absolute; inset: 0; z-index: 1;
+  -webkit-mask-image: radial-gradient(ellipse calc(244 * 100% / 900) calc(172 * 100% / 900) at calc(449 * 100% / 900) calc(228 * 100% / 900), #000 99%, transparent 100%);
+  mask-image: radial-gradient(ellipse calc(244 * 100% / 900) calc(172 * 100% / 900) at calc(449 * 100% / 900) calc(228 * 100% / 900), #000 99%, transparent 100%); }
+.gm .gm-balls img { left: 0; top: 0; width: calc(96 * 100% / 900); will-change: transform; }
+.gm .gm-p { left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); translate: -50% -50%; z-index: 3; }
+/* 轉鈕轉兩圈，三個齒輪跟著轉（大、中齒輪方向相反，像咬合在一起） */
+.gm.spinning .gm-knob { animation: gm-spin 1.8s cubic-bezier(.45, 0, .2, 1) forwards; --deg: 720deg; }
+.gm.spinning [data-gear="1"] { animation: gm-spin 1.8s cubic-bezier(.45, 0, .2, 1) forwards; --deg: -540deg; }
+.gm.spinning [data-gear="2"] { animation: gm-spin 1.8s cubic-bezier(.45, 0, .2, 1) forwards; --deg: 780deg; }
+.gm.spinning [data-gear="3"] { animation: gm-spin 1.8s cubic-bezier(.45, 0, .2, 1) forwards; --deg: -820deg; }
+@keyframes gm-spin { to { rotate: var(--deg); } }
+/* 出口掉出扭蛋 → 彈到中央放大 → 閃光 → 換成打開的扭蛋 */
+.gm .gm-drop { opacity: 0; }
+.gm .gm-drop.fall { filter: drop-shadow(0 0 8px var(--glow)) drop-shadow(0 0 20px var(--glow)); animation: gm-fall .9s cubic-bezier(.3, 0, .4, 1) forwards; }
+@keyframes gm-fall { 0% { opacity: 0; translate: -50% -140%; } 15% { opacity: 1; } 55% { translate: -50% -50%; } 70% { translate: -50% -78%; } 82% { translate: -50% -50%; } 90% { translate: -50% -60%; } 100% { opacity: 1; translate: -50% -50%; } }
+.gm .gm-drop.pop { z-index: 5; opacity: 1; animation: gm-pop .7s cubic-bezier(.34, 1.4, .64, 1) forwards; }
+@keyframes gm-pop { to { left: 50%; top: 42%; width: calc(260 * 100% / 900); } }
+.gm .gm-drop.gone { opacity: 0; }
+.gm-flash { position: absolute; z-index: 5; left: 50%; top: 42%; width: 80%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(circle, #fff 0%, var(--glow, #fff) 22%, transparent 62%); }
+.gm-flash.on { animation: gm-flash .7s ease-out forwards; }
+@keyframes gm-flash { 0% { opacity: 0; scale: .3; } 30% { opacity: .95; } 100% { opacity: 0; scale: 1.5; } }
+.gm .gm-open { z-index: 6; left: 50%; top: 42%; width: calc(320 * 100% / 900); translate: -50% -50%; opacity: 0; scale: .7; filter: drop-shadow(0 0 18px var(--glow)) drop-shadow(0 0 40px var(--glow)); }
+.gm .gm-open.on { animation: gm-open .5s cubic-bezier(.34, 1.6, .64, 1) forwards; }
+@keyframes gm-open { to { opacity: 1; scale: 1; } }
+@media (max-width: 660px) { .gm { height: 94%; } }
