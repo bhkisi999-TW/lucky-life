@@ -191,6 +191,12 @@ input::placeholder, textarea::placeholder { color: #b6a4c7; }
   .modal { padding: 16px; }
   #toast { bottom: 72px; right: 12px; }
 }
+/* 按壓回饋：縮小回彈（B）＋星星噴出 */
+.btn, .chip span, .scenario, .nav a, .icon-button, .balance-chip, .brand { transition: transform .25s cubic-bezier(.34, 1.8, .64, 1); }
+.btn:not(:disabled):active, .chip:active span, .scenario:active, .nav a:active, .icon-button:active, .balance-chip:active { transform: scale(.94); transition-duration: .06s; }
+.press-spark { position: fixed; z-index: 1000; pointer-events: none; color: var(--yellow); font-size: 14px; line-height: 1; margin: -7px 0 0 -7px; animation: press-spark .6s ease-out forwards; }
+.press-spark:nth-child(even) { color: var(--lavender); }
+@keyframes press-spark { to { transform: translate(var(--x), var(--y)) scale(.4) rotate(90deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }
