@@ -214,8 +214,24 @@ dialog, #toast { background: linear-gradient(118deg, transparent 0 30%, rgba(255
 :is(.strip-card, .scenario, .item-card, .wallet-top).tilting:not(:where(dialog *)) {
   transition: transform .08s linear; z-index: 3;
   background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.22), transparent 45%), var(--crystal); }
+.strip-card:not(:where(dialog *)) {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+.strip-card.tilting:not(:where(dialog *)) {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.03);
+}
 .item-card > div, .item-card h3 { transform-style: preserve-3d; }
-.item-card:not(:where(dialog *)) .mark { display: inline-block; transform: translateZ(30px); font-size: 1.3em; filter: drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
+.item-card h3:has(> .mark) {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.item-card h3 > .mark {
+  flex: none;
+  inline-size: 1.2em;
+  text-align: center;
+  font-size: 1.05em;
+}
 @media (prefers-reduced-motion: reduce) {
   :is(.strip-card, .scenario, .item-card, .wallet-top) { transform: none !important; }
   .backdrop .facets, .backdrop .flow path, .backdrop .spark { animation: none; }
