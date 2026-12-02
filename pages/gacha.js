@@ -105,7 +105,7 @@ function prefPage() {
     <h1 id="pref-title" class="pref-title">你想從哪裡開始？</h1>
     <form data-form="preference" class="pref-form">
       ${prefFields(null)}
-      <button class="btn primary pref-submit" type="submit">完成，開始抽扭蛋 ✦</button>
+      <button class="btn primary pref-submit" type="submit">儲存偏好並前往首頁</button>
     </form>
   </section>`;
 }
@@ -152,18 +152,17 @@ function home() {
   </section>`;
 }
 
-export function showProfile(scenario = "", thenDraw = false) {
+export function showProfile(scenario = "") {
   const pref = state.profile;
   const selected = scenario || pref?.topic || "ai";
   const active = activeRun(state, Date.now());
-  const submitLabel = thenDraw ? "儲存並抽扭蛋" : "儲存偏好";
   modal("設定試玩偏好", tag("快速開始", "", "settings"),
     active ? "今天已抽到的任務會保留，新設定從下一次抽取生效。" : "用暱稱即可試玩。偏好會決定下一張任務卡的主題與時間。",
-    `<form data-form="profile" data-draw="${thenDraw}" class="pref-form">
+    `<form data-form="profile" class="pref-form">
       ${pref?.user_id ? `<p class="id-card">試玩 ID：<b>${pref.user_id}</b></p>` : ""}
       <label>試玩暱稱（選填）<input name="nickname" maxlength="16" autocomplete="off" placeholder="例如：小幸運" value="${escape(pref?.nickname)}"></label>
       ${prefFields(pref, scenario)}
-      <div class="actions"><button class="btn primary" type="submit">${submitLabel}</button>${state.runs.length || state.ledger.length ? button("reset", "重新開始試玩", "text") : ""}</div>
+      <div class="actions"><button class="btn primary" type="submit">儲存偏好</button>${state.runs.length || state.ledger.length ? button("reset", "重新開始試玩", "text") : ""}</div>
     </form>`);
 }
 
@@ -182,7 +181,7 @@ function showRules() {
 
 export async function draw() {
   if (!state.profile) {
-    showProfile("", true);
+    showProfile();
     return;
   }
   const plan = drawPlan(state, Date.now());
@@ -213,7 +212,7 @@ registerPage("home", home);
 registerActions({
   "line-login": () => mutate({ type: "login" }),
   profile: () => showProfile(),
-  scenario: id => showProfile(id, !activeRun(state, Date.now()) && !todayRuns(state, dayKey()).length),
+  scenario: id => showProfile(id),
   rules: () => showRules(),
   draw: () => draw(),
   checkin: async () => {
@@ -225,13 +224,12 @@ registerActions({
 registerForms({
   preference: async (form, values) => {
     await mutate({ type: "profile", profile: { ...values, minutes: Number(values.minutes) } });
-    say(`歡迎！你的試玩 ID 是 ${state.profile.user_id}`, 2000);
-    await draw();
+    document.querySelector(".hero-action .draw")?.focus({ preventScroll: true });
+    say("偏好已儲存。準備好了，就抽一顆扭蛋吧！");
   },
   profile: async (form, values) => {
-    const thenDraw = form.dataset.draw === "true";
     await mutate({ type: "profile", profile: { ...values, minutes: Number(values.minutes) } });
-    if (thenDraw) await draw();
-    else { dialog.close(); say("偏好已儲存。"); }
+    dialog.close();
+    say("偏好已儲存，下次抽選時生效。");
   },
 });
