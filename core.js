@@ -111,9 +111,7 @@ export function render() {
     else nav.removeAttribute("aria-current");
   }
   document.querySelector("#header-coins").textContent = balance(state);
-  if (app.contains(toast)) document.body.append(toast);
   app.innerHTML = pages[current]();
-  app.querySelector(".login-screen")?.append(toast);
   document.body.classList.toggle("entry", Boolean(app.querySelector(".entry-screen")));
 }
 

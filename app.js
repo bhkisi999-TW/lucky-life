@@ -2,7 +2,7 @@
 // 負責人：主視覺。一般不需要修改；新增頁面時才在這裡加一行 import。
 import { icon } from "./icons.js";
 import {
-  state, app, dialog, key, mutate, render, go, say, tag, button, modal, ordered,
+  state, app, dialog, key, mutate, render, go, tag, button, modal, ordered,
   runAction, runForm, registerActions, sharePreference, reloadState, returnFocus,
 } from "./core.js";
 import "./pages/gacha.js";
@@ -16,7 +16,7 @@ registerActions({
   close: () => dialog.close(),
   reset: () => modal("開始新一輪試玩？", tag("重新開始"), "這會清除這台裝置的試玩進度、幸運幣、示範券和回饋。請先複製想留存的內容。",
     `<div class="actions">${button("confirm-reset", "清除這輪試玩並重新開始", "danger")}${button("profile", "返回偏好設定", "secondary")}</div>`),
-  "confirm-reset": async () => { await mutate({ type: "reset" }); go("home"); say("可以開始新一輪試玩了。", 2000); },
+  "confirm-reset": async () => { await mutate({ type: "reset" }); go("home"); },
 });
 
 document.addEventListener("click", event => {
