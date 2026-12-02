@@ -24,7 +24,13 @@
 @keyframes prism-twinkle { 0%, 100% { opacity: .1; scale: .6; } 50% { opacity: .95; scale: 1.2; } }
 @keyframes prism-spin { to { rotate: 360deg; } }
 @media (max-width: 660px) {
-  .hero-art { aspect-ratio: 1 / 1; }
+  .hero-art {
+    aspect-ratio: 1 / 1;
+    max-height: max(160px, calc(100dvh - 400px));
+  }
+}
+@media (max-width: 660px) and (max-height: 740px) {
+  .hero-copy { padding-top: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-art::before, .prism-flow path, .prism-spark { animation: none; } }
 
@@ -73,11 +79,8 @@ body.entry .main { margin-top: 0; }
   background-image: var(--text-aurora); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: text-flow 8s linear infinite; }
 .login-sub { margin: 0; color: var(--muted); font-size: var(--fs-14); }
 .login-actions { width: 100%; display: grid; gap: 8px; container-type: inline-size; }
-.btn.line-login { width: 100%; min-height: 50px; background: #06c755; color: #fff; box-shadow: 0 3px 0 #04913e; font-size: var(--fs-16); }
-.btn.line-login:hover { background: #05b84e; }
-.demo-tag { font-size: var(--fs-12); font-weight: 800; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.22); margin-left: 6px; }
-/* 隱私說明：和綠色按鈕同寬、固定一行，字會自動縮到剛好放得下（最大 12px） */
-.login-note { margin: 0; color: var(--muted); white-space: nowrap; text-align: center; font-size: min(var(--fs-12), 3.6cqw); }
+.entry-start { width: 100%; min-height: 50px; font-size: var(--fs-16); }
+.login-note { margin: 0; color: var(--muted); text-align: center; font-size: var(--fs-12); }
 .login-sub, .login-note { text-shadow: 0 0 1px rgba(6,5,11,1), 0 0 6px rgba(6,5,11,.95); }
 
 /* 偏好頁 */
@@ -86,6 +89,7 @@ body.entry .main { margin-top: 0; }
   background-image: var(--text-aurora); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: text-flow 8s linear infinite; }
 .pref-form { display: grid; gap: 16px; margin: 0; }
 .pref-q { display: grid; gap: 8px; }
+.pref-help { margin: 0; color: var(--muted); font-size: var(--fs-14); }
 .pref-q legend { font: 700 var(--fs-14) var(--font-head); margin-bottom: 8px; padding: 0; }
 .pref-submit { width: 100%; min-height: 50px; margin-top: 6px; }
 /* P2 主題小卡 */

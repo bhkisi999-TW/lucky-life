@@ -1,5 +1,5 @@
 // 扭蛋機頁面：首頁扭蛋機、偏好設定、抽扭蛋
-// 登入之後改串 LINE，目前不做登入頁
+// 登入頁目前提供試玩入口，之後再串接 LINE。
 // 負責人：主視覺
 import { topics, rarity } from "../content.js";
 import { icon } from "../icons.js";
@@ -79,7 +79,8 @@ function prefFields(pref, scenario = "") {
     <input type="radio" name="topic" value="${id}"${id === topic ? " checked" : ""}><span class="orb">${t.mark}</span><span>${t.label}</span></label>`).join("");
   return `<fieldset class="pref-q"><legend>想試的主題</legend><div class="topic-tiles">${tiles}</div></fieldset>
     <fieldset class="pref-q"><legend>每天可投入的時間</legend>${track("minutes", [[30, "30 分鐘"], [60, "60 分鐘"], [180, "3 小時"]], scenario ? 30 : pref?.minutes || 30)}</fieldset>
-    <fieldset class="pref-q"><legend>推薦方式</legend>${track("mode", [["rotate", "輪替探索"], ["focus", "單一主題"]], scenario ? "focus" : pref?.mode || "rotate")}</fieldset>`;
+    <fieldset class="pref-q"><legend>推薦方式</legend>${track("mode", [["rotate", "輪替探索"], ["focus", "單一主題"]], scenario ? "focus" : pref?.mode || "rotate")}
+      <p class="pref-help">輪替探索從所選主題開始找任務，之後會輪換主題。單一主題只抽所選主題。</p></fieldset>`;
 }
 
 function loginPage() {
@@ -90,8 +91,8 @@ function loginPage() {
       <h1 id="login-title" class="login-title">今天，抽一顆人生扭蛋。</h1>
       <p class="login-sub">每天一個小任務，累積幸運幣。</p>
       <div class="login-actions">
-        <button type="button" class="btn line-login" data-action="line-login">使用 LINE 登入<span class="demo-tag">示範</span></button>
-        <p class="login-note">只會取得你的 LINE 使用者 ID，不會讀取姓名與照片。</p>
+        <button type="button" class="btn primary entry-start" data-action="line-login">進入 Lucky Life 試玩</button>
+        <p class="login-note">試玩無須登入 LINE，進度保存在這個瀏覽器。</p>
       </div>
     </div>
   </section>`;
