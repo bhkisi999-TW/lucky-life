@@ -91,7 +91,7 @@ function loginPage() {
       <h1 id="login-title" class="login-title">今天，抽一顆人生扭蛋。</h1>
       <p class="login-sub">每天一個小任務，累積幸運幣。</p>
       <div class="login-actions">
-        <button type="button" class="btn primary entry-start" data-action="line-login">進入 Lucky Life 試玩</button>
+        <button type="button" class="btn primary crystal-cta entry-start" data-action="line-login">進入 Lucky Life 試玩</button>
         <p class="login-note">試玩無須登入 LINE，進度保存在這個瀏覽器。</p>
       </div>
     </div>
@@ -119,11 +119,12 @@ function home() {
   const active = activeRun(state, now);
   const plan = drawPlan(state, now);
   const title = plan.kind === "paid" ? `用 ${paidRerollCoins} 幸運幣重抽` : plan.kind === "free" ? "免費重抽" : "抽一顆扭蛋";
+  const capsule = '<img class="draw-capsule" src="logo-icon.webp" alt="" width="34" height="34">';
   const mainAction = drawing
-    ? button("draw", "扭蛋滾動中…", "primary draw", { glyph: "capsule", disabled: true })
+    ? button("draw", capsule + "扭蛋滾動中…", "primary crystal-cta draw", { disabled: true })
     : active
-    ? button("task", "查看手上的任務", "primary draw", { id: active.id, glyph: "list" })
-    : button("draw", drawing ? "扭蛋滾動中…" : title, "primary draw", { glyph: "capsule", disabled: drawing || Boolean(state.profile && (plan.error || balance(state) < costFor(plan.kind))) });
+    ? button("task", "查看手上的任務", "primary crystal-cta draw", { id: active.id, glyph: "list" })
+    : button("draw", capsule + title, "primary crystal-cta draw", { disabled: Boolean(plan.error || balance(state) < costFor(plan.kind)) });
   const sub = !state.profile ? "首次試玩先選主題與時間"
     : !active && plan.error ? plan.error
     : !active && balance(state) < costFor(plan.kind) ? `點數重抽需要 ${paidRerollCoins} 幸運幣`
@@ -132,10 +133,10 @@ function home() {
   return `<section class="hero" aria-labelledby="main-title">
     <div class="hero-copy">
       <span class="kicker">${icon("sparkles")} 每日短任務</span>
-      <h1 id="main-title" class="typewriter" aria-label="${TITLE}">${typewriterHTML()}</h1>
+      <h1 id="main-title" tabindex="-1" class="typewriter" aria-label="${TITLE}">${typewriterHTML()}</h1>
       <p class="phrases"><span>做一件今天能完成的小任務，</span><span>領取幸運幣，</span><span>解鎖相關資源與示範優惠。</span></p>
     </div>
-    <div class="hero-art${drawing ? " drawing" : ""}">${prismStreams}${machineHTML()}</div>
+    <div class="hero-art${drawing ? " drawing" : ""}">${prismStreams}<span class="gacha-fox" aria-hidden="true"></span>${machineHTML()}</div>
     <div class="hero-action">${mainAction}<span class="hint">${sub}</span></div>
   </section>
   <section class="strip" aria-label="今日試玩狀態">
@@ -224,7 +225,7 @@ registerActions({
 registerForms({
   preference: async (form, values) => {
     await mutate({ type: "profile", profile: { ...values, minutes: Number(values.minutes) } });
-    document.querySelector(".hero-action .draw")?.focus({ preventScroll: true });
+    document.querySelector("#main-title")?.focus({ preventScroll: true });
     say("偏好已儲存。準備好了，就抽一顆扭蛋吧！");
   },
   profile: async (form, values) => {

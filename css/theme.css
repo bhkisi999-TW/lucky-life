@@ -118,12 +118,71 @@ dialog::backdrop { background: rgba(5,8,22,.6); backdrop-filter: blur(4px); }
   position: relative; background: var(--crystal); border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
   box-shadow: inset 0 0 0 4px rgba(6,5,11,.35), inset 0 0 0 5px color-mix(in srgb, var(--c) 30%, transparent), inset 0 0 24px color-mix(in srgb, var(--c) 22%, transparent), 0 12px 30px rgba(0,0,0,.3);
 }
-:is(.hero, .strip-card, .scenario, .item-card, .panel, .wallet-top, .empty)::before {
+:is(.hero, .strip-card, .scenario, .item-card, .panel, .wallet-top, .empty)::before,
+.btn.crystal-cta::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 0; opacity: .85;
-  background: conic-gradient(from 210deg, var(--c), #8ff7e4, #c3b0ff, #ff9ad6, #ffc98a, var(--c));
+  background: conic-gradient(from var(--crystal-border-angle, 210deg), var(--c), #8ff7e4, #c3b0ff, #ff9ad6, #ffc98a, var(--c));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
+/* 試玩與抽選共用的紫晶主按鈕。 */
+@property --crystal-border-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 210deg;
+}
+.btn.crystal-cta {
+  --c: #bf9af8;
+  position: relative;
+  border-radius: 14px;
+  background:
+    linear-gradient(132deg, #eee0ff26 0 24%, transparent 24% 67%, #c8a7ff1a 67%),
+    linear-gradient(180deg, #64449a, #3e2965);
+  color: #fff8ff;
+  box-shadow: inset 0 1px #f6e8ff55, 0 4px 0 #231532, 0 8px 16px #110a2470;
+}
+.btn.crystal-cta::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-inline-start: 3px;
+  border-block-start: 2px solid currentColor;
+  border-inline-end: 2px solid currentColor;
+  transform: rotate(45deg);
+  opacity: .85;
+}
+.btn.crystal-cta:hover:not(:disabled) {
+  background:
+    linear-gradient(132deg, #eee0ff30 0 24%, transparent 24% 67%, #c8a7ff26 67%),
+    linear-gradient(180deg, #7150ae, #493175);
+}
+.btn.crystal-cta:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px #f6e8ff40, 0 2px 0 #231532;
+}
+.btn.crystal-cta:focus-visible {
+  outline: 2px solid #dec8ff;
+  outline-offset: 3px;
+}
+.btn.crystal-cta:disabled {
+  border-color: #5d4c71;
+  background: #30253e;
+  color: #cfc1db;
+  box-shadow: none;
+}
+.btn.crystal-cta:disabled::before { opacity: .25; }
+.btn.crystal-cta:disabled::after { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .btn.crystal-cta:not(:disabled)::before { animation: cta-edge-flow 6s linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn.crystal-cta { transition: none; }
+  .btn.crystal-cta:not(:disabled):active { transform: none; }
+}
+@keyframes cta-edge-flow {
+  to { --crystal-border-angle: 570deg; }
+}
+
 /* 彈出視窗：同一套色調，保留模糊讓內容好讀，不加 3D */
 dialog, #toast { background: linear-gradient(118deg, transparent 0 30%, rgba(255,255,255,.07) 30% 31.5%, transparent 31.5%), linear-gradient(180deg, rgba(40,28,72,.92), rgba(18,14,34,.94));
   border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
