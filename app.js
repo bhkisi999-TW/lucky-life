@@ -9,7 +9,7 @@ import "./pages/gacha.js";
 import "./pages/missions.js";
 import "./pages/wallet.js";
 import "./pages/results.js";
-import "./effects.js";
+import "./effects.js?v=card-tilt-2";
 
 // 跨頁面共用的動作
 registerActions({

@@ -151,6 +151,9 @@ dialog, #toast { background: linear-gradient(118deg, transparent 0 30%, rgba(255
 :is(.strip-card, .scenario, .item-card, .wallet-top).tilting { --ts: 1.03; transition: transform .08s linear; z-index: 3;
   background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.22), transparent 45%), var(--crystal); }
 #app :is(.item-card, .wallet-top).tilting { --ts: 1; }
+/* 長卡片：CSS 也限制在 ±1.5°，就算瀏覽器拿到舊的 effects.js 也不會斜太大；透視拉遠讓邊緣幾乎不位移 */
+#app :is(.item-card, .wallet-top) {
+  transform: perspective(3200px) rotateX(clamp(-1.5deg, var(--rx, 0deg), 1.5deg)) rotateY(clamp(-1.5deg, var(--ry, 0deg), 1.5deg)); }
 .item-card > div, .item-card h3 { transform-style: preserve-3d; }
 .item-card .mark { display: inline-block; transform: translateZ(30px); font-size: 1.3em; filter: drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
 @media (prefers-reduced-motion: reduce) {
