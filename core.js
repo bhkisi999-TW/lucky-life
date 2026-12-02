@@ -79,7 +79,7 @@ export function sharePreference() {
 }
 window.LuckyLife = { getPreference: () => preferencePayload(state) };
 
-export function say(text) {
+export function say(text, duration = 4800) {
   const inDialog = dialog.open ? dialog.querySelector(".modal-status") : null;
   if (inDialog) {
     inDialog.textContent = text;
@@ -87,7 +87,7 @@ export function say(text) {
   }
   clearTimeout(toastTimer);
   toast.textContent = text;
-  toastTimer = setTimeout(() => { toast.textContent = ""; }, 4800);
+  toastTimer = setTimeout(() => { toast.textContent = ""; }, duration);
 }
 
 export function view() {
@@ -111,7 +111,9 @@ export function render() {
     else nav.removeAttribute("aria-current");
   }
   document.querySelector("#header-coins").textContent = balance(state);
+  if (app.contains(toast)) document.body.append(toast);
   app.innerHTML = pages[current]();
+  app.querySelector(".login-screen")?.append(toast);
   document.body.classList.toggle("entry", Boolean(app.querySelector(".entry-screen")));
 }
 
@@ -134,6 +136,7 @@ export function modal(title, badge, summary, content) {
     <button type="button" class="icon-button close" data-action="close" aria-label="關閉視窗">${icon("close")}</button></div>
     ${content}<p class="modal-status" role="status" aria-live="polite"></p>
   </div>`;
+  dialog.classList.toggle("task-dialog", Boolean(dialog.querySelector(".modal > :is(.steps, form[data-form='report'])")));
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
   dialog.querySelector("#dialog-title").focus({ preventScroll: true });

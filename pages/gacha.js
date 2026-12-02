@@ -224,7 +224,7 @@ registerActions({
 registerForms({
   preference: async (form, values) => {
     await mutate({ type: "profile", profile: { ...values, minutes: Number(values.minutes) } });
-    say(`歡迎！你的試玩 ID 是 ${state.profile.user_id}`);
+    say(`歡迎！你的試玩 ID 是 ${state.profile.user_id}`, 2000);
     await draw();
   },
   profile: async (form, values) => {

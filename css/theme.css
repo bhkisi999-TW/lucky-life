@@ -150,6 +150,7 @@ dialog, #toast { background: linear-gradient(118deg, transparent 0 30%, rgba(255
   transform-style: preserve-3d; transition: transform .45s cubic-bezier(.2, .8, .2, 1); touch-action: pan-y; }
 :is(.strip-card, .scenario, .item-card, .wallet-top).tilting { --ts: 1.03; transition: transform .08s linear; z-index: 3;
   background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.22), transparent 45%), var(--crystal); }
+#app :is(.item-card, .wallet-top).tilting { --ts: 1; }
 .item-card > div, .item-card h3 { transform-style: preserve-3d; }
 .item-card .mark { display: inline-block; transform: translateZ(30px); font-size: 1.3em; filter: drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
 @media (prefers-reduced-motion: reduce) {
@@ -161,3 +162,38 @@ dialog, #toast { background: linear-gradient(118deg, transparent 0 30%, rgba(255
 .brand-icon { display: block; width: 40px; height: 40px; border-radius: 0; background: none; box-shadow: none; object-fit: contain; filter: drop-shadow(0 0 5px rgba(169,139,255,.28)); }
 .brand strong, .brand small { white-space: nowrap; }
 @media (max-width: 660px) { .brand-icon { width: 36px; height: 36px; } }
+.task-dialog #dialog-title:focus { outline: none; }
+
+/* 抽到任務與回報視窗共用水晶卡片 */
+dialog.task-dialog {
+  --c: #c08cff;
+  color: var(--ink);
+  border: 1px solid #a881e5;
+  background: radial-gradient(ellipse at top left, #463068 0%, transparent 38%), linear-gradient(165deg, #25183e, #120d22);
+  box-shadow: inset 0 0 24px #ad76ff24, 0 16px 48px #070410b3;
+  overscroll-behavior: contain;
+  max-height: min(calc(100dvh - 32px), 775px);
+}
+dialog.task-dialog::backdrop {
+  background: #0d0a1c;
+}
+dialog.task-dialog .modal-head > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 8px;
+}
+dialog.task-dialog .modal-head h2 {
+  order: -1;
+  margin-block: 0;
+}
+dialog.task-dialog .modal-head .tag {
+  padding: 3px 7px;
+}
+dialog.task-dialog :is(.guide, input, textarea) {
+  background: #1b132d;
+  border: 1px solid #715791;
+}
+@media (max-width: 660px) {
+  dialog.task-dialog .actions > .primary { flex-basis: 100%; }
+}
