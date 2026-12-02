@@ -161,8 +161,20 @@ dialog, #toast { background: linear-gradient(118deg, transparent 0 30%, rgba(255
   .backdrop .facets, .backdrop .flow path, .backdrop .spark { animation: none; }
 }
 
-/* Logo：去背的水晶扭蛋膠囊＋淡淡的紫色光暈；文字固定一行 */
-.brand-icon { display: block; width: 40px; height: 40px; border-radius: 0; background: none; box-shadow: none; object-fit: contain; filter: drop-shadow(0 0 5px rgba(169,139,255,.28)); }
+/* 頁首金狐圖示的外緣淡入稜鏡背景，品牌文字維持一行。 */
+.brand-icon {
+  --fox-edge: radial-gradient(circle closest-side, #000 79%, transparent 98%);
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  object-fit: contain;
+  -webkit-mask-image: var(--fox-edge);
+  mask-image: var(--fox-edge);
+}
 .brand strong, .brand small { white-space: nowrap; }
 @media (max-width: 660px) { .brand-icon { width: 36px; height: 36px; } }
 .task-dialog #dialog-title:focus { outline: none; }
