@@ -1,5 +1,5 @@
 // 扭蛋機頁面：首頁扭蛋機、偏好設定、抽扭蛋
-// 登入之後改串 LINE，目前不做登入頁
+// 登入頁目前提供試玩入口，之後再串接 LINE。
 // 負責人：主視覺
 import { topics, rarity } from "../content.js";
 import { icon } from "../icons.js";
@@ -79,7 +79,8 @@ function prefFields(pref, scenario = "") {
     <input type="radio" name="topic" value="${id}"${id === topic ? " checked" : ""}><span class="orb">${t.mark}</span><span>${t.label}</span></label>`).join("");
   return `<fieldset class="pref-q"><legend>想試的主題</legend><div class="topic-tiles">${tiles}</div></fieldset>
     <fieldset class="pref-q"><legend>每天可投入的時間</legend>${track("minutes", [[30, "30 分鐘"], [60, "60 分鐘"], [180, "3 小時"]], scenario ? 30 : pref?.minutes || 30)}</fieldset>
-    <fieldset class="pref-q"><legend>推薦方式</legend>${track("mode", [["rotate", "輪替探索"], ["focus", "單一主題"]], scenario ? "focus" : pref?.mode || "rotate")}</fieldset>`;
+    <fieldset class="pref-q"><legend>推薦方式</legend>${track("mode", [["rotate", "輪替探索"], ["focus", "單一主題"]], scenario ? "focus" : pref?.mode || "rotate")}
+      <p class="pref-help">輪替探索從所選主題開始找任務，之後會輪換主題。單一主題只抽所選主題。</p></fieldset>`;
 }
 
 function loginPage() {
@@ -90,8 +91,8 @@ function loginPage() {
       <h1 id="login-title" class="login-title">今天，抽一顆人生扭蛋。</h1>
       <p class="login-sub">每天一個小任務，累積幸運幣。</p>
       <div class="login-actions">
-        <button type="button" class="btn line-login" data-action="line-login">使用 LINE 登入<span class="demo-tag">示範</span></button>
-        <p class="login-note">只會取得你的 LINE 使用者 ID，不會讀取姓名與照片。</p>
+        <button type="button" class="btn primary crystal-cta entry-start" data-action="line-login">進入 Lucky Life 試玩</button>
+        <p class="login-note">試玩無須登入 LINE，進度保存在這個瀏覽器。</p>
       </div>
     </div>
   </section>`;
@@ -104,7 +105,7 @@ function prefPage() {
     <h1 id="pref-title" class="pref-title">你想從哪裡開始？</h1>
     <form data-form="preference" class="pref-form">
       ${prefFields(null)}
-      <button class="btn primary pref-submit" type="submit">完成，開始抽扭蛋 ✦</button>
+      <button class="btn primary pref-submit" type="submit">儲存偏好並前往首頁</button>
     </form>
   </section>`;
 }
@@ -118,11 +119,12 @@ function home() {
   const active = activeRun(state, now);
   const plan = drawPlan(state, now);
   const title = plan.kind === "paid" ? `用 ${paidRerollCoins} 幸運幣重抽` : plan.kind === "free" ? "免費重抽" : "抽一顆扭蛋";
+  const capsule = '<img class="draw-capsule" src="logo-icon.webp" alt="" width="34" height="34">';
   const mainAction = drawing
-    ? button("draw", "扭蛋滾動中…", "primary draw", { glyph: "capsule", disabled: true })
+    ? button("draw", capsule + "扭蛋滾動中…", "primary crystal-cta draw", { disabled: true })
     : active
-    ? button("task", "查看手上的任務", "primary draw", { id: active.id, glyph: "list" })
-    : button("draw", drawing ? "扭蛋滾動中…" : title, "primary draw", { glyph: "capsule", disabled: drawing || Boolean(state.profile && (plan.error || balance(state) < costFor(plan.kind))) });
+    ? button("task", "查看手上的任務", "primary crystal-cta draw", { id: active.id, glyph: "list" })
+    : button("draw", capsule + title, "primary crystal-cta draw", { disabled: Boolean(plan.error || balance(state) < costFor(plan.kind)) });
   const sub = !state.profile ? "首次試玩先選主題與時間"
     : !active && plan.error ? plan.error
     : !active && balance(state) < costFor(plan.kind) ? `點數重抽需要 ${paidRerollCoins} 幸運幣`
@@ -131,10 +133,10 @@ function home() {
   return `<section class="hero" aria-labelledby="main-title">
     <div class="hero-copy">
       <span class="kicker">${icon("sparkles")} 每日短任務</span>
-      <h1 id="main-title" class="typewriter" aria-label="${TITLE}">${typewriterHTML()}</h1>
+      <h1 id="main-title" tabindex="-1" class="typewriter" aria-label="${TITLE}">${typewriterHTML()}</h1>
       <p class="phrases"><span>做一件今天能完成的小任務，</span><span>領取幸運幣，</span><span>解鎖相關資源與示範優惠。</span></p>
     </div>
-    <div class="hero-art${drawing ? " drawing" : ""}">${prismStreams}${machineHTML()}</div>
+    <div class="hero-art${drawing ? " drawing" : ""}">${prismStreams}<span class="gacha-fox" aria-hidden="true"></span>${machineHTML()}</div>
     <div class="hero-action">${mainAction}<span class="hint">${sub}</span></div>
   </section>
   <section class="strip" aria-label="今日試玩狀態">
@@ -151,18 +153,17 @@ function home() {
   </section>`;
 }
 
-export function showProfile(scenario = "", thenDraw = false) {
+export function showProfile(scenario = "") {
   const pref = state.profile;
   const selected = scenario || pref?.topic || "ai";
   const active = activeRun(state, Date.now());
-  const submitLabel = thenDraw ? "儲存並抽扭蛋" : "儲存偏好";
   modal("設定試玩偏好", tag("快速開始", "", "settings"),
     active ? "今天已抽到的任務會保留，新設定從下一次抽取生效。" : "用暱稱即可試玩。偏好會決定下一張任務卡的主題與時間。",
-    `<form data-form="profile" data-draw="${thenDraw}" class="pref-form">
+    `<form data-form="profile" class="pref-form">
       ${pref?.user_id ? `<p class="id-card">試玩 ID：<b>${pref.user_id}</b></p>` : ""}
       <label>試玩暱稱（選填）<input name="nickname" maxlength="16" autocomplete="off" placeholder="例如：小幸運" value="${escape(pref?.nickname)}"></label>
       ${prefFields(pref, scenario)}
-      <div class="actions"><button class="btn primary" type="submit">${submitLabel}</button>${state.runs.length || state.ledger.length ? button("reset", "重新開始試玩", "text") : ""}</div>
+      <div class="actions"><button class="btn primary" type="submit">儲存偏好</button>${state.runs.length || state.ledger.length ? button("reset", "重新開始試玩", "text") : ""}</div>
     </form>`);
 }
 
@@ -181,7 +182,7 @@ function showRules() {
 
 export async function draw() {
   if (!state.profile) {
-    showProfile("", true);
+    showProfile();
     return;
   }
   const plan = drawPlan(state, Date.now());
@@ -212,7 +213,7 @@ registerPage("home", home);
 registerActions({
   "line-login": () => mutate({ type: "login" }),
   profile: () => showProfile(),
-  scenario: id => showProfile(id, !activeRun(state, Date.now()) && !todayRuns(state, dayKey()).length),
+  scenario: id => showProfile(id),
   rules: () => showRules(),
   draw: () => draw(),
   checkin: async () => {
@@ -224,13 +225,12 @@ registerActions({
 registerForms({
   preference: async (form, values) => {
     await mutate({ type: "profile", profile: { ...values, minutes: Number(values.minutes) } });
-    say(`歡迎！你的試玩 ID 是 ${state.profile.user_id}`, 2000);
-    await draw();
+    document.querySelector("#main-title")?.focus({ preventScroll: true });
+    say("偏好已儲存。準備好了，就抽一顆扭蛋吧！");
   },
   profile: async (form, values) => {
-    const thenDraw = form.dataset.draw === "true";
     await mutate({ type: "profile", profile: { ...values, minutes: Number(values.minutes) } });
-    if (thenDraw) await draw();
-    else { dialog.close(); say("偏好已儲存。"); }
+    dialog.close();
+    say("偏好已儲存，下次抽選時生效。");
   },
 });
