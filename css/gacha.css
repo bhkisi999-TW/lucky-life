@@ -60,9 +60,8 @@
   45% { transform: translateY(-7px) rotate(-3deg); }
 }
 @media (max-width: 660px) {
-  .hero-art > .gm {
-    width: min(82%, max(145px, calc(92dvh - 368px)));
-  }
+  /* 高度由扭蛋機的方形畫布撐開，避免網址列收合時縮放。 */
+  .hero-art { aspect-ratio: auto; }
   .gacha-fox {
     inset-inline-start: 5%;
     bottom: 4%;
@@ -81,15 +80,6 @@
 @keyframes prism-dash { to { stroke-dashoffset: -540; } }
 @keyframes prism-twinkle { 0%, 100% { opacity: .1; scale: .6; } 50% { opacity: .95; scale: 1.2; } }
 @keyframes prism-spin { to { rotate: 360deg; } }
-@media (max-width: 660px) {
-  .hero-art {
-    aspect-ratio: 1 / 1;
-    max-height: max(160px, calc(100dvh - 400px));
-  }
-}
-@media (max-width: 660px) and (max-height: 740px) {
-  .hero-copy { padding-top: 16px; }
-}
 @media (prefers-reduced-motion: reduce) { .hero-art::before, .prism-flow path, .prism-spark { animation: none; } }
 
 /* 打字機標題（T2）：隱形的完整句子先佔位，文字從游標處一個字一個字長出來；標題固定一行 */
