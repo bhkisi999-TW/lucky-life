@@ -1,6 +1,6 @@
 // 任務頁面：我的任務、任務卡、回報、完成
 // 負責人：任務組
-import { topics, rarity, resources, coupons } from "../content.js";
+import { topics, rarity, resources, coupons, missions } from "../content.js";
 import { icon } from "../icons.js";
 import { balance, isExpired, drawPlan, costFor, missionById } from "../model.js";
 import {
@@ -25,7 +25,134 @@ function missionPage() {
       ${closed ? "" : button("task", run.status === "completed" ? "查看成果" : "查看任務", "secondary", { id: run.id })}</article>`;
   }).join("");
   return `${pageHead("任務清單", "我的任務", "每次保留一張待處理的任務卡。任務自抽到後保留 24 小時。")}
-    <section class="item-list" aria-label="任務清單">${cards || `<div class="empty"><strong>還沒有任務</strong><p>扭蛋機會依照偏好抽出一個任務。</p>${link("home", "前往扭蛋機", "primary")}</div>`}</section>`;
+    <section class="item-list" aria-label="任務清單">${cards || `<div class="empty"><strong>還沒有任務</strong><p>扭蛋機會依照偏好抽出一個任務。</p>${link("home", "前往扭蛋機", "primary")}</div>`}</section>
+    ${growthSection()}`;
+}
+
+// ===================== 成長時間軸 + 成就徽章 =====================
+// 徽章完全由現有的任務紀錄算出來，不需要改 model.js 或 core.js
+
+const TOPIC_KEYS = Object.keys(topics);
+const BADGE_ICON = { 起步: "🌱", 累積: "📦", 連續: "🔥", 專精: "🎯", 時間: "⏳", 幸運幣: "🪙", 心態: "💪" };
+const minutesOf = run => missionById.get(run.missionId)?.minutes ?? 0;
+const topicCount = (c, t) => c.runs.filter(run => missionById.get(run.missionId)?.topic === t).length;
+
+// 最長連續完成天數（同一天只算一次）
+function longestStreak(runs) {
+  const days = [...new Set(runs.map(run => run.day))].sort();
+  let best = 0, cur = 0, prev = null;
+  for (const d of days) {
+    const diff = prev ? Math.round((new Date(d) - new Date(prev)) / 86400000) : null;
+    cur = diff === 1 ? cur + 1 : 1;
+    best = Math.max(best, cur);
+    prev = d;
+  }
+  return best;
+}
+
+// 徽章規則清單：c = { runs: 已完成任務, all: 全部任務, ledger: 幸運幣紀錄 }
+const BADGES = [
+  { id: "first-step", group: "起步", name: "第一步", desc: "完成第 1 個任務",
+    check: c => c.runs.length >= 1 },
+  { id: "first-link", group: "起步", name: "作品上線", desc: "第一次在回報中附上作品網址",
+    check: c => c.runs.some(run => run.report?.link) },
+  { id: "first-story", group: "起步", name: "履歷素材", desc: "第一次收藏成果為履歷素材",
+    check: c => c.runs.some(run => run.savedStory) },
+  { id: "count-5", group: "累積", name: "漸入佳境", desc: "累計完成 5 個任務",
+    check: c => c.runs.length >= 5 },
+  { id: "collect-all", group: "累積", name: "全收集", desc: `${missions.length} 種任務都至少完成 1 次`,
+    check: c => new Set(c.runs.map(run => run.missionId)).size >= missions.length },
+  { id: "streak-3", group: "連續", name: "三日不輟", desc: "連續 3 天都有完成任務",
+    check: c => longestStreak(c.runs) >= 3 },
+  { id: "streak-7", group: "連續", name: "一週達人", desc: "連續 7 天都有完成任務",
+    check: c => longestStreak(c.runs) >= 7 },
+  ...TOPIC_KEYS.map(t => ({
+    id: `topic-${t}`, group: "專精", name: `${topics[t].label}專家`, desc: `完成 3 個「${topics[t].label}」任務`,
+    check: c => topicCount(c, t) >= 3,
+  })),
+  { id: "all-rounder", group: "專精", name: "全方位", desc: `${TOPIC_KEYS.length} 個類別都至少完成 1 個任務`,
+    check: c => TOPIC_KEYS.every(t => topicCount(c, t) >= 1) },
+  { id: "minutes-300", group: "時間", name: "五小時投入", desc: "完成任務的時間加總達 300 分鐘",
+    check: c => c.runs.reduce((sum, run) => sum + minutesOf(run), 0) >= 300 },
+  { id: "big-one", group: "時間", name: "挑戰大任務", desc: "完成一個 90 分鐘以上的任務",
+    check: c => c.runs.some(run => minutesOf(run) >= 90) },
+  { id: "coins-200", group: "幸運幣", name: "小富翁", desc: "累計獲得 200 幸運幣",
+    check: c => c.ledger.filter(e => e.delta > 0).reduce((sum, e) => sum + e.delta, 0) >= 200 },
+  { id: "comeback", group: "心態", name: "重新出發", desc: "放棄任務後，同一天重抽並完成",
+    check: c => c.all.some(s => s.status === "skipped" &&
+      c.runs.some(run => run.day === s.day && run.createdAt > s.createdAt)) },
+];
+
+// 依完成順序重播紀錄，算出每個徽章是在哪一天解鎖的 → { badgeId: "YYYY-MM-DD" }
+function unlockedBadges(s = state) {
+  const done = s.runs.filter(run => run.status === "completed")
+    .sort((a, b) => (a.completedAt ?? a.createdAt) - (b.completedAt ?? b.createdAt));
+  const result = {};
+  done.forEach((run, i) => {
+    const time = run.completedAt ?? run.createdAt;
+    const c = {
+      runs: done.slice(0, i + 1),
+      all: s.runs.filter(r => r.createdAt <= time),
+      ledger: s.ledger.filter(e => (e.time ?? 0) <= time),
+    };
+    for (const b of BADGES) if (!result[b.id] && b.check(c)) result[b.id] = run.day;
+  });
+  // 收藏履歷素材、之後才入帳的幸運幣，可能在最後一次完成之後才達成
+  if (done.length) {
+    const c = { runs: done, all: s.runs, ledger: s.ledger };
+    const last = done[done.length - 1].day;
+    for (const b of BADGES) if (!result[b.id] && b.check(c)) result[b.id] = last;
+  }
+  return result;
+}
+
+function growthSection() {
+  const got = unlockedBadges();
+  const badgeCards = BADGES.map(b => `
+    <div class="badge ${got[b.id] ? "is-unlocked" : "is-locked"}" title="${escape(b.desc)}">
+      <div class="badge-icon" aria-hidden="true">${BADGE_ICON[b.group]}</div>
+      <div class="badge-name">${escape(b.name)}</div>
+      <div class="badge-desc">${escape(b.desc)}</div>
+      <div class="badge-state">${got[b.id] ? `${got[b.id]} 解鎖` : "未解鎖"}</div>
+    </div>`).join("");
+
+  const groups = {};
+  for (const run of state.runs.filter(r => r.status === "completed")) (groups[run.day] ||= []).push(run);
+  const days = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+  const timeline = days.length
+    ? `<ol class="timeline">${days.map(day => {
+        const dayBadges = BADGES.filter(b => got[b.id] === day);
+        const items = groups[day].sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0)).map(run => {
+          const m = missionById.get(run.missionId);
+          return `<details class="timeline-item">
+            <summary>${escape(m.title)} <span class="timeline-coins">+${m.coins} 幸運幣</span></summary>
+            <p><b>做了什麼：</b>${escape(run.report?.action)}</p>
+            <p><b>成果：</b>${escape(run.report?.outcome)}</p>
+            ${run.report?.link ? `<a href="${escape(run.report.link)}" target="_blank" rel="noopener noreferrer">查看作品</a>` : ""}
+          </details>`;
+        }).join("");
+        return `<li class="timeline-day">
+          <span class="timeline-date">${day}</span>
+          ${dayBadges.length ? `<span class="timeline-badges">🏅 ${dayBadges.map(b => escape(b.name)).join("、")}</span>` : ""}
+          ${items}
+        </li>`;
+      }).join("")}</ol>`
+    : `<p class="timeline-empty">完成第一個任務後，這裡會出現你的成長紀錄。</p>`;
+
+  return `<section class="growth" aria-label="成長紀錄">
+    <div><h2>成就徽章 <small>${Object.keys(got).length} / ${BADGES.length}</small></h2><div class="badge-grid">${badgeCards}</div></div>
+    <div><h2>成長時間軸</h2>${timeline}</div>
+  </section>`;
+}
+
+// 比對動作前後的徽章，有新解鎖就跳出提示
+async function withBadgeCheck(fn) {
+  const before = unlockedBadges();
+  const result = await fn();
+  const after = unlockedBadges();
+  const fresh = BADGES.filter(b => after[b.id] && !before[b.id]);
+  if (fresh.length) say(`🏅 解鎖新徽章：${fresh.map(b => b.name).join("、")}`);
+  return result;
 }
 
 function resourceUI(topic, stage) {
@@ -142,8 +269,8 @@ registerActions({
     form.dataset.sample = "true";
     say("已填入示範文字，回報會標記為示範。");
   },
-  complete: async id => showCompletion(await mutate({ type: "complete", id }), true),
-  "save-story": async id => { showCompletion(await mutate({ type: "save-story", id })); say("已收藏在我的成果。"); },
+  complete: id => withBadgeCheck(async () => showCompletion(await mutate({ type: "complete", id }), true)),
+  "save-story": id => withBadgeCheck(async () => { showCompletion(await mutate({ type: "save-story", id })); say("已收藏在我的成果。"); }),
   "copy-story": id => copy(story(find(id))),
 });
 
