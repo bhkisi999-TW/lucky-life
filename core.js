@@ -135,6 +135,7 @@ export function modal(title, badge, summary, content) {
     <div class="modal-head"><div>${badge}<h2 id="dialog-title" tabindex="-1">${title}</h2>${summary ? `<p class="hint">${summary}</p>` : ""}</div>
     <button type="button" class="icon-button close" data-action="close" aria-label="關閉視窗">${icon("close")}</button></div>
     ${content}<p class="modal-status" role="status" aria-live="polite"></p>
+    <footer class="modal-footer">${button("close", "關閉視窗", "secondary", { glyph: "close" })}</footer>
   </div>`;
   dialog.classList.toggle("task-dialog", Boolean(dialog.querySelector(".modal > :is(.steps, form[data-form='report'])")));
   if (!dialog.open) dialog.showModal();
