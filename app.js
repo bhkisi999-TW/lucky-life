@@ -41,7 +41,24 @@ for (const root of [dialog, app]) {
   });
 }
 
-dialog.addEventListener("close", returnFocus);
+function isBackdrop(event) {
+  if (!dialog.open || event.target !== dialog) return false;
+  const { left, right, top, bottom } = dialog.getBoundingClientRect();
+  return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
+}
+
+let pressedBackdrop = false;
+dialog.addEventListener("pointerdown", event => { pressedBackdrop = event.button === 0 && isBackdrop(event); });
+dialog.addEventListener("pointercancel", () => { pressedBackdrop = false; });
+dialog.addEventListener("click", event => {
+  const shouldClose = pressedBackdrop && isBackdrop(event);
+  pressedBackdrop = false;
+  if (shouldClose) dialog.close();
+});
+dialog.addEventListener("close", () => {
+  pressedBackdrop = false;
+  returnFocus();
+});
 window.addEventListener("hashchange", () => {
   if (dialog.open) dialog.close();
   render();

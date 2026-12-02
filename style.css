@@ -128,6 +128,10 @@ body:has(dialog[open]) { overflow: hidden; }
 .modal-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .modal-head h2 { font-size: var(--fs-28); line-height: 1.21; margin: 7px 0 6px; letter-spacing: -.025em; }
 .close { flex: 0 0 auto; }
+.modal-footer { display: flex; justify-content: flex-end; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--glass-line, #4d3b60); }
+@media (max-width: 660px) {
+  .modal-footer .btn { width: 100%; }
+}
 .modal .section { margin-top: 17px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 14px; }
 .steps { margin: 11px 0; padding-left: 24px; line-height: 1.58; color: #eadff4; }
