@@ -288,3 +288,102 @@ dialog.task-dialog :is(.guide, input, textarea) {
 @media (max-width: 660px) {
   dialog.task-dialog .actions > .primary { flex-basis: 100%; }
 }
+
+/* 任務完成、示範券確認：平面的紫晶玻璃外框。 */
+dialog:has(.reward, [data-action="confirm-redeem"]) {
+  --c: #b28de8;
+  --dialog-rim: linear-gradient(125deg, #7ad9ea, #a58be3 38%, #d084d8 75%, #85ccdf);
+  border: 1px solid transparent;
+  background: linear-gradient(160deg, #261940, #141024) padding-box, var(--dialog-rim) border-box;
+  box-shadow: 0 18px 56px #070410ab;
+}
+
+dialog:has(.reward, [data-action="confirm-redeem"]) #dialog-title:focus {
+  outline: none;
+}
+
+dialog:has([data-action="confirm-redeem"]) .tag.gold {
+  border-color: #b68b48;
+}
+
+dialog .btn[data-action="confirm-redeem"]:not(:disabled) {
+  background: #bfa0fb;
+  border-color: #d2b9ff;
+  color: #170d2d;
+  box-shadow: none;
+}
+
+dialog .btn[data-action="confirm-redeem"]:not(:disabled):hover {
+  background: #d0b7ff;
+}
+
+body:has(.nav [data-view="results"][aria-current="page"]) .page-head > .kicker {
+  background: #271941;
+  border-color: #9171bf;
+  color: #f1e7ff;
+  text-shadow: none;
+}
+
+/* 裝飾使用首頁的金狐精靈圖，左格水平翻轉，讓牠面向獎勵。 */
+dialog:has(.reward) {
+  background:
+    radial-gradient(ellipse 360px 178px at 80% 222px, transparent 78%, #e8ae5747 84%, #ffce837a 85%, transparent 91%) right top / min(62%, 350px) 125px no-repeat padding-box,
+    linear-gradient(160deg, #261940, #141024) padding-box,
+    var(--dialog-rim) border-box;
+}
+
+dialog .reward {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 0 0 12px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #71599180;
+  min-width: 0;
+}
+
+dialog .reward::after {
+  content: "";
+  width: clamp(66px, 19vw, 132px);
+  aspect-ratio: 1;
+  background:
+    url("../img/mascot/lucky-fox-draw.png") no-repeat left center / 200% 100%,
+    radial-gradient(ellipse at center, #f7b65b99, transparent 69%) center 100% / 100% 14% no-repeat;
+  transform: scaleX(-1);
+  pointer-events: none;
+}
+
+dialog .reward b {
+  font-size: clamp(20px, 5.5vw, 39px);
+  color: #ffd874;
+  -webkit-text-fill-color: currentColor;
+  background: none;
+  animation: none;
+  overflow-wrap: anywhere;
+}
+
+dialog .reward small { font-size: var(--fs-14); }
+
+dialog:has(.reward) .modal > .section + .section {
+  border-top: 1px solid #71599180;
+  padding-top: 16px;
+}
+
+dialog:has(.reward) .modal > .section > .report-block {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding-inline: 0;
+}
+
+dialog:has(.reward) .btn[data-action="save-story"] { border-color: #bb85e8; }
+
+@media (max-width: 360px) {
+  dialog .reward { column-gap: 8px; }
+  dialog .reward .coin { width: 25px; height: 25px; }
+}
+
+@media (forced-colors: active) {
+  dialog:has(.reward, [data-action="confirm-redeem"]) { border-color: CanvasText; }
+}
