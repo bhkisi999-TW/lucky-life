@@ -90,8 +90,8 @@ function loginPage() {
       <h1 id="login-title" class="login-title">今天，抽一顆人生扭蛋。</h1>
       <p class="login-sub">每天一個小任務，累積幸運幣。</p>
       <div class="login-actions">
-        <button type="button" class="btn line-login" data-action="line-login">使用 LINE 登入<span class="demo-tag">示範</span></button>
-        <p class="login-note">只會取得你的 LINE 使用者 ID，不會讀取姓名與照片。</p>
+        <button type="button" class="btn line-login" data-action="line-login">使用 LINE 登入</button>
+        <p class="login-note">登入時會由 LINE 安全驗證身分；Lucky Life 不會要求你提供 LINE 密碼。</p>
       </div>
     </div>
   </section>`;
@@ -104,7 +104,7 @@ function prefPage() {
     <h1 id="pref-title" class="pref-title">你想從哪裡開始？</h1>
     <form data-form="preference" class="pref-form">
       ${prefFields(null)}
-      <button class="btn primary pref-submit" type="submit">完成，開始抽扭蛋 ✦</button>
+      <button class="btn primary pref-submit" type="submit">儲存偏好，前往扭蛋機 ✦</button>
     </form>
   </section>`;
 }
@@ -212,7 +212,7 @@ registerPage("home", home);
 registerActions({
   "line-login": () => mutate({ type: "login" }),
   profile: () => showProfile(),
-  scenario: id => showProfile(id, !activeRun(state, Date.now()) && !todayRuns(state, dayKey()).length),
+  scenario: id => showProfile(id, false),
   rules: () => showRules(),
   draw: () => draw(),
   checkin: async () => {
@@ -224,8 +224,7 @@ registerActions({
 registerForms({
   preference: async (form, values) => {
     await mutate({ type: "profile", profile: { ...values, minutes: Number(values.minutes) } });
-    say(`歡迎！你的試玩 ID 是 ${state.profile.user_id}`, 2000);
-    await draw();
+    say("偏好已儲存，準備好後可手動抽取扭蛋。", 3000);
   },
   profile: async (form, values) => {
     const thenDraw = form.dataset.draw === "true";
