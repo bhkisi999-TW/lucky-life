@@ -317,10 +317,26 @@ dialog .btn[data-action="confirm-redeem"]:not(:disabled):hover {
   background: #d0b7ff;
 }
 
-body:has(.nav [data-view="results"][aria-current="page"]) .page-head > .kicker {
-  background: #271941;
-  border-color: #9171bf;
-  color: #f1e7ff;
+/* 頁首標籤：任務冰藍、錢包琥珀金、成果青綠。 */
+body:has(.nav [data-view="missions"][aria-current="page"]) .page-head {
+  --kicker-fill: #192b40;
+  --kicker-rim: #9ac8eb;
+}
+
+body:has(.nav [data-view="wallet"][aria-current="page"]) .page-head {
+  --kicker-fill: #3b2b16;
+  --kicker-rim: #efbd64;
+}
+
+body:has(.nav [data-view="results"][aria-current="page"]) .page-head {
+  --kicker-fill: #152f30;
+  --kicker-rim: #79c7b8;
+}
+
+.page-head > .kicker {
+  background: var(--kicker-fill, var(--glass-hi));
+  border-color: var(--kicker-rim, var(--glass-line));
+  color: #fff7eb;
   text-shadow: none;
 }
 
