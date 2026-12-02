@@ -55,6 +55,8 @@ html, body { overflow-x: clip; }
 body.entry .header, body.entry .footer, body.entry .nav { display: none; }
 body.entry .main { margin-top: 0; }
 .entry-screen { min-height: 100dvh; display: grid; align-content: center; gap: 14px; padding-block: 24px 32px; width: min(100%, 440px); margin: 0 auto; }
+.login-screen { row-gap: 12px; }
+.login-screen #toast { position: static; max-width: 100%; justify-self: center; text-align: center; }
 .entry-brand { display: flex; align-items: center; gap: 10px; }
 .entry-brand img { width: 40px; height: 40px; filter: drop-shadow(0 0 5px rgba(169,139,255,.28)); }
 .entry-brand b { display: block; font: 900 var(--fs-20) var(--font-head); line-height: 1.1; white-space: nowrap; }
