@@ -24,10 +24,12 @@ document.addEventListener("pointerdown", event => {
 
 // 3D 卡片傾斜：手指按住或滑鼠移到卡片上時往該方向傾斜，放開回正（扭蛋機大卡片與彈出視窗不傾斜）
 const tiltable = ":is(.strip-card, .scenario, .item-card, .wallet-top):not(dialog *)";
-const tiltMax = 3;
+const defaultTiltMax = 3;
+const shortCardTiltMax = 14;
 let tilted = null;
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function tilt(card, event) {
+  const tiltMax = card.classList.contains("strip-card") ? shortCardTiltMax : defaultTiltMax;
   const r = card.getBoundingClientRect();
   const x = Math.min(Math.max((event.clientX - r.left) / r.width, 0), 1);
   const y = Math.min(Math.max((event.clientY - r.top) / r.height, 0), 1);
