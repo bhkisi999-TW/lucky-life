@@ -54,7 +54,36 @@ dialog::backdrop { background: rgba(5,8,22,.6); backdrop-filter: blur(4px); }
 /* 頁首、導覽列 */
 .header { background: rgba(255,255,255,.06); }
 .nav { background: rgba(255,255,255,.06); }
-@media (max-width: 660px) { .nav { background: rgba(20,26,70,.45); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); } }
+@media (max-width: 660px) {
+  .nav {
+    background: linear-gradient(180deg, #211932f5, #100d20fa) padding-box,
+      linear-gradient(100deg, #7fcbd7, #b190e6 48%, #d493bc) border-box;
+    border-top-color: transparent;
+    box-shadow: 0 -4px 16px #0a06198c;
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+  }
+  .nav a {
+    border: 1px solid transparent;
+    color: #ded5ef;
+    background: transparent;
+  }
+  .nav a[aria-current="page"] {
+    --nav-accent: var(--kicker-rim, #d1afff);
+    background: linear-gradient(150deg, var(--kicker-fill, #473166), #1a132b) padding-box,
+      linear-gradient(125deg, var(--nav-accent), #a48add80) border-box;
+    box-shadow: inset 0 0 10px color-mix(in srgb, var(--nav-accent) 13%, transparent);
+    color: #fff;
+  }
+  .nav a[aria-current="page"] .ico { color: var(--nav-accent); }
+  .nav a:focus-visible { outline-offset: -3px; }
+}
+@media (max-width: 660px) and (hover: hover) {
+  .nav a:not([aria-current]):hover { background: #ffffff14; }
+}
+@media (max-width: 660px) and (forced-colors: active) {
+  .nav a[aria-current="page"] { border-color: Highlight; }
+}
 :is(.btn.secondary, .tag, .kicker, .block-icon, .balance-chip, .icon-button, .resource, .guide, .id-card, input:not([type="radio"]), select, textarea) { background: var(--glass-hi); border-color: var(--glass-line); color: #fff; }
 
 
@@ -103,6 +132,27 @@ dialog::backdrop { background: rgba(5,8,22,.6); backdrop-filter: blur(4px); }
 :root { --c: #a98bff; }
 .hero { --c: #c08cff; }
 .strip-card:nth-child(1) { --c: #ffc857; }
+.strip-card.checkin-card.is-checked-in { --c: #75b9a9; }
+.strip-card .btn.checkin-action {
+  background: linear-gradient(145deg, #ffe39b, #efb854);
+  border-color: #ffe39b;
+  color: #332109;
+}
+.strip-card .btn.checkin-action:hover { background: #ffe39b; }
+.checkin-status {
+  grid-column: 2;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 37px;
+  color: #b5eddd;
+  font-size: var(--fs-14);
+  font-weight: 750;
+}
+@media (max-width: 660px) {
+  .checkin-status { grid-column: 1; }
+}
 .strip-card:nth-child(2) { --c: #a98bff; }
 .strip-card:nth-child(3) { --c: #4fe0c8; }
 .scenario:nth-child(1) { --c: #ff7cc8; }
@@ -289,46 +339,55 @@ dialog.task-dialog :is(.guide, input, textarea) {
   dialog.task-dialog .actions > .primary { flex-basis: 100%; }
 }
 
-/* 任務完成、示範券確認：平面的紫晶玻璃外框。 */
-dialog:has(.reward, [data-action="confirm-redeem"]) {
+/* 已完成的任務、回報與示範券風格共用同一組外框。 */
+dialog:has(.reward, :is([data-action="confirm-redeem"], [data-action="complete"], [data-action="use"], [data-action="confirm-use"], form[data-form="report"] .btn[type="submit"])),
+body:has(.wallet-page) dialog:has(.modal-head .tag.mute):not(:has(.actions)) {
   --c: #b28de8;
   --dialog-rim: linear-gradient(125deg, #7ad9ea, #a58be3 38%, #d084d8 75%, #85ccdf);
   border: 1px solid transparent;
   background: linear-gradient(160deg, #261940, #141024) padding-box, var(--dialog-rim) border-box;
   box-shadow: 0 18px 56px #070410ab;
 }
+:is(dialog:has(.reward, :is([data-action="confirm-redeem"], [data-action="complete"], [data-action="use"], [data-action="confirm-use"], form[data-form="report"] .btn[type="submit"])),
+body:has(.wallet-page) dialog:has(.modal-head .tag.mute):not(:has(.actions))) #dialog-title:focus { outline: none; }
+:is(dialog:has(.reward, :is([data-action="confirm-redeem"], [data-action="complete"], [data-action="use"], [data-action="confirm-use"], form[data-form="report"] .btn[type="submit"])),
+body:has(.wallet-page) dialog:has(.modal-head .tag.mute):not(:has(.actions))) .modal-head > div { min-width: 0; }
+dialog:has(:is([data-action="confirm-redeem"], [data-action="complete"], [data-action="use"], [data-action="confirm-use"], form[data-form="report"] .btn[type="submit"])) .tag.gold { border-color: #b68b48; }
 
-dialog:has(.reward, [data-action="confirm-redeem"]) #dialog-title:focus {
-  outline: none;
-}
+dialog [data-action="confirm-redeem"] { --action-fill: #e9c779; }
+dialog [data-action="complete"] { --action-fill: #87d9c7; }
+dialog form[data-form="report"] .btn[type="submit"] { --action-fill: #91c9f6; }
+dialog :is([data-action="use"], [data-action="confirm-use"]) { --action-fill: #eea9a2; }
 
-dialog:has([data-action="confirm-redeem"]) .tag.gold {
-  border-color: #b68b48;
-}
-
-dialog .btn[data-action="confirm-redeem"]:not(:disabled) {
-  background: #bfa0fb;
-  border-color: #d2b9ff;
-  color: #170d2d;
+dialog .btn:is([data-action="confirm-redeem"], [data-action="complete"], [data-action="use"], [data-action="confirm-use"], form[data-form="report"] .btn[type="submit"]):not(:disabled) {
+  background: var(--action-fill);
+  border-color: color-mix(in srgb, var(--action-fill), white 32%);
+  color: #170f24;
   box-shadow: none;
 }
-
-dialog .btn[data-action="confirm-redeem"]:not(:disabled):hover {
-  background: #d0b7ff;
+dialog:has(:is([data-action="confirm-redeem"], [data-action="complete"], [data-action="use"], [data-action="confirm-use"], form[data-form="report"] .btn[type="submit"])) .btn.secondary:focus-visible {
+  background: #352444;
+  border-color: #b791e2;
+}
+@media (hover: hover) {
+  dialog .btn:is([data-action="confirm-redeem"], [data-action="complete"], [data-action="use"], [data-action="confirm-use"], form[data-form="report"] .btn[type="submit"]):not(:disabled):hover {
+    background: color-mix(in srgb, var(--action-fill), white 22%);
+  }
+  dialog:has(:is([data-action="confirm-redeem"], [data-action="complete"], [data-action="use"], [data-action="confirm-use"], form[data-form="report"] .btn[type="submit"])) .btn.secondary:hover { background: #352444; }
 }
 
 /* 頁首標籤：任務冰藍、錢包琥珀金、成果青綠。 */
-body:has(.nav [data-view="missions"][aria-current="page"]) .page-head {
+body:has(.nav [data-view="missions"][aria-current="page"]) {
   --kicker-fill: #192b40;
   --kicker-rim: #9ac8eb;
 }
 
-body:has(.nav [data-view="wallet"][aria-current="page"]) .page-head {
+body:has(.nav [data-view="wallet"][aria-current="page"]) {
   --kicker-fill: #3b2b16;
   --kicker-rim: #efbd64;
 }
 
-body:has(.nav [data-view="results"][aria-current="page"]) .page-head {
+body:has(.nav [data-view="results"][aria-current="page"]) {
   --kicker-fill: #152f30;
   --kicker-rim: #79c7b8;
 }
@@ -409,6 +468,7 @@ dialog:has(.reward) .btn[data-action="save-story"] { border-color: #bb85e8; }
 }
 
 @media (forced-colors: active) {
-  dialog:has(.reward, [data-action="confirm-redeem"]) { border-color: CanvasText; }
+  dialog:has(.reward, :is([data-action="confirm-redeem"], [data-action="complete"], [data-action="use"], [data-action="confirm-use"], form[data-form="report"] .btn[type="submit"])),
+  body:has(.wallet-page) dialog:has(.modal-head .tag.mute):not(:has(.actions)) { border-color: CanvasText; }
   dialog .reward::before { display: none; }
 }

@@ -140,7 +140,11 @@ function home() {
     <div class="hero-action">${mainAction}<span class="hint">${sub}</span></div>
   </section>
   <section class="strip" aria-label="今日試玩狀態">
-    <article class="strip-card"><span class="block-icon gold">${icon("calendar")}</span><div><h2>每日簽到</h2><p>${signed ? "今日已入帳" : `領取 +${checkinCoins} 幸運幣`}</p></div>${button("checkin", signed ? "已簽到" : "立即簽到", "secondary", { disabled: signed })}</article>
+    <article class="strip-card checkin-card${signed ? " is-checked-in" : ""}">
+      <span class="block-icon">${icon(signed ? "check" : "calendar")}</span>
+      <div><h2>每日簽到</h2><p>${signed ? "明天可再次簽到" : `領取 +${checkinCoins} 幸運幣`}</p></div>
+      ${signed ? `<span class="checkin-status">${icon("check")}已入帳</span>` : button("checkin", "立即簽到", "checkin-action")}
+    </article>
     <article class="strip-card"><span class="block-icon">${icon("settings")}</span><div><h2>推薦偏好</h2><p>${pref ? `${pref.mode === "focus" ? "單一主題" : "輪替推薦"} · ${topics[pref.topic].label}` : "選擇主題與時間"}</p></div>${button("profile", pref ? "修改偏好" : "設定偏好", "secondary")}</article>
     <article class="strip-card"><span class="block-icon green">${icon("sparkles")}</span><div><h2>抽取規則</h2><p>普通・稀有・限定</p></div>${button("rules", "查看規則", "secondary")}</article>
   </section>
