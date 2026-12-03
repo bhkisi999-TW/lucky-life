@@ -1,0 +1,60 @@
+name: Deploy LINE MVP B preview
+
+on:
+  push:
+    branches:
+      - integration/line-mvp-b
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}preview/
+    steps:
+      - name: Checkout main site
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-src
+
+      - name: Checkout integration preview
+        uses: actions/checkout@v4
+        with:
+          ref: integration/line-mvp-b
+          path: preview-src
+
+      - name: Assemble main site and isolated preview path
+        run: |
+          mkdir -p _site _site/preview
+          tar --exclude=./.git --exclude=./.github --exclude=./_site --exclude=./scripts --exclude=./docs -cf - -C main-src . | tar -xf - -C _site
+          tar --exclude=./.git --exclude=./.github --exclude=./_site --exclude=./scripts --exclude=./docs -cf - -C preview-src . | tar -xf - -C _site/preview
+          python3 main-src/scripts/stamp-version.py "main-${GITHUB_SHA::7}" _site
+          python3 preview-src/scripts/stamp-version.py "preview-${GITHUB_SHA::7}" _site/preview
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload combined Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy combined site
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Publish preview URL
+        run: |
+          echo "## Lucky Life LINE MVP B Preview" >> "$GITHUB_STEP_SUMMARY"
+          echo "${{ steps.deployment.outputs.page_url }}preview/?mode=line" >> "$GITHUB_STEP_SUMMARY"
