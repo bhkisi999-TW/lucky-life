@@ -2,3 +2,43 @@
    負責人：錢包組。只改自己負責的檔案；要改別人的檔案，先在 PR 裡說明。 */
 
 /* 錢包頁的新樣式寫在這裡（卡片外觀與 3D 傾斜在 css/theme.css，全站共用） */
+
+.wallet-page { max-width: 760px; margin-inline: auto; }
+.wallet-page .page-head { margin-bottom: 12px; }
+.wallet-page .wallet-top,
+.wallet-page .item-card,
+.wallet-page .panel {
+  --crystal: #1c2035;
+  box-shadow: none;
+  border: 1px solid #514069;
+}
+.wallet-page .wallet-top {
+  --crystal: linear-gradient(135deg, #302449, #24263f);
+  display: grid;
+  gap: 8px;
+}
+.wallet-page :is(.wallet-top, .item-card, .panel)::before { opacity: .18; }
+.wallet-label, .wallet-goal, .wallet-offer-status { color: #ddd3ec; }
+.wallet-label, .wallet-goal { font-size: .875rem; }
+.wallet-goal, .wallet-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.wallet-goal span:last-child { white-space: nowrap; }
+.wallet-page progress {
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  appearance: none;
+  background: #524461;
+  color: #ffd675;
+}
+.wallet-page progress::-webkit-progress-bar { background: #524461; }
+.wallet-page progress::-webkit-progress-value { background: #ffd675; border-radius: 8px; }
+.wallet-page progress::-moz-progress-bar { background: #ffd675; border-radius: 8px; }
+.wallet-actions { flex-wrap: wrap; margin-top: 4px; }
+.wallet-shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-block: 10px; }
+.wallet-page .wallet-offer { padding: 10px 12px; }
+.wallet-offer h3 { margin-block: 0 3px; }
+.wallet-offer .wallet-offer-status { margin-top: 4px; }
+.wallet-offer > :is(.tag, .btn) { flex-shrink: 0; }
+.wallet-page section[tabindex] { scroll-margin-top: 100px; }
