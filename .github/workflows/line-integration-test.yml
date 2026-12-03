@@ -1,0 +1,28 @@
+name: LINE integration mock tests
+
+on:
+  push:
+    branches:
+      - integration/line-mvp-b
+  pull_request:
+    branches:
+      - integration/line-mvp-b
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  line-mvp-mock-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run two-account LINE and MVP B mock integration test
+        run: node scripts/test-line-integration.mjs
