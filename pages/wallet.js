@@ -3,7 +3,7 @@
 import { coupons } from "../content.js";
 import { activeRun, checkinCoins, dayKey, balance, missionById } from "../model.js";
 import {
-  state, mutate, say, fmtDate, latestCompletion, tag, button, link, points, modal,
+  state, mutate, say, fmtDate, latestCompletion, tag, button, link, points, modal, dialog, go, view,
   registerPage, registerActions,
 } from "../core.js";
 
@@ -40,12 +40,9 @@ function wallet() {
   const target = available.reduce((lowest, c) => !lowest || c.cost < lowest.cost ? c : lowest, null);
   const gap = target ? Math.max(0, target.cost - coins) : 0;
   const targetName = target?.id === "coffee" ? "咖啡券" : target?.name;
-  const vouchers = [...state.vouchers].reverse().map(v => {
-    const c = coupons.find(offer => offer.id === v.couponId);
-    return `<article class="item-card"><div><div class="tags">${tag("模擬券", "gold")} ${tag(v.usedAt === null ? "可核銷" : "已核銷", v.usedAt === null ? "success" : "mute")}</div>
-      <h3>${c.name}</h3><p>兌換於 ${fmtDate.format(v.redeemedAt)}</p></div>
-      ${button("voucher", "查看券", "secondary", { id: v.id })}</article>`;
-  }).join("");
+  const vouchers = [...state.vouchers].reverse();
+  const usable = vouchers.filter(v => v.usedAt === null);
+  const used = vouchers.filter(v => v.usedAt !== null);
   const ledger = [...state.ledger].reverse().map(e => `<li><span>${e.label}<span class="ledger-time">${fmtDate.format(e.time)}</span></span><span class="${e.delta > 0 ? "ledger-positive" : "ledger-negative"}">${e.delta > 0 ? "+" : ""}${e.delta} 幸運幣</span></li>`).join("");
   return `<div class="wallet-page">
     <header class="page-head"><h1>幸運幣錢包</h1></header>
@@ -60,44 +57,97 @@ function wallet() {
       ${button("wallet-jump", `我的券（${state.vouchers.length}）`, "secondary", { id: "wallet-vouchers" })}
       ${button("wallet-jump", "點數明細 ↓", "secondary", { id: "wallet-ledger" })}
     </nav>
-    <section class="section"><h2>示範優惠</h2><p class="hint">優惠券僅供課堂試玩，無法在店家使用。</p><div class="item-list">${offerCards(offers, { compact: true })}</div></section>
-    <section class="section" id="wallet-vouchers" tabindex="-1"><h2>我的券</h2><div class="item-list">${vouchers || '<p class="hint">兌換後，可在這裡查看與試用優惠券。</p>'}</div></section>
+    <section class="section" id="wallet-offers" tabindex="-1"><h2>示範優惠</h2><p class="hint">優惠券僅供課堂試玩，無法在店家使用。</p><div class="item-list">${offerCards(offers, { compact: true })}</div></section>
+    <section class="section" id="wallet-vouchers" tabindex="-1" aria-labelledby="wallet-vouchers-title">
+      <h2 id="wallet-vouchers-title">我的券</h2>
+      <p class="hint">優惠券僅供課堂試玩。</p>
+      <section class="section" aria-label="可使用的券">
+        <div class="section-head"><h3>可使用（${usable.length}）</h3></div>
+        <div class="item-list">${usable.map(voucherCard).join("") || '<p class="hint">目前沒有可使用的券。</p>'}</div>
+        ${!vouchers.length ? button("wallet-jump", "查看示範優惠", "secondary", { id: "wallet-offers" }) : ""}
+      </section>
+      <section class="section" aria-label="已使用的券">
+        <div class="section-head"><h3>已使用（${used.length}）</h3></div>
+        <div class="item-list">${used.map(voucherCard).join("") || '<p class="hint">使用過的券會保留在這裡。</p>'}</div>
+      </section>
+    </section>
     <section class="section" id="wallet-ledger" tabindex="-1"><h2>點數明細</h2><div class="panel">${ledger ? `<ul class="ledger">${ledger}</ul>` : '<p>簽到或完成任務後會新增交易。</p>'}</div></section>
   </div>`;
 }
 
-function showVoucher(id) {
+function voucherCard(voucher) {
+  const coupon = coupons.find(offer => offer.id === voucher.couponId);
+  const used = voucher.usedAt !== null;
+  return `<article class="item-card wallet-offer">
+    <div>
+      <div class="tags">${tag(used ? "已使用" : "可使用", used ? "mute" : "success")}</div>
+      <h3>${coupon.name}</h3><p>${coupon.merchant}</p>
+      <p>${used ? "使用於" : "兌換於"} ${fmtDate.format(used ? voucher.usedAt : voucher.redeemedAt)}</p>
+    </div>
+    ${button("voucher", used ? "查看紀錄" : "查看券", "secondary", { id: voucher.id })}
+  </article>`;
+}
+
+function jumpTo(id) {
+  const section = document.getElementById(id);
+  section?.scrollIntoView({ block: "start" });
+  section?.focus({ preventScroll: true });
+}
+
+function returnToVouchers(message) {
+  if (dialog.open) dialog.close();
+  const reveal = () => {
+    jumpTo("wallet-vouchers");
+    say(message);
+  };
+  if (view() === "wallet") {
+    reveal();
+  } else {
+    window.addEventListener("hashchange", reveal, { once: true });
+    go("wallet");
+  }
+}
+
+function showVoucher(id, confirmingUse = false) {
   const voucher = state.vouchers.find(v => v.id === id);
   if (!voucher) throw new Error("找不到此模擬券。");
-  const c = coupons.find(offer => offer.id === voucher.couponId);
-  const used = voucher.usedAt !== null;
-  modal(c.name, tag(used ? "已核銷" : "模擬優惠券", used ? "success" : "gold"),
-    `${c.merchant} · 僅用於課堂示範`,
-    `<div class="guide">${used ? `核銷時間 ${fmtDate.format(voucher.usedAt)}。` : "此處可試用一次核銷操作。核銷後券仍保留在錢包中。"} </div>
-    <div class="actions">${used ? "" : button("use", "核銷示範券", "primary", { id })}${link("wallet", "返回幸運幣錢包")}</div>`);
+  const coupon = coupons.find(offer => offer.id === voucher.couponId);
+  const summary = `${coupon.merchant} · 僅用於課堂示範`;
+  if (voucher.usedAt !== null) {
+    modal(coupon.name, tag("已使用", "mute"), summary,
+      `<div class="guide">兌換時間 ${fmtDate.format(voucher.redeemedAt)}<br>使用時間 ${fmtDate.format(voucher.usedAt)}</div>`);
+  } else if (confirmingUse) {
+    modal("確認模擬使用？", tag("課堂示範券", "gold"), coupon.name,
+      `<div class="guide">每張券只能使用一次。確認後會移到「已使用」並保留使用時間。</div>
+      <div class="actions">${button("voucher", "返回券面", "secondary", { id })}${button("confirm-use", "確認使用", "primary", { id })}</div>`);
+  } else {
+    modal(coupon.name, tag("可使用", "success"), summary,
+      `<div class="guide">兌換時間 ${fmtDate.format(voucher.redeemedAt)}。這張券可模擬使用一次。</div>
+      <div class="actions">${button("use", "模擬使用", "primary", { id })}</div>`);
+  }
 }
 
 registerPage("wallet", wallet);
 
 registerActions({
-  "wallet-jump": id => {
-    const section = document.getElementById(id);
-    section?.scrollIntoView({ block: "start" });
-    section?.focus({ preventScroll: true });
-  },
+  "wallet-jump": jumpTo,
   "wallet-earn": () => modal("怎麼賺幣？", tag("幸運幣", "gold"), "簽到與完成任務都能獲得幸運幣。",
     `<div class="guide">每日簽到 +${checkinCoins} 枚，連續第 3 天額外 +5 枚。任務回報確認後，獎勵立即入帳。</div>
     <div class="actions">${button("close", "返回錢包", "primary")}</div>`),
   redeem: id => {
     const c = coupons.find(offer => offer.id === id);
-    modal("確認兌換示範券", tag("模擬優惠", "gold"), `${c.name}，需使用 ${c.cost} 幸運幣。`,
+    modal("確認兌換示範券", tag("模擬優惠", "gold"), `${c.name}。將扣除 ${c.cost} 枚，兌換後剩 ${Math.max(0, balance(state) - c.cost)} 枚。`,
       `<div class="actions">${button("confirm-redeem", `扣除 ${c.cost} 幸運幣並兌換`, "primary", { id })}${button("close", "取消", "secondary")}</div>`);
   },
   "confirm-redeem": async id => {
-    const voucher = await mutate({ type: "redeem", id });
-    showVoucher(voucher.id);
-    say("兌換成功，示範券已放入幸運幣錢包。");
+    await mutate({ type: "redeem", id });
+    const coupon = coupons.find(offer => offer.id === id);
+    returnToVouchers(`兌換成功！已扣 ${coupon.cost} 枚，剩下 ${balance(state)} 枚。`);
   },
   voucher: id => showVoucher(id),
-  use: async id => { await mutate({ type: "use", id }); showVoucher(id); say("示範券已核銷。"); },
+  use: id => showVoucher(id, true),
+  "confirm-use": async id => {
+    await mutate({ type: "use", id });
+    returnToVouchers("已模擬使用，這張券已移到「已使用」。");
+  },
 });
