@@ -31,8 +31,8 @@ export const balance = state => state.ledger.reduce((sum, entry) => sum + entry.
 export const checkedIn = (state, day) => state.ledger.some(entry => entry.id === `checkin:${day}`);
 export const todayRuns = (state, day) => state.runs.filter(run => run.day === day);
 export const activeRun = (state, now) => state.runs.find(run =>
-  !["completed", "skipped"].includes(run.status) && now < run.createdAt + hours24);
-export const isExpired = (run, now) => !["completed", "skipped"].includes(run.status) && now >= run.createdAt + hours24;
+  !["completed", "skipped"].includes(run.status) && now < (run.deadlineAt ?? run.createdAt + hours24));
+export const isExpired = (run, now) => !["completed", "skipped"].includes(run.status) && now >= (run.deadlineAt ?? run.createdAt + hours24);
 export const costFor = kind => kind === "paid" ? paidRerollCoins : 0;
 
 export function drawPlan(state, now) {
@@ -47,14 +47,15 @@ export function drawPlan(state, now) {
   if (today.length >= 3) return { error: "今天已用完抽取與重抽機會。" };
   const kind = ["initial", "free", "paid"][today.length];
   const used = new Set(today.map(run => run.missionId));
-  const applicable = missions.filter(m => m.minutes <= profile.minutes && !used.has(m.id));
+  const applicable = missions.filter(m => m.minutes <= profile.minutes && !used.has(m.id)
+    && (state.login?.method !== "line" || ["ai", "reading"].includes(m.topic)));
   let candidates;
   if (profile.mode === "focus") {
     candidates = applicable.filter(m => m.topic === profile.topic);
   } else {
     const order = Object.keys(topics);
     const previous = state.runs.at(-1);
-    const start = previous ? (order.indexOf(missionById.get(previous.missionId).topic) + 1) % order.length : order.indexOf(profile.topic);
+    const start = previous ? (order.indexOf(missionById.get(previous.missionId)?.topic) + 1) % order.length : order.indexOf(profile.topic);
     const nextTopic = [...order.slice(start), ...order.slice(0, start)].find(topic => applicable.some(m => m.topic === topic));
     candidates = applicable.filter(m => m.topic === nextTopic);
   }

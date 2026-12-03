@@ -13,7 +13,7 @@ function results() {
   const items = state.runs.filter(run => run.status === "completed").reverse().map(run => {
     const m = missionById.get(run.missionId);
     return `<article class="item-card single">
-      <div><div class="tags">${tag(m.skill)} ${points(`+${m.coins}`)} ${run.report.sample ? tag("示範回報", "mute") : ""}</div><h3>${m.title}</h3><p>${escape(run.report.outcome)}</p></div>
+      <div><div class="tags">${tag(escape(m.skill))} ${points(`+${m.coins}`)} ${run.report.sample ? tag("示範回報", "mute") : ""}</div><h3>${escape(m.title)}</h3><p>${escape(run.report.outcome)}</p></div>
       ${button("task", run.savedStory ? "查看履歷素材" : "查看成果與資源", "secondary", { id: run.id })}</article>`;
   }).join("");
   return `${pageHead("能力紀錄", "我的成果", "保留做過的事、實際成果與可延伸的資源，想用於求職時可以手動收藏。")}

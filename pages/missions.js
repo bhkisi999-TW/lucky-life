@@ -10,8 +10,8 @@ import {
 import { offerCards } from "./wallet.js";
 
 const labels = { offered: "待接受", accepted: "已接受", doing: "進行中", review: "待驗證", completed: "已完成", skipped: "已略過" };
-export const missionTags = m => `${tag(topics[m.topic].label)} ${tag(rarity[m.rarity].label, m.rarity, m.rarity === "common" ? "" : "sparkles")} ${tag(`${m.minutes} 分鐘`, "mute", "clock")} ${points(`+${m.coins}`)}`;
-const missionSteps = m => `<ol class="steps">${m.steps.map(step => `<li>${step}</li>`).join("")}</ol>`;
+export const missionTags = m => `${tag(topics[m.topic]?.label ?? "歷史任務")} ${tag(rarity[m.rarity].label, m.rarity, m.rarity === "common" ? "" : "sparkles")} ${tag(`${m.minutes} 分鐘`, "mute", "clock")} ${points(`+${m.coins}`)}`;
+const missionSteps = m => `<ol class="steps">${m.steps.map(step => `<li>${escape(step)}</li>`).join("")}</ol>`;
 
 function missionPage() {
   const now = Date.now();
@@ -21,7 +21,7 @@ function missionPage() {
     const status = expired ? "已逾時" : labels[run.status];
     const closed = expired || run.status === "skipped";
     return `<article class="item-card"><div><div class="tags">${missionTags(m)} ${tag(status, run.status === "completed" ? "success" : "mute")}</div>
-      <h3>${m.title}</h3><p>${m.desc}</p></div>
+      <h3>${escape(m.title)}</h3><p>${escape(m.desc)}</p></div>
       ${closed ? "" : button("task", run.status === "completed" ? "查看成果" : "查看任務", "secondary", { id: run.id })}</article>`;
   }).join("");
   return `${pageHead("任務清單", "我的任務", "每次保留一張待處理的任務卡。任務自抽到後保留 24 小時。")}
@@ -172,7 +172,7 @@ export function showTask(id, justDrawn = false) {
   const m = missionById.get(run.missionId);
   const status = isExpired(run, Date.now()) ? "expired" : run.status;
   if (["expired", "skipped"].includes(status)) {
-    modal(m.title, tag("任務已結束", "mute"), "你可以回到扭蛋機查看今日剩餘次數。", `<div class="actions">${link("home", "前往扭蛋機")}</div>`);
+    modal(escape(m.title), tag("任務已結束", "mute"), "你可以回到扭蛋機查看今日剩餘次數。", `<div class="actions">${link("home", "前往扭蛋機")}</div>`);
     return;
   }
   if (status === "doing") {
@@ -190,22 +190,22 @@ export function showTask(id, justDrawn = false) {
     ? button("accept", "接受任務", "primary", { id }) +
       (canReroll ? button("draw", rerollCost ? `重抽需 ${rerollCost} 幸運幣` : "免費重抽", "secondary", { disabled: balance(state) < rerollCost }) : "")
     : button("start", "開始任務", "primary", { id });
-  modal(m.title, `<div class="tags">${missionTags(m)}</div>`,
-    `${justDrawn ? "抽到了！" : ""}${m.desc}`,
+  modal(escape(m.title), `<div class="tags">${missionTags(m)}</div>`,
+    `${justDrawn ? "抽到了！" : ""}${escape(m.desc)}`,
     `${missionSteps(m)}
     <section class="section"><h3>可選工具與場域</h3>${resourceUI(m.topic, "before")}</section>
-    <p class="guide">這個任務可練習<strong>${m.skill}</strong>。用文字回報成果即可。${status === "offered" && canReroll ? "重抽會換掉此任務。" : ""}</p>
+    <p class="guide">這個任務可練習<strong>${escape(m.skill)}</strong>。用文字回報成果即可。${status === "offered" && canReroll ? "重抽會換掉此任務。" : ""}</p>
     <div class="actions">${actions}${button("skip", status === "offered" ? "略過" : "放棄任務", "text", { id })}</div>`);
 }
 
 function showReport(run) {
   const m = missionById.get(run.missionId);
   const draft = run.report ?? {};
-  modal("回報任務成果", `<div class="tags">${tag("進行中", "success")} ${missionTags(m)}</div>`, m.title,
+  modal("回報任務成果", `<div class="tags">${tag("進行中", "success")} ${missionTags(m)}</div>`, escape(m.title),
     `<details class="guide"><summary>查看任務步驟</summary>${missionSteps(m)}</details>
-    <form data-form="report" data-id="${run.id}" data-sample="${Boolean(draft.sample)}">
-      <label>你做了什麼？<textarea name="action" rows="2" required maxlength="240" placeholder="${m.example[0]}">${escape(draft.action)}</textarea></label>
-      <label>最後留下什麼成果？<textarea name="outcome" rows="2" required maxlength="240" placeholder="${m.example[1]}">${escape(draft.outcome)}</textarea></label>
+    <form data-form="report" data-id="${escape(run.id)}" data-sample="${Boolean(draft.sample)}">
+      <label>你做了什麼？<textarea name="action" rows="2" required maxlength="240" placeholder="${escape(m.example[0])}">${escape(draft.action)}</textarea></label>
+      <label>最後留下什麼成果？<textarea name="outcome" rows="2" required maxlength="240" placeholder="${escape(m.example[1])}">${escape(draft.outcome)}</textarea></label>
       <label>作品網址（選填）<input name="link" type="url" maxlength="600" placeholder="https://…" value="${escape(draft.link)}"></label>
       <p class="hint">請用公開或自編內容，避免填入個人資料。</p>
       <div class="actions"><button class="btn primary" type="submit">預覽回報</button>${button("sample", "填入示範", "secondary", { id: run.id })}${button("skip", "放棄任務", "text", { id: run.id })}</div>
@@ -232,8 +232,8 @@ function story(run) {
 function showCompletion(run, earned = false) {
   const m = missionById.get(run.missionId);
   const suggested = coupons.filter(c => c.topic === m.topic);
-  modal(earned ? "任務完成！" : m.title, tag("已完成", "success", "check"),
-    `累積能力 ${m.skill}${run.report.sample ? " · 示範回報" : ""}`,
+  modal(earned ? "任務完成！" : escape(m.title), tag("已完成", "success", "check"),
+    `累積能力 ${escape(m.skill)}${run.report.sample ? " · 示範回報" : ""}`,
     `<div class="reward"><span class="coin">幸</span><div><b>+${m.coins} 幸運幣</b><small>目前餘額 ${balance(state)} 幸運幣</small></div></div>
     <section class="section"><h3>我的成果</h3>${evidenceUI(run.report)}</section>
     <section class="section"><h3>履歷素材</h3>

@@ -1,12 +1,16 @@
 // 共用核心：資料儲存、畫面切換、共用小工具
 // 負責人：主視覺。各頁面都會用到這個檔案，要修改請先在 PR 說明。
 import { icon } from "./icons.js";
-import { newState, apply, balance, preferencePayload } from "./model.js";
+import { newState, apply, balance, preferencePayload, dayKey, missionById } from "./model.js";
+import { missions, topics, rarity } from "./content.js";
+import { apiRequest, beginLineLogin, initLiff, lineToken } from "./api.js";
 
 export const app = document.querySelector("#app");
 export const dialog = document.querySelector("#dialog");
 const toast = document.querySelector("#toast");
 export const key = "lucky-life-public:v1";
+export const lineMode = new URLSearchParams(location.search).get("mode") === "line";
+const demoMissions = [...missions];
 const prefKey = "lucky-life:preference";
 let localSupported = true;
 let busy = false;
@@ -14,7 +18,7 @@ let toastTimer;
 let trigger;
 
 // 目前的試玩資料（其他檔案只能讀，要改資料請用 mutate）
-export let state = loadState();
+export let state = lineMode ? newState() : loadState();
 // 扭蛋是否正在滾動
 export let drawing = false;
 export const setDrawing = value => { drawing = value; };
@@ -44,9 +48,10 @@ export function loadState(fallback = newState()) {
     return fallback;
   }
 }
-export function reloadState() { state = loadState(); }
+export function reloadState() { if (!lineMode) state = loadState(); }
 
 export async function mutate(input) {
+  if (lineMode) return mutateLine(input);
   const transaction = () => {
     const candidate = input.type === "reset" ? newState() : structuredClone(loadState(state));
     const result = input.type === "reset" ? null : apply(candidate, input);
@@ -68,13 +73,198 @@ export async function mutate(input) {
   return result;
 }
 
+function webUrl(value) {
+  try {
+    const url = new URL(value);
+    if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) return url.href;
+  } catch {}
+  return "";
+}
+
+function asDate(value) {
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === "number") return value < 100000000000 ? Math.round((value - 25569) * 86400000) : value;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : Date.now();
+}
+function parseArray(value) {
+  if (Array.isArray(value)) return value;
+  try { const parsed = JSON.parse(String(value || "[]")); return Array.isArray(parsed) ? parsed : []; }
+  catch { return []; }
+}
+function boolValue(value) { return value === true || String(value).toLowerCase() === "true" || value === 1; }
+
+function hydrateSnapshot(data) {
+  const apiMissions = (data.missions || []).map(row => ({
+    id: String(row.mission_id), topic: String(row.topic), rarity: String(row.rarity),
+    title: String(row.title), minutes: Number(row.minutes || 0), coins: Number(row.reward_points || 0),
+    desc: String(row.description || ""), skill: String(row.skill || ""),
+    steps: parseArray(row.steps), example: parseArray(row.example),
+    verificationType: String(row.verification_type || ""), verificationCriteria: String(row.verification_criteria || ""),
+  })).filter(m => m.id && Object.hasOwn(topics, m.topic) && Object.hasOwn(rarity, m.rarity));
+  missions.splice(0, missions.length, ...apiMissions);
+  apiMissions.forEach(m => missionById.set(m.id, m));
+
+  const submissions = data.submissions || [];
+  const runs = (data.runs || []).slice().reverse().map(row => {
+    const submitted = submissions.findLast(s => String(s.user_mission_id) === String(row.user_mission_id));
+    const statusMap = { drawn: "offered", accepted: "accepted", in_progress: "doing", pending_review: "review", completed: "completed", skipped: "skipped", rerolled: "skipped", retry: "doing" };
+    const createdAt = asDate(row.draw_at);
+    const report = submitted ? {
+      action: String(submitted.action_text || ""),
+      outcome: String(submitted.outcome_text || ""),
+      link: webUrl(submitted.evidence_url),
+      sample: boolValue(submitted.is_sample),
+    } : { action: "", outcome: "", link: "", sample: false };
+    const missionId = String(row.mission_id);
+    if (!missionById.has(missionId)) {
+      missionById.set(missionId, {
+        id: missionId, topic: "", rarity: "common", title: "過往任務",
+        minutes: 0, coins: 0, desc: "", skill: "", steps: [], example: [],
+      });
+    }
+    return {
+      id: String(row.user_mission_id), day: dayKey(createdAt),
+      missionId: String(row.mission_id), status: statusMap[row.status] || "skipped",
+      createdAt, completedAt: row.completed_at ? asDate(row.completed_at) : null,
+      deadlineAt: row.deadline_at ? asDate(row.deadline_at) : null,
+      report, savedStory: boolValue(row.saved_story), drawType: String(row.draw_type || "initial"),
+    };
+  }).sort((a, b) => a.createdAt - b.createdAt);
+
+  const profile = data.profile ? {
+    user_id: String(data.profile.user_id), nickname: String(data.profile.nickname || ""),
+    mode: String(data.profile.mode), topic: String(data.profile.topic),
+    minutes: Number(data.profile.minutes), updated_at: data.profile.updated_at || null,
+  } : null;
+  const ledger = (data.ledger || []).slice().reverse().map(row => ({
+    id: row.transaction_type === "daily_checkin" ? `checkin:${row.reference_id}` : row.transaction_type === "streak_bonus" ? `streak:${row.reference_id}` : String(row.idempotency_key || row.transaction_id), delta: Number(row.points_delta || 0),
+    label: String(row.description || row.transaction_type || "交易"), time: asDate(row.created_at),
+  }));
+  const vouchers = (data.vouchers || []).map(row => ({
+    id: String(row.voucher_id), couponId: String(row.coupon_id),
+    redeemedAt: asDate(row.redeemed_at), usedAt: row.used_at ? asDate(row.used_at) : null,
+  }));
+  const feedback = data.feedback ? {
+    clarity: Number(data.feedback.clarity), relevance: Number(data.feedback.relevance), note: String(data.feedback.note || ""),
+  } : null;
+
+  state = {
+    login: data.user ? { method: "line", user_id: String(data.user.user_id), at: Date.now() } : null,
+    profile, runs, ledger, vouchers, feedback,
+  };
+  sharePreference();
+  render();
+}
+
+let lineSession = null;
+
+function resetLineState() {
+  lineSession = null;
+  clearTimeout(toastTimer);
+  toast.textContent = "";
+  state = newState();
+  missions.splice(0, missions.length, ...demoMissions);
+  missionById.clear();
+  demoMissions.forEach(mission => missionById.set(mission.id, mission));
+  if (dialog.open) dialog.close();
+  sharePreference();
+  render();
+}
+
+async function readLineState(token) {
+  const snapshot = await apiRequest("getAppState", {}, token);
+  if (lineSession !== token || lineToken() !== token) {
+    throw new Error("LINE 登入狀態已變更，請重新登入。");
+  }
+  if (!snapshot.user?.user_id) throw new Error("後端未回傳 LINE 會員資料。");
+  if (state.login && state.login.user_id !== String(snapshot.user.user_id)) {
+    resetLineState();
+    throw new Error("會員狀態已變更，請重新登入。");
+  }
+  hydrateSnapshot(snapshot);
+}
+
+async function loginLine(token) {
+  resetLineState();
+  lineSession = token;
+  try {
+    await apiRequest("login", {}, token);
+    await readLineState(token);
+  } catch (error) {
+    if (lineSession === token) resetLineState();
+    throw error;
+  }
+}
+
+export async function initializeLine() {
+  await initLiff();
+  const token = lineToken();
+  if (token) await loginLine(token);
+}
+
+const lineOperation = {
+  accept: "accept", start: "start", skip: "skip", preview: "submit",
+  "edit-report": "editReport", complete: "complete", "save-story": "saveStory",
+  checkin: "checkin", redeem: "redeem", use: "useVoucher", feedback: "feedback",
+  profile: "savePreference", draw: "draw",
+};
+
+async function mutateLine(input) {
+  const { type, id } = input;
+  await initLiff();
+  const token = lineToken();
+  if (type === "login") return token ? loginLine(token) : beginLineLogin();
+  if (type === "reset") throw new Error("LINE 會員資料的清除由專案管理者處理。");
+  if (!token || token !== lineSession || !state.login) {
+    resetLineState();
+    throw new Error("LINE 登入狀態已變更，請重新登入。");
+  }
+  if (!Object.hasOwn(lineOperation, type)) throw new Error("不支援的操作。");
+
+  const payload = {};
+  if (["accept", "start", "skip", "preview", "edit-report", "complete", "save-story"].includes(type)) {
+    payload.user_mission_id = id;
+  }
+  if (type === "profile") payload.preference = input.profile;
+  if (type === "preview") payload.evidence = input.report;
+  if (type === "redeem") payload.coupon_id = id;
+  if (type === "use") payload.voucher_id = id;
+  if (type === "feedback") payload.feedback = input;
+  if (type === "draw" || type === "preview") {
+    const prefix = type === "draw" ? "DRAW" : "SUB";
+    payload.request_id = `${prefix}_${crypto.randomUUID()}`;
+  }
+  try {
+    const result = await apiRequest(lineOperation[type], payload, token);
+    await readLineState(token);
+    if (type === "draw") {
+      const run = find(String(result.user_mission?.user_mission_id));
+      if (!run) throw new Error("已送出抽取，暫時無法顯示任務，請重新整理確認。");
+      return run;
+    }
+    if (payload.user_mission_id) return find(id);
+    if (type === "profile") return state.profile;
+    return result;
+  } catch (error) {
+    if (lineSession === token && lineToken() !== token) resetLineState();
+    throw error;
+  }
+}
+
+export function checkLineSession() {
+  if (lineMode && state.login && lineToken() !== lineSession) resetLineState();
+}
+
 // 偏好傳遞：同時存一份固定格式，給 B/F 或 C03 串接時讀取
 export function sharePreference() {
   const payload = preferencePayload(state);
-  try {
-    if (payload) localStorage.setItem(prefKey, JSON.stringify(payload));
-    else localStorage.removeItem(prefKey);
-  } catch {}
+  if (!lineMode) {
+    try {
+      if (payload) localStorage.setItem(prefKey, JSON.stringify(payload));
+      else localStorage.removeItem(prefKey);
+    } catch {}
+  }
   window.dispatchEvent(new CustomEvent("lucky-life:preference", { detail: payload }));
 }
 window.LuckyLife = { getPreference: () => preferencePayload(state) };
@@ -91,6 +281,7 @@ export function say(text, duration = 4800) {
 }
 
 export function view() {
+  if (lineMode && !state.profile) return "home";
   const next = location.hash.slice(1);
   return pages[next] && next !== "home" ? next : "home";
 }
@@ -121,7 +312,7 @@ export function tag(text, variant = "", glyph = "") {
 
 export function button(action, text, variant = "primary", options = {}) {
   const { id, glyph, disabled = false } = options;
-  return `<button type="button" class="btn ${variant}" data-action="${action}"${id ? ` data-id="${id}"` : ""}${disabled ? " disabled" : ""}>${glyph ? icon(glyph) : ""}${text}</button>`;
+  return `<button type="button" class="btn ${variant}" data-action="${action}"${id ? ` data-id="${escape(id)}"` : ""}${disabled ? " disabled" : ""}>${glyph ? icon(glyph) : ""}${text}</button>`;
 }
 export const link = (anchor, text, variant = "secondary") => `<a href="#${anchor}" class="btn ${variant}">${text}</a>`;
 export const points = amount => tag(`<span class="price-flow">${amount} 幸運幣</span>`, "gold");

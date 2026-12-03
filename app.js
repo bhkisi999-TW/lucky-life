@@ -3,7 +3,7 @@
 import { icon } from "./icons.js";
 import {
   state, app, dialog, key, mutate, render, go, tag, button, modal, ordered,
-  runAction, runForm, registerActions, sharePreference, reloadState, returnFocus,
+  runAction, runForm, registerActions, sharePreference, reloadState, returnFocus, lineMode, initializeLine, checkLineSession,
 } from "./core.js";
 import "./pages/gacha.js";
 import "./pages/missions.js";
@@ -71,10 +71,14 @@ window.addEventListener("storage", event => {
   render();
 });
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) render();
+  if (!document.hidden) {
+    checkLineSession();
+    render();
+  }
 });
 
 for (const mark of document.querySelectorAll("[data-icon]")) mark.outerHTML = icon(mark.dataset.icon);
-if (state.profile && !state.profile.user_id) ordered(() => mutate({ type: "profile", profile: state.profile }));
+if (lineMode) ordered(initializeLine);
+else if (state.profile && !state.profile.user_id) ordered(() => mutate({ type: "profile", profile: state.profile }));
 else sharePreference();
 render();

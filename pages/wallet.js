@@ -3,7 +3,7 @@
 import { coupons } from "../content.js";
 import { activeRun, checkinCoins, dayKey, balance, missionById } from "../model.js";
 import {
-  state, mutate, say, fmtDate, latestCompletion, tag, button, link, points, modal, dialog, go, view,
+  state, mutate, say, escape, fmtDate, latestCompletion, tag, button, link, points, modal, dialog, go, view,
   registerPage, registerActions,
 } from "../core.js";
 
@@ -11,7 +11,7 @@ export function offerCards(offers, { compact = false } = {}) {
   const today = dayKey();
   const coins = balance(state);
   return offers.map(c => {
-    const held = state.vouchers.some(item => item.id === `${c.id}:${today}`);
+    const held = state.vouchers.some(item => item.couponId === c.id && dayKey(item.redeemedAt) === today);
     if (compact) {
       const status = held ? "今日已兌換" : `還差 ${c.cost - coins} 枚`;
       return `<article class="item-card wallet-offer">
@@ -36,14 +36,14 @@ function wallet() {
   const today = dayKey(now);
   const run = activeRun(state, now);
   const missionView = run && run.status !== "offered" ? "missions" : "home";
-  const available = offers.filter(c => !state.vouchers.some(v => v.id === `${c.id}:${today}`));
+  const available = offers.filter(c => !state.vouchers.some(v => v.couponId === c.id && dayKey(v.redeemedAt) === today));
   const target = available.reduce((lowest, c) => !lowest || c.cost < lowest.cost ? c : lowest, null);
   const gap = target ? Math.max(0, target.cost - coins) : 0;
   const targetName = target?.id === "coffee" ? "咖啡券" : target?.name;
-  const vouchers = [...state.vouchers].reverse();
+  const vouchers = state.vouchers.filter(voucher => coupons.some(coupon => coupon.id === voucher.couponId)).reverse();
   const usable = vouchers.filter(v => v.usedAt === null);
   const used = vouchers.filter(v => v.usedAt !== null);
-  const ledger = [...state.ledger].reverse().map(e => `<li><span>${e.label}<span class="ledger-time">${fmtDate.format(e.time)}</span></span><span class="${e.delta > 0 ? "ledger-positive" : "ledger-negative"}">${e.delta > 0 ? "+" : ""}${e.delta} 幸運幣</span></li>`).join("");
+  const ledger = [...state.ledger].reverse().map(e => `<li><span>${escape(e.label)}<span class="ledger-time">${fmtDate.format(e.time)}</span></span><span class="${e.delta > 0 ? "ledger-positive" : "ledger-negative"}">${e.delta > 0 ? "+" : ""}${e.delta} 幸運幣</span></li>`).join("");
   return `<div class="wallet-page">
     <header class="page-head"><h1>幸運幣錢包</h1></header>
     <section class="wallet-top" aria-label="可用餘額">

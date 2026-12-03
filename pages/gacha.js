@@ -5,7 +5,7 @@ import { topics, rarity } from "../content.js";
 import { icon } from "../icons.js";
 import { dayKey, balance, checkedIn, todayRuns, activeRun, drawPlan, drawOdds, costFor, checkinCoins, paidRerollCoins, missionById } from "../model.js";
 import {
-  state, drawing, setDrawing, dialog, mutate, render, say, view, escape, tag, button, modal,
+  state, drawing, setDrawing, dialog, mutate, render, say, view, escape, tag, button, modal, lineMode,
   registerPage, registerActions, registerForms,
 } from "../core.js";
 import { showTask } from "./missions.js";
@@ -74,8 +74,10 @@ const track = (name, options, value) => `<div class="track" role="radiogroup">${
 
 // 偏好題目：偏好頁與右上角「設定」視窗共用
 function prefFields(pref, scenario = "") {
-  const topic = scenario || pref?.topic || "ai";
-  const tiles = Object.entries(topics).map(([id, t]) => `<label class="topic-tile" style="--c:${topicColors[id]}">
+  const topicOptions = Object.entries(topics).filter(([id]) => !lineMode || ["ai", "reading"].includes(id));
+  const selected = scenario || pref?.topic;
+  const topic = topicOptions.some(([id]) => id === selected) ? selected : topicOptions[0][0];
+  const tiles = topicOptions.map(([id, t]) => `<label class="topic-tile" style="--c:${topicColors[id]}">
     <input type="radio" name="topic" value="${id}"${id === topic ? " checked" : ""}><span class="orb">${t.mark}</span><span>${t.label}</span></label>`).join("");
   return `<fieldset class="pref-q"><legend>想試的主題</legend><div class="topic-tiles">${tiles}</div></fieldset>
     <fieldset class="pref-q"><legend>每天可投入的時間</legend>${track("minutes", [[30, "30 分鐘"], [60, "60 分鐘"], [180, "3 小時"]], scenario ? 30 : pref?.minutes || 30)}</fieldset>
@@ -91,8 +93,8 @@ function loginPage() {
       <h1 id="login-title" class="login-title">今天，抽一顆人生扭蛋。</h1>
       <p class="login-sub">每天一個小任務，累積幸運幣。</p>
       <div class="login-actions">
-        <button type="button" class="btn primary crystal-cta entry-start" data-action="line-login">進入 Lucky Life 試玩</button>
-        <p class="login-note">試玩無須登入 LINE，進度保存在這個瀏覽器。</p>
+        <button type="button" class="btn primary crystal-cta entry-start" data-action="line-login">${lineMode ? "使用 LINE 登入" : "進入 Lucky Life 試玩"}</button>
+        <p class="login-note">${lineMode ? "LINE 整合測試。請使用專案測試帳號。" : "試玩無須登入 LINE，進度保存在這個瀏覽器。"}</p>
       </div>
     </div>
   </section>`;
@@ -145,7 +147,7 @@ function home() {
       <div><h2>每日簽到</h2><p>${signed ? "明天可再次簽到" : `領取 +${checkinCoins} 幸運幣`}</p></div>
       ${signed ? `<span class="checkin-status">${icon("check")}已入帳</span>` : button("checkin", "立即簽到", "checkin-action")}
     </article>
-    <article class="strip-card"><span class="block-icon">${icon("settings")}</span><div><h2>推薦偏好</h2><p>${pref ? `${pref.mode === "focus" ? "單一主題" : "輪替推薦"} · ${topics[pref.topic].label}` : "選擇主題與時間"}</p></div>${button("profile", pref ? "修改偏好" : "設定偏好", "secondary")}</article>
+    <article class="strip-card"><span class="block-icon">${icon("settings")}</span><div><h2>推薦偏好</h2><p>${pref ? `${pref.mode === "focus" ? "單一主題" : "輪替推薦"} · ${topics[pref.topic]?.label ?? "未設定主題"}` : "選擇主題與時間"}</p></div>${button("profile", pref ? "修改偏好" : "設定偏好", "secondary")}</article>
     <article class="strip-card"><span class="block-icon green">${icon("sparkles")}</span><div><h2>抽取規則</h2><p>普通・稀有・限定</p></div>${button("rules", "查看規則", "secondary")}</article>
   </section>
   <section class="section">
@@ -164,10 +166,10 @@ export function showProfile(scenario = "") {
   modal("設定試玩偏好", tag("快速開始", "", "settings"),
     active ? "今天已抽到的任務會保留，新設定從下一次抽取生效。" : "用暱稱即可試玩。偏好會決定下一張任務卡的主題與時間。",
     `<form data-form="profile" class="pref-form">
-      ${pref?.user_id ? `<p class="id-card">試玩 ID：<b>${pref.user_id}</b></p>` : ""}
+      ${pref?.user_id ? `<p class="id-card">試玩 ID：<b>${escape(pref.user_id)}</b></p>` : ""}
       <label>試玩暱稱（選填）<input name="nickname" maxlength="16" autocomplete="off" placeholder="例如：小幸運" value="${escape(pref?.nickname)}"></label>
       ${prefFields(pref, scenario)}
-      <div class="actions"><button class="btn primary" type="submit">儲存偏好</button>${state.runs.length || state.ledger.length ? button("reset", "重新開始試玩", "text") : ""}</div>
+      <div class="actions"><button class="btn primary" type="submit">儲存偏好</button>${!lineMode && (state.runs.length || state.ledger.length) ? button("reset", "重新開始試玩", "text") : ""}</div>
     </form>`);
 }
 
