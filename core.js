@@ -353,6 +353,8 @@ export async function copy(value) {
 export async function ordered(fn) {
   if (busy) return;
   busy = true;
+  document.body.classList.add("is-busy");
+  document.body.setAttribute("aria-busy", "true");
   try {
     await fn();
   } catch (error) {
@@ -363,5 +365,7 @@ export async function ordered(fn) {
     say(error.message);
   } finally {
     busy = false;
+    document.body.classList.remove("is-busy");
+    document.body.removeAttribute("aria-busy");
   }
 }
