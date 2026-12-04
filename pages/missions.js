@@ -187,7 +187,7 @@ export function showTask(id, justDrawn = false) {
   const canReroll = status === "offered" && !plan.error && plan.kind !== "initial";
   const rerollCost = costFor(plan.kind);
   const actions = status === "offered"
-    ? button("accept", "接受任務", "primary", { id }) +
+    ? button("begin-task", "開始這個任務", "primary", { id }) +
       (canReroll ? button("draw", rerollCost ? `重抽需 ${rerollCost} 幸運幣` : "免費重抽", "secondary", { disabled: balance(state) < rerollCost }) : "")
     : button("start", "開始任務", "primary", { id });
   modal(escape(m.title), `<div class="tags">${missionTags(m)}</div>`,
@@ -253,6 +253,12 @@ const stepAndShow = async (type, id) => { await mutate({ type, id }); showTask(i
 registerActions({
   task: id => showTask(id),
   accept: id => stepAndShow("accept", id),
+  "begin-task": async id => {
+    // 一次點擊完成接受與開始；若第二步失敗，保留已接受狀態供重試。
+    await mutate({ type: "accept", id });
+    await mutate({ type: "start", id });
+    showTask(id);
+  },
   start: id => stepAndShow("start", id),
   "edit-report": id => stepAndShow("edit-report", id),
   skip: id => modal("要放下這張任務卡嗎？", tag("任務確認"), "放棄後可以使用尚未用掉的重抽次數。",
@@ -277,7 +283,15 @@ registerActions({
 registerForms({
   report: async (form, values) => {
     const report = { ...values, sample: form.dataset.sample === "true" };
-    const run = await mutate({ type: "preview", id: form.dataset.id, report });
-    showReview(run);
+    const id = form.dataset.id;
+    await mutate({ type: "preview", id, report });
+    try {
+      await withBadgeCheck(async () => showCompletion(await mutate({ type: "complete", id }), true));
+    } catch (error) {
+      // 回報已成功儲存但完成交易失敗時，讓使用者在待驗證畫面重試，不丟失輸入。
+      const pending = find(id);
+      if (pending?.status === "review") showReview(pending);
+      throw error;
+    }
   },
 });
