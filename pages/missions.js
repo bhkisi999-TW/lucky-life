@@ -197,21 +197,38 @@ export function showTask(id, justDrawn = false) {
     <div class="actions">${actions}${button("skip", "略過", "text", { id })}</div>`);
 }
 
-function practiceNotice(practice) {
-  return `<section class="section"><h3>活動公告</h3><p class="guide">${escape(practice.notice)}</p></section>`;
+function practiceNotice(practice, collapsible = false) {
+  const notice = `<p class="guide">${escape(practice.notice)}</p>`;
+  return collapsible
+    ? `<details class="section practice-notice" open><summary>活動公告</summary>${notice}</details>`
+    : `<section class="section practice-notice"><h3>活動公告</h3>${notice}</section>`;
 }
+
+const practiceViewport = window.visualViewport;
+function fitPracticeReport() {
+  if (!dialog.querySelector(".practice-report")) return;
+  const keyboardOpen = practiceViewport.scale === 1 && window.innerHeight - practiceViewport.height > 100;
+  dialog.toggleAttribute("data-practice-keyboard", keyboardOpen);
+  if (!keyboardOpen) return;
+  dialog.style.setProperty("--practice-visible-height", `${practiceViewport.height}px`);
+  dialog.style.setProperty("--practice-visible-top", `${practiceViewport.offsetTop}px`);
+}
+practiceViewport?.addEventListener("resize", fitPracticeReport);
+practiceViewport?.addEventListener("scroll", fitPracticeReport);
 
 function practiceReport(run, mission) {
   const practice = mission.practice;
   modal("回報任務成果", tag(practice.source, "mute"), mission.title,
-    `${practiceNotice(practice)}
-    <form data-form="report" data-id="${run.id}">
-      <label>${escape(practice.prompt)}<textarea name="outcome" rows="3" required maxlength="240" aria-describedby="practice-hint practice-example">
-${escape(run.report?.outcome)}</textarea></label>
+    `${practiceNotice(practice, true)}
+    <form data-form="report" data-id="${run.id}" class="practice-report">
+      <label for="practice-outcome">${escape(practice.prompt)}</label>
       <p class="hint" id="practice-hint">提示：先找出報到時間、報到地點和要帶的東西。</p>
-      <p class="hint" id="practice-example">作答範例：「${escape(practice.example)}」請用這次活動的公告寫出你的提醒。</p>
+      <details class="practice-example"><summary>查看其他情境的作答範例</summary><p>「${escape(practice.example)}」</p></details>
+      <textarea id="practice-outcome" name="outcome" rows="3" required maxlength="240" aria-describedby="practice-hint">
+${escape(run.report?.outcome)}</textarea>
       <div class="actions"><button class="btn primary" type="submit">預覽回報</button>${button("skip", "放棄任務", "text", { id: run.id })}</div>
     </form>`);
+  if (practiceViewport) fitPracticeReport();
 }
 
 function showReport(run) {
@@ -235,7 +252,7 @@ export function evidenceUI(report) {
 }
 
 function practiceOutcome(report) {
-  return `<div class="guide report-block"><h4>報到提醒</h4><p>${escape(report.outcome)}</p></div>`;
+  return `<div class="guide report-block practice-answer"><h3>我的作答</h3><p>${escape(report.outcome)}</p></div>`;
 }
 
 function showReview(run) {

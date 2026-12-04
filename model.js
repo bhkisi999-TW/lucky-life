@@ -59,7 +59,7 @@ export function drawPlan(state, now) {
     candidates = applicable.filter(m => m.topic === nextTopic);
   }
   if (!candidates.length) return { error: "目前沒有符合偏好的新任務，可切換主題再抽。" };
-  const firstPractice = kind === "initial" && candidates.find(m => m.practice);
+  const firstPractice = candidates.find(m => m.practice);
   if (firstPractice && !state.runs.some(run => missionById.get(run.missionId)?.topic === firstPractice.topic)) {
     candidates = [firstPractice];
   }
@@ -99,7 +99,10 @@ function required(value, message, max = 240) {
 
 function evidence(report, mission) {
   if (mission.practice) {
-    const outcome = required(report.outcome, "請寫一句話回覆志工（最多 240 字）。");
+    const { outcome } = report;
+    if (typeof outcome !== "string" || !outcome.trim() || outcome.length > 240) {
+      throw new Error("請寫一句話回覆志工（最多 240 字）。");
+    }
     return { action: mission.practice.action, outcome, link: "", sample: false };
   }
   const action = required(report.action, "請填寫你實際做了什麼（最多 240 字）。");

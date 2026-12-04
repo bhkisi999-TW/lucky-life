@@ -78,7 +78,7 @@ function prefFields(pref, scenario = "") {
   const tiles = Object.entries(topics).map(([id, t]) => `<label class="topic-tile" style="--c:${topicColors[id]}">
     <input type="radio" name="topic" value="${id}"${id === topic ? " checked" : ""}><span class="orb">${t.mark}</span><span>${t.label}</span></label>`).join("");
   return `<fieldset class="pref-q"><legend>想試的主題</legend><div class="topic-tiles">${tiles}</div>
-    <p class="career-pref-note">選「職涯」可以試做工作中的小任務。完成後會留下成果，<strong>未來可挑選代表作當作履歷素材。</strong></p></fieldset>
+    <p class="career-pref-note">選「職涯」可以試做工作中的小任務。完成後會留下成果。<strong>未來可挑選代表作當作履歷素材。</strong></p></fieldset>
     <fieldset class="pref-q"><legend>每天可投入的時間</legend>${track("minutes", [[30, "30 分鐘"], [60, "60 分鐘"], [180, "3 小時"]], scenario ? 30 : pref?.minutes || 30)}</fieldset>
     <fieldset class="pref-q"><legend>推薦方式</legend>${track("mode", [["rotate", "輪替探索"], ["focus", "單一主題"]], scenario ? "focus" : pref?.mode || "rotate")}
       <p class="pref-help">輪替探索從所選主題開始找任務，之後會輪換主題。單一主題只抽所選主題。</p></fieldset>`;
