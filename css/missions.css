@@ -77,3 +77,8 @@
   .badge { transition: none; }
   .badge:hover { transform: none; }
 }
+
+
+/* V2：請求進行中時提供明確回饋，避免使用者因無反應而重複點擊。 */
+body.is-busy [data-action]:not([data-action="close"]) { cursor: progress; opacity: .72; }
+body.is-busy #toast:empty::before { content: "正在處理，請稍候…"; }
