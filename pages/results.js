@@ -1,6 +1,6 @@
 // 我的成果頁面：成果列表、試玩回饋
 // 負責人：待分配
-import { missionById } from "../model.js";
+import { dayKey, missionById } from "../model.js";
 import {
   state, mutate, say, escape, tag, button, link, points, pageHead, modal, copy,
   registerPage, registerActions, registerForms,
@@ -12,6 +12,13 @@ const relevanceChoices = ["有幫助", "普通", "不相符"];
 function results() {
   const items = state.runs.filter(run => run.status === "completed").reverse().map(run => {
     const m = missionById.get(run.missionId);
+    if (m.practice) {
+      const date = run.completedAt ? dayKey(run.completedAt) : run.day;
+      return `<article class="item-card single">
+        <div><div class="tags">${tag(m.practice.role)} ${tag(m.practice.source, "mute")} ${tag(m.skill)}</div>
+          <h3>${m.title}</h3><p>${escape(run.report.outcome)}</p><p class="hint">完成日期 ${escape(date)}</p></div>
+        ${button("task", "查看成果", "secondary", { id: run.id })}</article>`;
+    }
     return `<article class="item-card single">
       <div><div class="tags">${tag(m.skill)} ${points(`+${m.coins}`)} ${run.report.sample ? tag("示範回報", "mute") : ""}</div><h3>${m.title}</h3><p>${escape(run.report.outcome)}</p></div>
       ${button("task", run.savedStory ? "查看履歷素材" : "查看成果與資源", "secondary", { id: run.id })}</article>`;

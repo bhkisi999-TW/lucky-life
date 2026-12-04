@@ -59,6 +59,10 @@ export function drawPlan(state, now) {
     candidates = applicable.filter(m => m.topic === nextTopic);
   }
   if (!candidates.length) return { error: "目前沒有符合偏好的新任務，可切換主題再抽。" };
+  const firstPractice = kind === "initial" && candidates.find(m => m.practice);
+  if (firstPractice && !state.runs.some(run => missionById.get(run.missionId)?.topic === firstPractice.topic)) {
+    candidates = [firstPractice];
+  }
   return { kind, candidates, replaceId: active?.id ?? null };
 }
 
@@ -93,7 +97,11 @@ function required(value, message, max = 240) {
   return text;
 }
 
-function evidence(report) {
+function evidence(report, mission) {
+  if (mission.practice) {
+    const outcome = required(report.outcome, "請寫一句話回覆志工（最多 240 字）。");
+    return { action: mission.practice.action, outcome, link: "", sample: false };
+  }
   const action = required(report.action, "請填寫你實際做了什麼（最多 240 字）。");
   const outcome = required(report.outcome, "請填寫實際成果（最多 240 字）。");
   const link = String(report.link ?? "").trim();
@@ -156,12 +164,12 @@ export function apply(state, input, now = Date.now(), random = Math.random) {
       if (!found || active?.id !== found.id || (expected && found.status !== expected)) {
         throw new Error("這張任務卡的狀態已變更。");
       }
-      found.status = { accept: "accepted", start: "doing", skip: "skipped" }[input.type];
+      found.status = input.type === "skip" ? "skipped" : "doing";
       return found;
     }
     case "preview": {
       if (!found || active?.id !== found.id || found.status !== "doing") throw new Error("目前無法回報這個任務。");
-      found.report = evidence(input.report);
+      found.report = evidence(input.report, missionById.get(found.missionId));
       found.status = "review";
       return found;
     }
@@ -173,7 +181,7 @@ export function apply(state, input, now = Date.now(), random = Math.random) {
     case "complete": {
       if (!found || active?.id !== found.id || found.status !== "review") throw new Error("這個任務已提交或已失效。");
       const m = missionById.get(found.missionId);
-      evidence(found.report);
+      evidence(found.report, m);
       event(state, `task:${found.id}`, m.coins, m.title, now);
       found.status = "completed";
       found.completedAt = now;

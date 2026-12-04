@@ -175,6 +175,7 @@ export function showTask(id, justDrawn = false) {
     modal(m.title, tag("任務已結束", "mute"), "你可以回到扭蛋機查看今日剩餘次數。", `<div class="actions">${link("home", "前往扭蛋機")}</div>`);
     return;
   }
+  if (status === "accepted") return stepAndShow("start", id);
   if (status === "doing") {
     showReport(run);
     return;
@@ -184,22 +185,38 @@ export function showTask(id, justDrawn = false) {
     return;
   }
   const plan = drawPlan(state, Date.now());
-  const canReroll = status === "offered" && !plan.error && plan.kind !== "initial";
+  const canReroll = !plan.error && plan.kind !== "initial";
   const rerollCost = costFor(plan.kind);
-  const actions = status === "offered"
-    ? button("accept", "接受任務", "primary", { id }) +
-      (canReroll ? button("draw", rerollCost ? `重抽需 ${rerollCost} 幸運幣` : "免費重抽", "secondary", { disabled: balance(state) < rerollCost }) : "")
-    : button("start", "開始任務", "primary", { id });
-  modal(m.title, `<div class="tags">${missionTags(m)}</div>`,
+  const actions = button("accept", "接受任務", "primary", { id }) +
+    (canReroll ? button("draw", rerollCost ? `重抽需 ${rerollCost} 幸運幣` : "免費重抽", "secondary", { disabled: balance(state) < rerollCost }) : "");
+  modal(m.title, `<div class="tags">${missionTags(m)} ${m.practice ? tag(m.practice.source, "mute") : ""}</div>`,
     `${justDrawn ? "抽到了！" : ""}${m.desc}`,
     `${missionSteps(m)}
-    <section class="section"><h3>可選工具與場域</h3>${resourceUI(m.topic, "before")}</section>
-    <p class="guide">這個任務可練習<strong>${m.skill}</strong>。用文字回報成果即可。${status === "offered" && canReroll ? "重抽會換掉此任務。" : ""}</p>
-    <div class="actions">${actions}${button("skip", status === "offered" ? "略過" : "放棄任務", "text", { id })}</div>`);
+    ${m.practice ? practiceNotice(m.practice) : `<section class="section"><h3>可選工具與場域</h3>${resourceUI(m.topic, "before")}</section>`}
+    <p class="guide">這個任務可練習<strong>${m.skill}</strong>。用文字回報成果即可。${canReroll ? "重抽會換掉此任務。" : ""}</p>
+    <div class="actions">${actions}${button("skip", "略過", "text", { id })}</div>`);
+}
+
+function practiceNotice(practice) {
+  return `<section class="section"><h3>活動公告</h3><p class="guide">${escape(practice.notice)}</p></section>`;
+}
+
+function practiceReport(run, mission) {
+  const practice = mission.practice;
+  modal("回報任務成果", tag(practice.source, "mute"), mission.title,
+    `${practiceNotice(practice)}
+    <form data-form="report" data-id="${run.id}">
+      <label>${escape(practice.prompt)}<textarea name="outcome" rows="3" required maxlength="240" aria-describedby="practice-hint practice-example">
+${escape(run.report?.outcome)}</textarea></label>
+      <p class="hint" id="practice-hint">提示：先找出報到時間、報到地點和要帶的東西。</p>
+      <p class="hint" id="practice-example">作答範例：「${escape(practice.example)}」請用這次活動的公告寫出你的提醒。</p>
+      <div class="actions"><button class="btn primary" type="submit">預覽回報</button>${button("skip", "放棄任務", "text", { id: run.id })}</div>
+    </form>`);
 }
 
 function showReport(run) {
   const m = missionById.get(run.missionId);
+  if (m.practice) return practiceReport(run, m);
   const draft = run.report ?? {};
   modal("回報任務成果", `<div class="tags">${tag("進行中", "success")} ${missionTags(m)}</div>`, m.title,
     `<details class="guide"><summary>查看任務步驟</summary>${missionSteps(m)}</details>
@@ -217,9 +234,15 @@ export function evidenceUI(report) {
   ${report.link ? `<h4>作品網址</h4><a href="${escape(report.link)}" target="_blank" rel="noopener noreferrer">${escape(report.link)}</a>` : ""}</div>`;
 }
 
+function practiceOutcome(report) {
+  return `<div class="guide report-block"><h4>報到提醒</h4><p>${escape(report.outcome)}</p></div>`;
+}
+
 function showReview(run) {
-  modal("確認並提交回報", tag("待驗證", "gold"), "確認行動與成果後送出，幸運幣將立即入帳。",
-    `${run.report.sample ? '<p class="hint">本次將標記為示範回報。</p>' : ""}${evidenceUI(run.report)}
+  const practice = missionById.get(run.missionId).practice;
+  const summary = practice ? "確認你的報到提醒後送出，幸運幣將立即入帳。" : "確認行動與成果後送出，幸運幣將立即入帳。";
+  modal("確認並提交回報", tag(practice ? "待提交" : "待驗證", "gold"), summary,
+    `${run.report.sample ? '<p class="hint">本次將標記為示範回報。</p>' : ""}${practice ? practiceOutcome(run.report) : evidenceUI(run.report)}
     <div class="actions">${button("complete", "確認完成並領取幸運幣", "primary", { id: run.id, glyph: "check" })}
     ${button("edit-report", "修改回報", "secondary", { id: run.id })}${button("skip", "放棄任務", "text", { id: run.id })}</div>`);
 }
@@ -229,8 +252,21 @@ function story(run) {
   return `${report.sample ? "【示範素材】" : ""}${report.action.replace(/[。！？\s]+$/u, "")}。成果為${report.outcome.replace(/[。！？\s]+$/u, "")}。`;
 }
 
+function showPracticeCompletion(run, mission, earned) {
+  const { practice } = mission;
+  modal(earned ? "任務完成！" : mission.title,
+    `<div class="tags">${tag(practice.role)} ${tag(practice.source, "mute")} ${tag(mission.skill)}</div>`,
+    earned ? "你寫的報到提醒已存到「我的成果」。" : "這是你在活動行政情境中寫下的報到提醒。",
+    `${earned ? `<div class="reward"><span class="coin">幸</span><div><b>+${mission.coins} 幸運幣</b><small>目前餘額 ${balance(state)} 幸運幣</small></div></div>` : ""}
+    ${practiceOutcome(run.report)}
+    <p class="hint">這則提醒記錄了你怎麼整理活動資訊。未來可從「我的成果」挑選想放進履歷的情境練習。</p>
+    ${practiceNotice(practice)}
+    <div class="actions">${link("results", "查看我的成果", "primary")}</div>`);
+}
+
 function showCompletion(run, earned = false) {
   const m = missionById.get(run.missionId);
+  if (m.practice) return showPracticeCompletion(run, m, earned);
   const suggested = coupons.filter(c => c.topic === m.topic);
   modal(earned ? "任務完成！" : m.title, tag("已完成", "success", "check"),
     `累積能力 ${m.skill}${run.report.sample ? " · 示範回報" : ""}`,
@@ -249,11 +285,13 @@ function showCompletion(run, earned = false) {
 
 registerPage("missions", missionPage);
 
-const stepAndShow = async (type, id) => { await mutate({ type, id }); showTask(id); };
+const stepAndShow = async (type, id) => {
+  await mutate({ type, id });
+  return showTask(id);
+};
 registerActions({
   task: id => showTask(id),
   accept: id => stepAndShow("accept", id),
-  start: id => stepAndShow("start", id),
   "edit-report": id => stepAndShow("edit-report", id),
   skip: id => modal("要放下這張任務卡嗎？", tag("任務確認"), "放棄後可以使用尚未用掉的重抽次數。",
     `<div class="actions">${button("confirm-skip", "確認放棄", "danger", { id })}${button("task", "繼續任務", "secondary", { id })}</div>`),

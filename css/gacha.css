@@ -137,6 +137,20 @@ body.entry .main { margin-top: 0; }
 .pref-form { display: grid; gap: 16px; margin: 0; }
 .pref-q { display: grid; gap: 8px; }
 .pref-help { margin: 0; color: var(--muted); font-size: var(--fs-14); }
+.career-pref-note {
+  display: none;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #775ba7;
+  border-inline-start: 3px solid #c3a9ff;
+  border-radius: 10px;
+  background: #30234c;
+  color: #f8f2ff;
+  font-size: var(--fs-16);
+  line-height: 1.55;
+}
+.pref-q:has(input[name="topic"][value="career"]:checked) > .career-pref-note { display: block; }
+.career-pref-note strong { color: #e6d5ff; }
 .pref-q legend { font: 700 var(--fs-14) var(--font-head); margin-bottom: 8px; padding: 0; }
 .pref-submit { width: 100%; min-height: 50px; margin-top: 6px; }
 /* P2 主題小卡 */

@@ -74,10 +74,11 @@ const track = (name, options, value) => `<div class="track" role="radiogroup">${
 
 // 偏好題目：偏好頁與右上角「設定」視窗共用
 function prefFields(pref, scenario = "") {
-  const topic = scenario || pref?.topic || "ai";
+  const topic = scenario || pref?.topic || "career";
   const tiles = Object.entries(topics).map(([id, t]) => `<label class="topic-tile" style="--c:${topicColors[id]}">
     <input type="radio" name="topic" value="${id}"${id === topic ? " checked" : ""}><span class="orb">${t.mark}</span><span>${t.label}</span></label>`).join("");
-  return `<fieldset class="pref-q"><legend>想試的主題</legend><div class="topic-tiles">${tiles}</div></fieldset>
+  return `<fieldset class="pref-q"><legend>想試的主題</legend><div class="topic-tiles">${tiles}</div>
+    <p class="career-pref-note">選「職涯」可以試做工作中的小任務。完成後會留下成果，<strong>未來可挑選代表作當作履歷素材。</strong></p></fieldset>
     <fieldset class="pref-q"><legend>每天可投入的時間</legend>${track("minutes", [[30, "30 分鐘"], [60, "60 分鐘"], [180, "3 小時"]], scenario ? 30 : pref?.minutes || 30)}</fieldset>
     <fieldset class="pref-q"><legend>推薦方式</legend>${track("mode", [["rotate", "輪替探索"], ["focus", "單一主題"]], scenario ? "focus" : pref?.mode || "rotate")}
       <p class="pref-help">輪替探索從所選主題開始找任務，之後會輪換主題。單一主題只抽所選主題。</p></fieldset>`;
@@ -159,7 +160,6 @@ function home() {
 
 export function showProfile(scenario = "") {
   const pref = state.profile;
-  const selected = scenario || pref?.topic || "ai";
   const active = activeRun(state, Date.now());
   modal("設定試玩偏好", tag("快速開始", "", "settings"),
     active ? "今天已抽到的任務會保留，新設定從下一次抽取生效。" : "用暱稱即可試玩。偏好會決定下一張任務卡的主題與時間。",

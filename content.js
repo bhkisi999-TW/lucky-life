@@ -74,6 +74,20 @@ export const missions = [
     example: ["在休息時間安排十分鐘做熟悉的伸展。", "完成兩組肩頸和下肢伸展。"],
   },
   {
+    id: "career-check-in-reminder", topic: "career", rarity: "common", title: "幫活動新手寫一則報到提醒", minutes: 5, coins: 15,
+    desc: "你是社區活動的小幫手。第一次來的志工傳訊息問你：「我幾點要到？去哪裡報到？要帶什麼？」",
+    skill: "擷取關鍵資訊",
+    steps: ["從公告找出報到時間、地點和要帶的東西。", "寫一句話回覆志工。"],
+    practice: {
+      role: "活動行政",
+      source: "情境練習",
+      notice: "週六下午 1 點 30 分，請志工到社區活動中心 1 樓服務台報到，並攜帶水壺。下午 2 點開始活動，結束後會合照。",
+      prompt: "寫一句話回覆志工",
+      example: "週日上午 9 點到圖書館門口報到，記得帶筆。",
+      action: "閱讀活動公告，整理報到時間、地點和應帶物品",
+    },
+  },
+  {
     id: "resume", topic: "career", rarity: "common", title: "履歷亮點挖掘", minutes: 20, coins: 30,
     desc: "挑一件做過的事，寫下你的具體貢獻。", skill: "成果表達",
     steps: ["挑一個小組、課程或生活經驗。", "寫下你負責的動作。", "以可確認的結果收尾。"],
