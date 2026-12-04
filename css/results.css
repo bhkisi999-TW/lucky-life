@@ -2,3 +2,9 @@
    負責人：待分配。只改自己負責的檔案；要改別人的檔案，先在 PR 裡說明。 */
 
 /* 成果頁的新樣式寫在這裡 */
+.career-result h3 { margin: 0; }
+.career-result-date { color: #e8def4; font-size: var(--fs-14); }
+.career-result .practice-answer { background: #241837; border: 1px solid #785ba3; }
+.career-result .practice-answer p { color: #fff8ff; }
+.career-result .career-result-skill { margin: 0; color: #e6d9f3; font-size: var(--fs-14); }
+.career-result-skill strong { color: #fff8ff; }

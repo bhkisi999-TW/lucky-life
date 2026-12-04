@@ -1,6 +1,6 @@
 // 我的成果頁面：成果列表、試玩回饋
 // 負責人：待分配
-import { missionById } from "../model.js";
+import { dayKey, missionById } from "../model.js";
 import {
   state, mutate, say, escape, tag, button, link, points, pageHead, modal, copy,
   registerPage, registerActions, registerForms,
@@ -12,11 +12,20 @@ const relevanceChoices = ["有幫助", "普通", "不相符"];
 function results() {
   const items = state.runs.filter(run => run.status === "completed").reverse().map(run => {
     const m = missionById.get(run.missionId);
+    if (m.practice) {
+      const date = run.completedAt ? dayKey(run.completedAt) : run.day;
+      return `<article class="item-card single career-result">
+        <div class="tags">${tag(m.practice.source, "mute")} <span class="career-result-date">完成日期 <time datetime="${escape(date)}">${escape(date)}</time></span></div>
+        <h3>${m.title}</h3>
+        <div class="guide practice-answer"><h4>我的作答</h4><p>${escape(run.report.outcome)}</p></div>
+        <p class="career-result-skill">練習能力 <strong>${m.skill}</strong></p>
+        ${button("task", "查看成果與公告", "secondary", { id: run.id })}</article>`;
+    }
     return `<article class="item-card single">
       <div><div class="tags">${tag(m.skill)} ${points(`+${m.coins}`)} ${run.report.sample ? tag("示範回報", "mute") : ""}</div><h3>${m.title}</h3><p>${escape(run.report.outcome)}</p></div>
       ${button("task", run.savedStory ? "查看履歷素材" : "查看成果與資源", "secondary", { id: run.id })}</article>`;
   }).join("");
-  return `${pageHead("能力紀錄", "我的成果", "保留做過的事、實際成果與可延伸的資源，想用於求職時可以手動收藏。")}
+  return `${pageHead("能力紀錄", "我的成果", "在這裡回看你完成的任務、練習的能力與實際成果。")}
     <div class="item-list">${items || `<div class="empty"><strong>完成一個任務，建立第一筆能力紀錄</strong>${link("home", "前往扭蛋機")}</div>`}</div>`;
 }
 

@@ -77,3 +77,43 @@
   .badge { transition: none; }
   .badge:hover { transform: none; }
 }
+.practice-notice .guide {
+  margin-top: 6px;
+  color: #f4ebff;
+}
+
+.practice-notice summary,
+.practice-example summary {
+  cursor: pointer;
+  width: fit-content;
+  padding-block: 5px;
+  color: #eee0ff;
+  font-weight: 700;
+}
+
+.practice-report { gap: 6px; }
+.practice-report .hint,
+.practice-report .actions { margin-top: 0; }
+.practice-example { font-size: var(--fs-14); }
+.practice-example p { color: var(--muted); line-height: 1.5; }
+.practice-report textarea {
+  font-size: max(16px, var(--fs-16));
+  margin: 0 0 4px;
+}
+
+dialog.task-dialog[data-practice-keyboard]:has(.practice-report) {
+  inset-block: calc(var(--practice-visible-top) + 8px) auto;
+  max-height: calc(var(--practice-visible-height) - 16px);
+  margin-block: 0;
+}
+
+.practice-answer { margin: 0; }
+.practice-answer :is(h3, h4) { color: #e5d3ff; font-size: var(--fs-14); }
+.practice-answer p {
+  margin-top: 5px;
+  color: #fff8ff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-16);
+  line-height: 1.65;
+}
