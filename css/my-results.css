@@ -14,14 +14,14 @@
 .jl-sprite img { display: block; position: absolute; width: 200%; height: 200%; max-width: none; object-fit: fill; pointer-events: none; }
 .jl-sprite.fox img { left: 0; top: 0; }
 .jl-sprite.lamp img { right: 0; top: 0; }
-.jl-sprite.wreath img { left: 0; bottom: 0; }
-.jl-sprite.bauble img { right: 0; bottom: 0; }
+.jl-sprite.svg { overflow: visible; }
+.jl-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mr-fox-cape { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .mr-room .mr-room-fox { position: absolute; width: 55%; left: 7%; bottom: 7%; z-index: 2; filter: drop-shadow(0 5px 4px #3b243c26); }
 .mr-room-prop { position: absolute; display: block; z-index: 3; }
 .mr-room-prop .jl-sprite { width: 100%; }
 .mr-room-prop.prop-star-lamp { width: 43%; right: 1%; bottom: 5%; filter: drop-shadow(0 0 15px #ffd77840); }
-.mr-room-prop.prop-wreath { width: 20%; left: 9%; top: 1%; z-index: 1; }
-.mr-room-prop.prop-bauble { width: 17%; right: 14%; top: 7%; z-index: 1; }
+.mr-room-prop.prop-observation-plant { width: 15%; right: 33%; bottom: 9%; z-index: 2; }
 .mr-draw-strip { display: flex; align-items: center; gap: 12px; margin-top: 15px; padding: 12px 14px; background: #f0ebf5; border-radius: 10px; min-height: 100px; }
 .mr-draw-strip > img { object-fit: contain; width: 55px; height: 72px; flex: 0 0 auto; }
 .mr-draw-strip > div { flex: 1; min-width: 0; }

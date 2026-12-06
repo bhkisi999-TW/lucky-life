@@ -2,7 +2,7 @@
 // 負責人：整合窗。學員首頁與我的成果的畫面在 pages/student-home.js、pages/my-results.js（另一窗）。
 import { icon } from "../icons.js";
 import { machineHTML, playDraw } from "./gacha-machine.js";
-import { COLLECTIBLES, SKILLS, selectStudentHome, selectMyResults, workDetail } from "../journey.js";
+import { COLLECTIBLES, SKILLS, selectStudentHome, selectMyResults, workDetail, skillDetail } from "../journey.js";
 import {
   state, dialog, mutate, go, say, escape, fmtDate, tag, button, link, modal,
   registerPage, registerActions, registerNav, setDefaultView, setDrawing,
@@ -56,9 +56,24 @@ function workModal(id) {
 function resultModal(collectibleId) {
   const c = COLLECTIBLES[collectibleId];
   const skill = SKILLS[c.skillId];
-  modal(`抽到「${c.name}」`, tag("收藏", "gold", "sparkles"), `對應技能：${skill.name}。已自動配備到成果樹。`,
+  modal(`抽到「${c.name}」`, tag("收藏", "gold", "sparkles"), `對應技能：${skill.name}。${c.slot === "fox" ? "已讓狐狸穿上。" : "已擺放到狐狸的小屋。"}`,
     `<div class="jr-prize" data-collectible="${c.id}"><span class="jr-prize-mark" aria-hidden="true">${MARK[c.id]}</span><strong>${c.name}</strong></div>
      <div class="actions">${link("my-results", "到我的成果看成果樹", "primary")}</div>`);
+}
+
+function skillModal(id) {
+  const d = skillDetail(state, id);
+  if (!d) return say("找不到這個技能。");
+  const c = d.collectible;
+  const works = d.works.map(w => `<li class="jr-skill-work"><span>${escape(w.title)}<small>${fmtDate.format(new Date(w.submittedAt))}</small></span>${button("journey-view-work", "查看作品", "text", { id: w.id })}</li>`).join("");
+  modal(d.name, tag(d.lit ? "已點亮" : "未點亮", d.lit ? "gold" : "mute"), `對應單元：${escape(d.unitTitle)}`,
+    `<div class="jr-skill" data-skill="${escape(d.skillId)}">
+      <h3>作品</h3>
+      ${works ? `<ul class="jr-skill-works">${works}</ul>` : `<p class="hint">${d.lit ? "這個單元已完成，作品還沒有收錄在示範資料中。" : "完成這個單元後，作品會出現在這裡。"}</p>`}
+      <h3>對應收藏</h3>
+      <p class="jr-skill-collectible" data-collectible="${escape(c.id)}"><span class="jr-prize-mark small" aria-hidden="true">${c.owned ? MARK[c.id] : "？"}</span>
+        <span><strong>${c.owned ? escape(c.name) : "尚未取得"}</strong><small>${c.owned ? (c.equipped ? (c.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用") : `由「${escape(c.name)}」對應此技能，完成里程碑抽取後可能取得`}</small></span></p>
+    </div>`);
 }
 
 async function draw(id) {
@@ -78,6 +93,7 @@ registerActions({
   "journey-continue": id => go(`flow-${id}`),
   "journey-start": id => go(`scenario-${id}`),
   "journey-view-work": id => workModal(id),
+  "journey-skill": id => skillModal(id),
   "journey-draw": id => draw(id),
   "journey-equip": async id => { await mutate({ type: "journey:equip", id }); },
   "journey-switch-role": () => go("identity"),

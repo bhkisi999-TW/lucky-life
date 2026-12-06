@@ -6,8 +6,9 @@ import { icon } from "../icons.js";
 export function skillTreeView(nodes, prefix = "mr", compact = false) {
   if (!nodes.length) return '<p class="jl-muted">還沒有技能紀錄，完成練習後會顯示在這裡。</p>';
   return `<ol class="jl-skill-tree${compact ? " compact" : ""}" aria-label="技能累積成果樹">${nodes.map((n, i) => `<li class="jl-skill-node ${n.lit ? "lit" : "unlit"} ${i === 0 ? "root" : "branch"}" data-skill="${escape(n.skillId)}" style="--node-order:${i}">
+    <button type="button" class="jl-node-btn" data-action="journey-skill" data-id="${escape(n.skillId)}" aria-label="${escape(n.name)}，${n.lit ? "已點亮" : "未點亮"}，查看作品與收藏">
     <span class="jl-node-medal" aria-hidden="true">${icon(n.lit ? "check" : i === 0 ? "users" : i % 2 ? "list" : "book")}</span>
-    <strong id="${prefix}-skill-${i}">${escape(n.name)}</strong><small>${n.lit ? "已點亮" : "未點亮"}</small></li>`).join("")}</ol>`;
+    <strong id="${prefix}-skill-${i}">${escape(n.name)}</strong><small>${n.lit ? "已點亮" : "未點亮"}</small></button></li>`).join("")}</ol>`;
 }
 
 export function studentHomeView(vm) {

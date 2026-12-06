@@ -2,7 +2,7 @@
 import { state, button } from "../core.js";
 
 export const role = () => state.journey?.role ?? null;
-export const MARK = { wreath: "❀", bauble: "●", "star-lamp": "★" };
+export const MARK = { "observation-plant": "✿", "star-lamp": "★", "blue-cape": "◥" };
 
 // 沒有指定身分時，不顯示頁面內容，引導回身分選擇頁
 export function guard(needed, render) {

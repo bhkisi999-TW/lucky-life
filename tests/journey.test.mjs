@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newState, apply } from "../model.js";
-import { selectStudentHome, selectMyResults, selectTrainerOverview, selectTrainerWorks, workDetail } from "../journey.js";
+import { selectStudentHome, selectMyResults, selectTrainerOverview, selectTrainerWorks, workDetail, skillDetail, SKILLS, COLLECTIBLES } from "../journey.js";
 
 const T0 = Date.parse("2026-12-06T10:00:00Z");
 const fields = { audience: "第一次接觸 AI 的朋友", topic: "AI 入門體驗日", draft: "想試試 AI，又怕太難？下週六的體驗日專為新手設計，不用寫程式，一小時完成第一個小作品，現場有人陪你一步一步做。", cta: "點連結報名", alt: "", checked: true };
@@ -17,7 +17,7 @@ test("起點是內容企劃 2／3，尚無資格與收藏", () => {
   assert.equal(home.practice.status, "not-started");
   assert.equal(home.eligibility.available, 0);
   assert.equal(home.collection.ownedCount, 0);
-  assert.deepEqual(home.skills.map(k => k.lit), [true, true, false]);
+  assert.deepEqual(home.skills.map(k => [k.name, k.lit]), [["客群分析", true], ["內容企劃", false], ["行銷提案", true]]);
 });
 
 test("草稿保留步驟與欄位，狀態變成進行中", () => {
@@ -129,4 +129,42 @@ test("舊版存檔（沒有 journey 欄位）會補上預設值", async () => {
   const old = { ledger: [], runs: [], vouchers: [], login: null };
   normalizeJourney(old);
   assert.equal(old.journey.done.length, 2);
+});
+
+test("技能與收藏的定案對應", () => {
+  assert.deepEqual(Object.values(SKILLS).map(k => [k.name, COLLECTIBLES[k.collectibleId].name]),
+    [["客群分析", "觀察盆栽"], ["內容企劃", "星星燈"], ["行銷提案", "藍色披風"]]);
+  assert.deepEqual(Object.values(COLLECTIBLES).map(c => c.slot), ["room", "room", "fox"]);
+  for (const k of Object.values(SKILLS)) assert.equal(COLLECTIBLES[k.collectibleId].skillId, k.id);
+});
+
+test("第一次抽到星星燈：狐狸還沒有披風；全配備後才有披風", () => {
+  const s = newState();
+  J(s, "submit", { taskId: "post-draft", fields });
+  J(s, "draw", { id: "ms:content-planning:3" });
+  const deco = selectMyResults(s).tree.decorations;
+  assert.deepEqual(deco.map(d => d.collectibleId), ["star-lamp"]);
+  assert.ok(!deco.some(d => d.slot === "fox"));
+  J(s, "preset", { name: "full" });
+  assert.ok(selectMyResults(s).tree.decorations.some(d => d.collectibleId === "blue-cape" && d.equipped));
+});
+
+test("成果樹點進技能：作品與收藏對得上", () => {
+  const s = newState();
+  J(s, "submit", { taskId: "post-draft", fields });
+  J(s, "draw", { id: "ms:content-planning:3" });
+  const content = skillDetail(s, "content");
+  assert.equal(content.works.length, 1);
+  assert.equal(content.works[0].title, "社群貼文初稿");
+  assert.equal(content.collectible.name, "星星燈");
+  assert.equal(content.collectible.owned, true);
+  for (const id of ["audience", "proposal"]) {
+    const d = skillDetail(s, id);
+    assert.equal(d.lit, true);
+    assert.equal(d.works.length, 0, "示範資料沒有這兩個單元的作品");
+    assert.equal(d.collectible.owned, false);
+  }
+  assert.equal(skillDetail(s, "proposal").collectible.name, "藍色披風");
+  assert.equal(skillDetail(s, "audience").collectible.name, "觀察盆栽");
+  assert.equal(skillDetail(s, "nope"), null);
 });

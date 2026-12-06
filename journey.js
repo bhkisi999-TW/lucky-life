@@ -8,22 +8,25 @@ export const TRACK = {
   id: "content-planning",
   title: "內容企劃",
   units: [
-    { id: "u1", title: "認識目標受眾", skillId: "audience", minutes: 20 },
-    { id: "u2", title: "規劃貼文主題與角度", skillId: "topic", minutes: 25 },
-    { id: "u3", title: "社群貼文初稿", skillId: "copywriting", minutes: 30, taskId: "post-draft" },
+    { id: "u1", title: "認識目標客群", skillId: "audience", minutes: 20 },
+    { id: "u2", title: "撰寫行銷提案", skillId: "proposal", minutes: 25 },
+    { id: "u3", title: "社群貼文初稿", skillId: "content", minutes: 30, taskId: "post-draft" },
   ],
 };
 
+// 技能與收藏的定案對應：客群分析→觀察盆栽、內容企劃→星星燈、行銷提案→藍色披風
+// 排列順序即成果樹的顯示順序。
 export const SKILLS = {
-  audience: { id: "audience", name: "受眾洞察", collectibleId: "wreath" },
-  topic: { id: "topic", name: "主題規劃", collectibleId: "bauble" },
-  copywriting: { id: "copywriting", name: "文案撰寫", collectibleId: "star-lamp" },
+  audience: { id: "audience", name: "客群分析", collectibleId: "observation-plant" },
+  content: { id: "content", name: "內容企劃", collectibleId: "star-lamp" },
+  proposal: { id: "proposal", name: "行銷提案", collectibleId: "blue-cape" },
 };
 
+// slot：room＝擺放在小屋；fox＝狐狸穿戴（初始狐狸沒有披風，取得並穿上後才會穿）
 export const COLLECTIBLES = {
-  wreath: { id: "wreath", name: "花環", skillId: "audience" },
-  bauble: { id: "bauble", name: "彩球", skillId: "topic" },
-  "star-lamp": { id: "star-lamp", name: "星星燈", skillId: "copywriting" },
+  "observation-plant": { id: "observation-plant", name: "觀察盆栽", skillId: "audience", slot: "room" },
+  "star-lamp": { id: "star-lamp", name: "星星燈", skillId: "content", slot: "room" },
+  "blue-cape": { id: "blue-cape", name: "藍色披風", skillId: "proposal", slot: "fox" },
 };
 
 // 里程碑：完成指定數量的單元，解鎖「一次」抽取資格。
@@ -38,7 +41,7 @@ export const TASKS = {
     trackId: TRACK.id,
     unitId: "u3",
     title: "社群貼文初稿",
-    skillId: "copywriting",
+    skillId: "content",
     minutes: [15, 30],
     steps: [
       { id: "brief", title: "確認受眾與主題" },
@@ -156,7 +159,7 @@ function makeSubmission(fields, minutes, now) {
     taskId: "post-draft",
     trackId: TRACK.id,
     unitId: "u3",
-    skillId: "copywriting",
+    skillId: "content",
     title: TASKS["post-draft"].title,
     minutes,
     fields,
@@ -231,18 +234,16 @@ const iso = t => new Date(t).toISOString();
 const unitStatus = (j, unit, index) => j.done.includes(unit.id) ? "done" : (index === 0 || j.done.includes(TRACK.units[index - 1].id)) ? "current" : "locked";
 
 function skillsOf(j) {
-  return TRACK.units.map(u => ({
-    id: u.skillId,
-    name: SKILLS[u.skillId].name,
-    lit: j.done.includes(u.id),
-    collectibleId: SKILLS[u.skillId].collectibleId,
-  }));
+  return Object.values(SKILLS).map(k => {
+    const unit = TRACK.units.find(u => u.skillId === k.id);
+    return { id: k.id, name: k.name, lit: j.done.includes(unit.id), collectibleId: k.collectibleId };
+  });
 }
 
 function collectionOf(j) {
   const items = Object.values(COLLECTIBLES).map(c => {
     const own = j.collection.find(o => o.id === c.id);
-    return { id: c.id, name: c.name, skillId: c.skillId, skillName: SKILLS[c.skillId].name, owned: Boolean(own), equipped: Boolean(own?.equipped) };
+    return { id: c.id, name: c.name, skillId: c.skillId, skillName: SKILLS[c.skillId].name, slot: c.slot, owned: Boolean(own), equipped: Boolean(own?.equipped) };
   });
   return { ownedCount: items.filter(i => i.owned).length, total: items.length, items };
 }
@@ -253,7 +254,7 @@ function eligibilityOf(j) {
 }
 
 const briefSub = (s, withSummary = false) => ({
-  id: s.id, title: s.title, trackTitle: TRACK.title, skillName: SKILLS[s.skillId].name, submittedAt: iso(s.submittedAt),
+  id: s.id, title: s.title, trackTitle: TRACK.title, skillId: s.skillId, skillName: SKILLS[s.skillId].name, submittedAt: iso(s.submittedAt),
   ...(withSummary ? { summary: s.fields.draft } : {}),
 });
 
@@ -295,7 +296,7 @@ export function selectMyResults(state) {
     submissions: j.submissions.map(s => briefSub(s, true)),
     tree: {
       nodes: skillsOf(j).map(({ id, name, lit }) => ({ skillId: id, name, lit })),
-      decorations: col.items.filter(i => i.owned).map(i => ({ collectibleId: i.id, name: i.name, equipped: i.equipped })),
+      decorations: col.items.filter(i => i.owned).map(i => ({ collectibleId: i.id, name: i.name, slot: i.slot, equipped: i.equipped })),
     },
     collection: col,
     eligibility: eligibilityOf(j),
@@ -343,4 +344,18 @@ export function workDetail(state, id) {
   const s = j.submissions.find(item => item.id === id);
   if (!s) return null;
   return { ...briefSub(s, true), studentName: STUDENT.name, minutes: s.minutes, fields: s.fields };
+}
+
+// 成果樹點進技能：這個技能的作品與對應收藏
+export function skillDetail(state, skillId) {
+  const j = normalizeJourney(state);
+  const skill = SKILLS[skillId];
+  if (!skill) return null;
+  const unit = TRACK.units.find(u => u.skillId === skillId);
+  const col = collectionOf(j).items.find(i => i.id === skill.collectibleId);
+  return {
+    skillId, name: skill.name, lit: j.done.includes(unit.id), unitTitle: unit.title,
+    works: j.submissions.filter(s => s.skillId === skillId).map(s => briefSub(s, true)),
+    collectible: col,
+  };
 }

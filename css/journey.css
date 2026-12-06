@@ -53,3 +53,11 @@
 .tr-totals span { color: var(--muted); font-size: var(--fs-14); }
 @media (max-width: 660px) { .tr-totals { grid-template-columns: 1fr 1fr; } }
 .tr-student .sh-bar { margin: 8px 0; }
+
+/* 技能視窗 */
+.jr-skill h3 { font-size: var(--fs-16); margin: 14px 0 6px; }
+.jr-skill-works { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.jr-skill-work { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.jr-skill-work small, .jr-skill-collectible small { display: block; color: var(--muted); font-size: var(--fs-14); }
+.jr-skill-collectible { display: flex; align-items: center; gap: 12px; margin: 0; }
+.jr-prize-mark.small { width: 44px; height: 44px; font-size: 22px; flex: 0 0 auto; }

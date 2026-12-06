@@ -165,3 +165,9 @@ body:has(.jl-student) #toast { color: #fff; background: #332a43; border-color: #
 @media (prefers-reduced-motion: reduce) {
   body:has(.jl-student) *,body:has(.jl-student) *::before,body:has(.jl-student) *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* 成果樹節點可點：重設按鈕外觀，保留原本節點版型 */
+.jl-node-btn { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; text-align: center; gap: inherit; cursor: pointer; border-radius: 14px; padding: 2px 6px; max-width: 100%; }
+.jl-node-btn:focus-visible { outline: 2px solid #8151b1; outline-offset: 3px; }
+.jl-node-btn:hover .jl-node-medal { transform: scale(1.06); }
+.jl-node-medal { transition: transform .2s; }
