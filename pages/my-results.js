@@ -4,13 +4,13 @@ import { icon } from "../icons.js";
 import { skillTreeView } from "./student-home.js";
 
 // 透明素材圖的象限（狐狸、星星燈）；藍色披風與穿披風的狐狸取自首頁狐狸圖 img/mascot/lucky-fox-draw.png。
-// 觀察盆栽取自驗收參考圖（暫用素材，正式素材可直接替換 img/journey/observation-plant.png）。
+// 觀察盆栽取自驗收參考圖（正式素材：img/journey/observation-plant.png，已裁到盆底貼齊圖片底緣）。
 
 function art(id, extra = "") {
   const sprite = { fox: "fox", "star-lamp": "lamp" }[id];
   if (sprite) return `<span class="jl-sprite ${sprite} ${extra}" aria-hidden="true"><img src="img/journey/room-assets.png" alt="" width="1024" height="1024" loading="lazy"></span>`;
   if (id === "blue-cape") return `<span class="jl-sprite cape ${extra}" aria-hidden="true"><img src="img/journey/blue-cape.png" alt="" width="234" height="234" loading="lazy"></span>`;
-  return `<span class="jl-sprite plant ${extra}" aria-hidden="true"><img src="img/journey/observation-plant.png" alt="" width="450" height="406" loading="lazy"></span>`;
+  return `<span class="jl-sprite plant ${extra}" aria-hidden="true"><img src="img/journey/observation-plant.png" alt="" width="640" height="658" loading="lazy"></span>`;
 }
 
 // 小屋：初始狐狸沒有披風；取得藍色披風並穿上後，換成穿著深藍短披肩的狐狸。其他收藏擺在小屋裡。
