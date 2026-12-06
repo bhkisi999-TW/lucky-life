@@ -31,6 +31,6 @@ registerActions({
     const picked = document.querySelector("#minutes-group input:checked")?.value;
     const flow = state.journey.flows[id];
     await mutate({ type: "journey:save-draft", taskId: id, step: flow?.step ?? 0, minutes: picked ? Number(picked) : flow?.minutes ?? 15 });
-    go(`flow/${id}`);
+    go(`flow-${id}`);
   },
 });

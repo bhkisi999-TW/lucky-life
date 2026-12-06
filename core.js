@@ -93,12 +93,20 @@ export function say(text, duration = 4800) {
   toastTimer = setTimeout(() => { toast.textContent = ""; }, duration);
 }
 
-// 網址格式：#頁面 或 #頁面/參數（例如 #scenario/post-draft）
 let defaultView = "home";
 export const setDefaultView = name => { defaultView = name; };
-export const routeParam = () => decodeURIComponent(location.hash.slice(1).split("/")[1] ?? "");
+// 網址格式：#頁面、#頁面-參數（例如 #scenario-post-draft），舊寫法 #頁面/參數 也可用
+function parseRoute() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (pages[h]) return [h, ""];
+  const slash = h.indexOf("/");
+  if (slash > 0) return [h.slice(0, slash), h.slice(slash + 1)];
+  const name = Object.keys(pages).filter(n => h.startsWith(`${n}-`)).sort((x, y) => y.length - x.length)[0];
+  return name ? [name, h.slice(name.length + 1)] : [h, ""];
+}
+export const routeParam = () => parseRoute()[1];
 export function view() {
-  const next = location.hash.slice(1).split("/")[0];
+  const [next] = parseRoute();
   return pages[next] && next !== "home" ? next : defaultView;
 }
 

@@ -75,8 +75,8 @@ async function draw(id) {
 }
 
 registerActions({
-  "journey-continue": id => go(`flow/${id}`),
-  "journey-start": id => go(`scenario/${id}`),
+  "journey-continue": id => go(`flow-${id}`),
+  "journey-start": id => go(`scenario-${id}`),
   "journey-view-work": id => workModal(id),
   "journey-draw": id => draw(id),
   "journey-equip": async id => { await mutate({ type: "journey:equip", id }); },
