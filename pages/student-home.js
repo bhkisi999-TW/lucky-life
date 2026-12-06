@@ -2,13 +2,15 @@
 import { escape, button, link } from "../core.js";
 import { icon } from "../icons.js";
 
+const stateText = n => n.lit ? "已點亮" : n.status === "progress" ? "進行中" : "未點亮";
+
 // 只讀的技能樹，同時供成果頁使用，不碰資料與 DOM。
 export function skillTreeView(nodes, prefix = "mr", compact = false) {
   if (!nodes.length) return '<p class="jl-muted">還沒有技能紀錄，完成練習後會顯示在這裡。</p>';
-  return `<ol class="jl-skill-tree${compact ? " compact" : ""}" aria-label="技能累積成果樹">${nodes.map((n, i) => `<li class="jl-skill-node ${n.lit ? "lit" : "unlit"} ${i === 0 ? "root" : "branch"}" data-skill="${escape(n.skillId)}" style="--node-order:${i}">
-    <button type="button" class="jl-node-btn" data-action="journey-skill" data-id="${escape(n.skillId)}" aria-label="${escape(n.name)}，${n.lit ? "已點亮" : "未點亮"}，查看作品與收藏">
-    <span class="jl-node-medal" aria-hidden="true">${icon(n.lit ? "check" : i === 0 ? "users" : i % 2 ? "list" : "book")}</span>
-    <strong id="${prefix}-skill-${i}">${escape(n.name)}</strong><small>${n.lit ? "已點亮" : "未點亮"}</small></button></li>`).join("")}</ol>`;
+  return `<ol class="jl-skill-tree${compact ? " compact" : ""}" aria-label="技能累積成果樹">${nodes.map((n, i) => `<li class="jl-skill-node ${n.lit ? "lit" : n.status === "progress" ? "progress" : "unlit"} ${i === 0 ? "root" : "branch"}" data-skill="${escape(n.skillId)}" style="--node-order:${i}">
+    <button type="button" class="jl-node-btn" data-action="journey-skill" data-id="${escape(n.skillId)}" aria-label="${escape(n.name)}，${stateText(n)}，查看作品與收藏">
+    <span class="jl-node-medal" aria-hidden="true">${icon(n.lit ? "check" : n.status === "progress" ? "clock" : i === 0 ? "users" : i % 2 ? "list" : "book")}</span>
+    <strong id="${prefix}-skill-${i}">${escape(n.name)}</strong><small>${stateText(n)}</small></button></li>`).join("")}</ol>`;
 }
 
 export function studentHomeView(vm) {
@@ -30,8 +32,8 @@ export function studentHomeView(vm) {
     <span class="sh-unit-name">${escape(u.title)}<small>${u.status === "done" ? "已完成" : u.status === "current" ? "目前單元" : "完成前面單元後解鎖"}</small></span>
     <span class="sh-unit-state">${u.status === "done" ? "已完成" : u.status === "current" ? "待完成" : "未解鎖"}</span>
   </li>`).join("");
-  return `<div class="student-home jl-student">
-    <div class="jl-context"><span>職涯實戰訓練</span><span class="jl-demo">示範學習空間 · ${escape(student.name)}</span></div>
+  return `<div class="student-home jl-student jl-aurora">
+    <div class="jl-context"><span>${escape(vm.className)}</span><span class="jl-demo">示範學習空間 · ${escape(student.name)}</span></div>
     <header class="sh-welcome"><div><h1>今天，練習一件工作。</h1><p>每次練習，留下一份自己的成果。</p></div>
       <div class="sh-welcome-art" aria-hidden="true"><img class="sh-capsule" src="img/gacha/ball-star.webp" width="110" height="110" alt=""><span class="sh-fox"><img src="img/mascot/lucky-fox-draw.png" alt="" width="740" height="400"></span></div>
     </header>
@@ -48,7 +50,7 @@ export function studentHomeView(vm) {
       <div class="sh-progress-number"><strong>${track.doneCount}<span>／${track.total}</span></strong><span>個單元已完成</span></div>
       <div class="sh-bar" role="progressbar" aria-label="單元完成進度" aria-valuenow="${track.percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(0, Math.min(100, track.percent))}%"></i></div>
       <div class="sh-progress-meta"><span>${track.percent}% 完成</span><span>${submissions.length} 份作品</span></div>
-      <h3>正在累積的技能</h3>${skillTreeView(skills.map(s => ({ skillId: s.id, name: s.name, lit: s.lit })), "sh", true)}
+      <h3>正在累積的技能</h3>${skillTreeView(skills.map(s => ({ skillId: s.id, name: s.name, lit: s.lit, status: s.status })), "sh", true)}
       ${link("my-results", `查看我的成果 ${icon("external")}`, "text")}
     </aside></div>
     <section class="jl-panel sh-milestone" aria-labelledby="sh-milestone-title"><img src="gacha-machine.webp" alt="Lucky Life 水晶扭蛋機" width="130" height="130" loading="lazy">

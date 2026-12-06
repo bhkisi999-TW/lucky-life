@@ -1,29 +1,30 @@
 // 工作流程卡：3 個步驟，自動保留草稿、可接續進度，最後提交
 import { TASKS } from "../journey.js";
 import { state, mutate, say, routeParam, escape, tag, button, link, modal, pageHead, registerPage, registerActions, registerForms, app } from "../core.js";
-import { guard } from "./journey-shared.js";
+import { guard, contextBar } from "./journey-shared.js";
 
 const val = (flow, name) => escape(flow.fields?.[name] ?? "");
 
 function flow() {
-  const task = TASKS[routeParam()];
-  if (!task) return `<div class="empty"><strong>找不到這個練習</strong>${link("student-home", "回學員首頁")}</div>`;
+  const task = TASKS[routeParam() || "post-draft"];
+  const wrap = inner => `<div class="jl-student flow-page">${contextBar()}${inner}</div>`;
+  if (!task) return wrap(`<section class="jl-panel"><h2>找不到這個練習</h2><div class="actions">${link("student-home", "回學員首頁")}</div></section>`);
   const j = state.journey;
   if (j.submissions.some(s => s.taskId === task.id)) {
-    return `<div class="empty"><strong>這份練習已提交</strong><p>同一份練習只能提交一次。</p>${link("my-results", "到我的成果查看", "primary")}</div>`;
+    return wrap(`<section class="jl-panel"><h2>這份練習已提交</h2><p class="jl-muted">同一份練習只能提交一次。</p><div class="actions">${link("my-results", "到我的成果查看", "primary")}</div></section>`);
   }
-  if (!j.done.includes("u2")) return `<div class="empty"><strong>請先完成前面的單元</strong>${link("student-home", "回學員首頁")}</div>`;
+  if (!j.done.includes("u2")) return wrap(`<section class="jl-panel"><h2>請先完成前面的單元</h2><div class="actions">${link("student-home", "回學員首頁")}</div></section>`);
   const f = j.flows[task.id] ?? { step: 0, minutes: 15, fields: {} };
   const step = f.step;
   const dots = task.steps.map((s, i) => `<li${i === step ? ' aria-current="step"' : ""} class="${i < step ? "done" : ""}"><span>${i + 1}</span>${escape(s.title)}</li>`).join("");
   let body;
   if (step === 0) {
-    body = `<label>這則貼文寫給誰？<input name="audience" maxlength="60" autocomplete="off" value="${val(f, "audience")}" placeholder="例如：第一次接觸 AI 的上班族"></label>
-      <label>想談的主題<input name="topic" maxlength="80" autocomplete="off" value="${val(f, "topic")}" placeholder="例如：AI 入門體驗日報名"></label>`;
+    body = `<label>這則貼文寫給誰？<input name="audience" maxlength="60" autocomplete="off" value="${val(f, "audience")}" placeholder="例如：喜歡咖啡的上班族"></label>
+      <label>想談的主題<input name="topic" maxlength="80" autocomplete="off" value="${val(f, "topic")}" placeholder="例如：週末咖啡體驗日"></label>`;
   } else if (step === 1) {
     const len = [...(f.fields.draft ?? "")].length;
     body = `<label>貼文初稿（30～300 字）<textarea name="draft" rows="6" maxlength="400">${val(f, "draft")}</textarea></label>
-      <p class="hint" id="draft-count">目前 ${len} 字</p>
+      <p class="jl-muted" id="draft-count">目前 ${len} 字</p>
       <label>行動呼籲（一句話）<input name="cta" maxlength="60" autocomplete="off" value="${val(f, "cta")}" placeholder="例如：點連結報名"></label>
       ${f.minutes === 30 ? `<label>第二種開頭（完整版，請寫另一種開場）<textarea name="alt" rows="3" maxlength="400">${val(f, "alt")}</textarea></label>` : ""}`;
   } else {
@@ -34,19 +35,17 @@ function flow() {
       <label class="fl-check"><input type="checkbox" name="checked"${f.fields.checked ? " checked" : ""}> 我確認內容沒有放真實姓名、電話或 Email，也沒有使用真實品牌。</label>`;
   }
   const last = step === task.steps.length - 1;
-  return `<div class="flow-page">
-    ${pageHead("工作流程卡", escape(task.title), `${tag(`${f.minutes} 分鐘版`, "mute", "clock")} ${tag("草稿自動保留", "gold")}`)}
+  return wrap(`<header><h1>${escape(task.title)}</h1><p class="jl-muted"><span class="jl-pill">${f.minutes} 分鐘版</span> <span class="jl-pill">草稿自動保留</span></p></header>
     <ol class="fl-steps" aria-label="步驟">${dots}</ol>
-    <form class="item-card single fl-form" data-form="journey-flow" data-task="${task.id}" novalidate>
-      <h3>第 ${step + 1} 步：${escape(task.steps[step].title)}</h3>
+    <form class="jl-panel fl-form" data-form="journey-flow" data-task="${task.id}" novalidate>
+      <h2>第 ${step + 1} 步：${escape(task.steps[step].title)}</h2>
       ${body}
       <div class="actions">
         ${step > 0 ? button("journey-flow-prev", "上一步", "secondary") : ""}
         ${button("journey-flow-save", "儲存草稿", "ghost")}
         ${last ? button("journey-flow-submit", "提交作品", "primary") : button("journey-flow-next", "下一步", "primary")}
       </div>
-    </form>
-  </div>`;
+    </form>`);
 }
 
 // 從畫面上讀出目前步驟的欄位

@@ -17,7 +17,8 @@ test("起點是內容企劃 2／3，尚無資格與收藏", () => {
   assert.equal(home.practice.status, "not-started");
   assert.equal(home.eligibility.available, 0);
   assert.equal(home.collection.ownedCount, 0);
-  assert.deepEqual(home.skills.map(k => [k.name, k.lit]), [["客群分析", true], ["內容企劃", false], ["行銷提案", true]]);
+  assert.deepEqual(home.skills.map(k => [k.name, k.status]), [["客群分析", "lit"], ["內容企劃", "progress"], ["行銷提案", "unlit"]]);
+  assert.deepEqual(home.track.units.map(u => u.title), ["認識目標受眾", "規劃貼文主題與角度", "社群貼文初稿"]);
 });
 
 test("草稿保留步驟與欄位，狀態變成進行中", () => {
@@ -40,7 +41,7 @@ test("提交：驗證欄位、完成第 3 單元、點亮技能、解鎖一次�
   const home = selectStudentHome(s);
   assert.equal(home.track.doneCount, 3);
   assert.equal(home.practice.status, "submitted");
-  assert.ok(home.skills.every(k => k.lit));
+  assert.deepEqual(home.skills.map(k => [k.name, k.status]), [["客群分析", "lit"], ["內容企劃", "lit"], ["行銷提案", "unlit"]], "提交後內容企劃亮起，行銷提案維持未完成");
   assert.equal(home.eligibility.available, 1);
   assert.equal(selectMyResults(s).submissions.length, 1);
 });
@@ -98,6 +99,7 @@ test("三件全配備的示範資料", () => {
   assert.ok(res.collection.items.every(i => i.owned && i.equipped));
   assert.equal(res.submissions.length, 1);
   assert.equal(res.eligibility.available, 0);
+  assert.ok(res.tree.nodes.every(n => n.lit), "全配備資料三個技能都亮");
   assert.equal(s.journey.role, "student", "載入示範資料不能把身分洗掉");
   J(s, "preset", { name: "start" });
   assert.equal(selectStudentHome(s).track.doneCount, 2);
@@ -158,13 +160,37 @@ test("成果樹點進技能：作品與收藏對得上", () => {
   assert.equal(content.works[0].title, "社群貼文初稿");
   assert.equal(content.collectible.name, "星星燈");
   assert.equal(content.collectible.owned, true);
-  for (const id of ["audience", "proposal"]) {
-    const d = skillDetail(s, id);
-    assert.equal(d.lit, true);
-    assert.equal(d.works.length, 0, "示範資料沒有這兩個單元的作品");
-    assert.equal(d.collectible.owned, false);
-  }
+  const aud = skillDetail(s, "audience");
+  assert.equal(aud.lit, true);
+  assert.equal(aud.works.length, 0, "示範資料沒有客群分析的作品");
+  assert.equal(aud.collectible.owned, false);
+  const prop = skillDetail(s, "proposal");
+  assert.equal(prop.lit, false);
+  assert.equal(prop.works.length, 0);
+  assert.equal(prop.collectible.owned, false);
   assert.equal(skillDetail(s, "proposal").collectible.name, "藍色披風");
   assert.equal(skillDetail(s, "audience").collectible.name, "觀察盆栽");
   assert.equal(skillDetail(s, "nope"), null);
+});
+
+test("共同示範案例：學員 01／社群貼文初稿／週末咖啡體驗日，學員端與培訓端同一份", () => {
+  const s = newState();
+  J(s, "preset", { name: "full" });
+  const mine = selectMyResults(s).submissions[0];
+  const theirs = selectTrainerWorks(s).works[0];
+  assert.equal(mine.title, "社群貼文初稿");
+  assert.equal(theirs.title, "社群貼文初稿");
+  assert.equal(theirs.studentName, "學員 01");
+  assert.equal(workDetail(s, mine.id).fields.topic, "週末咖啡體驗日");
+  assert.equal(selectStudentHome(s).className, "AI 行銷實戰班");
+  assert.equal(selectTrainerOverview(s).className, "AI 行銷實戰班");
+});
+
+test("內容企劃：單元 2 完成時進行中，提交後點亮，並從 2／3 走到 3／3", () => {
+  const s = newState();
+  assert.equal(selectStudentHome(s).track.doneCount, 2);
+  assert.equal(selectMyResults(s).tree.nodes.find(n => n.skillId === "content").status, "progress");
+  J(s, "submit", { taskId: "post-draft", fields });
+  assert.equal(selectStudentHome(s).track.doneCount, 3);
+  assert.equal(selectMyResults(s).tree.nodes.find(n => n.skillId === "content").status, "lit");
 });

@@ -3,17 +3,20 @@
 // 本輪全部是「示範資料」：單元、技能、收藏名稱皆為示範用，之後由培訓單位提供正式內容。
 
 export const STUDENT = { id: "student-01", name: "學員 01" };
+export const CLASS_NAME = "AI 行銷實戰班"; // Demo 班級名稱
 
 export const TRACK = {
   id: "content-planning",
   title: "內容企劃",
   units: [
-    { id: "u1", title: "認識目標客群", skillId: "audience", minutes: 20 },
-    { id: "u2", title: "撰寫行銷提案", skillId: "proposal", minutes: 25 },
+    { id: "u1", title: "認識目標受眾", skillId: "audience", minutes: 20 },
+    { id: "u2", title: "規劃貼文主題與角度", skillId: "content", minutes: 25 },
     { id: "u3", title: "社群貼文初稿", skillId: "content", minutes: 30, taskId: "post-draft" },
   ],
 };
 
+// 技能點亮規則：客群分析＝單元 1；內容企劃＝單元 2 完成時「進行中」、單元 3 提交後點亮；
+// 行銷提案在主流程維持未完成，只在「三件全配備」示範資料點亮。
 // 技能與收藏的定案對應：客群分析→觀察盆栽、內容企劃→星星燈、行銷提案→藍色披風
 // 排列順序即成果樹的顯示順序。
 export const SKILLS = {
@@ -49,8 +52,8 @@ export const TASKS = {
       { id: "review", title: "檢查並提交" },
     ],
     scenario: {
-      client: "彩蛋島科技（虛構企業）",
-      background: "彩蛋島科技下週要辦一場「AI 入門體驗日」，想請你先寫一則社群貼文初稿，讓第一次接觸 AI 的朋友願意報名。這是課堂示範情境，公司與活動皆為虛構。",
+      client: "示範咖啡店（虛構）",
+      background: "示範咖啡店下週末要辦一場「週末咖啡體驗日」，想請你先寫一則社群貼文初稿，讓附近的朋友願意報名。這是課堂示範情境，店家與活動皆為虛構。",
       deliverables: [
         "一則 30～300 字的社群貼文初稿",
         "一句清楚的行動呼籲（例如：點連結報名）",
@@ -72,10 +75,10 @@ export const ROSTER = [
 ];
 
 const DEMO_WORK = {
-  audience: "第一次接觸 AI 的上班族與學生",
-  topic: "AI 入門體驗日：不用寫程式，也能一小時做出第一個作品",
-  draft: "想試試 AI，又怕太難？下週六的「AI 入門體驗日」專為新手設計：不用寫程式，一小時就能完成你的第一個小作品。現場有人陪你一步一步做，做完還能帶走成果。名額有限，先卡位！",
-  cta: "點連結報名，下週六一起玩 AI",
+  audience: "喜歡咖啡、想體驗手沖的上班族與學生",
+  topic: "週末咖啡體驗日",
+  draft: "這個週末，一起來手沖一杯屬於自己的咖啡。從選豆、研磨到沖煮，現場有人一步一步帶你做，完成後還能把成果帶回家。名額有限，歡迎揪朋友一起報名！",
+  cta: "點連結報名，週末一起來手沖咖啡",
 };
 
 // ---------------------------------------------------------------- 狀態
@@ -83,6 +86,7 @@ export function newJourney() {
   return {
     role: null,
     done: ["u1", "u2"],          // 示範起點：2／3 單元
+    skillsLit: [],               // 不屬於本單元路徑、由示範資料直接點亮的技能
     flows: {},                   // taskId → { step, minutes, fields, updatedAt }
     submissions: [],
     eligibilities: [],           // { id, milestoneId, unlockedAt, usedAt, resultId }
@@ -143,6 +147,7 @@ function preset(j, name, now) {
   Object.assign(j, newJourney(), { role });
   if (name === "full") {
     j.done = TRACK.units.map(u => u.id);
+    j.skillsLit = ["proposal"];
     j.submissions.push(makeSubmission(clean({ ...DEMO_WORK, checked: true }), 30, now - 3600e3));
     j.flows = {};
     j.eligibilities.push({ id: "ms:content-planning:3", milestoneId: "ms:content-planning:3", unlockedAt: now - 3600e3, usedAt: now - 1800e3, resultId: "star-lamp" });
@@ -235,8 +240,10 @@ const unitStatus = (j, unit, index) => j.done.includes(unit.id) ? "done" : (inde
 
 function skillsOf(j) {
   return Object.values(SKILLS).map(k => {
-    const unit = TRACK.units.find(u => u.skillId === k.id);
-    return { id: k.id, name: k.name, lit: j.done.includes(unit.id), collectibleId: k.collectibleId };
+    const units = TRACK.units.filter(u => u.skillId === k.id);
+    const lit = units.length ? units.every(u => j.done.includes(u.id)) : j.skillsLit.includes(k.id);
+    const status = lit ? "lit" : units.some(u => j.done.includes(u.id)) ? "progress" : "unlit";
+    return { id: k.id, name: k.name, lit, status, collectibleId: k.collectibleId, unitTitles: units.map(u => u.title) };
   });
 }
 
@@ -280,9 +287,10 @@ export function selectStudentHome(state) {
   const doneCount = j.done.length;
   return {
     student: { ...STUDENT },
+    className: CLASS_NAME,
     track: { id: TRACK.id, title: TRACK.title, doneCount, total: TRACK.units.length, percent: Math.round(doneCount / TRACK.units.length * 100), units },
     practice: practiceOf(j),
-    skills: skillsOf(j),
+    skills: skillsOf(j).map(({ unitTitles, ...k }) => k),
     eligibility: eligibilityOf(j),
     collection: (({ ownedCount, total }) => ({ ownedCount, total }))(collectionOf(j)),
     submissions: j.submissions.map(s => briefSub(s)),
@@ -293,9 +301,10 @@ export function selectMyResults(state) {
   const j = normalizeJourney(state);
   const col = collectionOf(j);
   return {
+    className: CLASS_NAME,
     submissions: j.submissions.map(s => briefSub(s, true)),
     tree: {
-      nodes: skillsOf(j).map(({ id, name, lit }) => ({ skillId: id, name, lit })),
+      nodes: skillsOf(j).map(({ id, name, lit, status }) => ({ skillId: id, name, lit, status })),
       decorations: col.items.filter(i => i.owned).map(i => ({ collectibleId: i.id, name: i.name, slot: i.slot, equipped: i.equipped })),
     },
     collection: col,
@@ -318,7 +327,7 @@ export function selectTrainerOverview(state) {
   });
   const sum = students.reduce((a, s) => a + s.doneCount, 0);
   return {
-    className: "示範班級",
+    className: CLASS_NAME,
     track: { id: TRACK.id, title: TRACK.title, total },
     students,
     totals: {
@@ -351,10 +360,11 @@ export function skillDetail(state, skillId) {
   const j = normalizeJourney(state);
   const skill = SKILLS[skillId];
   if (!skill) return null;
-  const unit = TRACK.units.find(u => u.skillId === skillId);
+  const k = skillsOf(j).find(item => item.id === skillId);
   const col = collectionOf(j).items.find(i => i.id === skill.collectibleId);
   return {
-    skillId, name: skill.name, lit: j.done.includes(unit.id), unitTitle: unit.title,
+    skillId, name: skill.name, lit: k.lit, status: k.status,
+    unitTitle: k.unitTitles.length ? k.unitTitles.join("、") : "本輪主流程尚未開放",
     works: j.submissions.filter(s => s.skillId === skillId).map(s => briefSub(s, true)),
     collectible: col,
   };

@@ -16,43 +16,62 @@
 .id-choice span { color: var(--muted); font-size: var(--fs-14); }
 .id-choice[aria-pressed="true"] { border-color: var(--yellow); }
 
-/* 通用 */
-.jr-gate { margin-top: 20px; }
-.scenario-page, .flow-page, .trainer-page { display: grid; gap: 14px; }
-.sc-list, .sc-options { margin: 0; padding-inline-start: 1.2em; display: grid; gap: 6px; color: var(--muted); }
+/* 淺色學習空間裡的情境頁、流程卡（外殼與 .jl-panel 樣式來自 student-home.css） */
+.jr-gate { margin-top: 4px; display: grid; gap: 10px; justify-items: start; }
+.scenario-page, .flow-page, .trainer-page { gap: 18px; }
+.jl-student .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.jl-student .jl-pill.mute { background: #f0eef2; color: var(--muted); }
+.sc-list, .sc-options { margin: 10px 0 0; padding-inline-start: 1.2em; display: grid; gap: 8px; color: var(--muted); }
 .sc-options { list-style: none; padding: 0; }
 .sc-options strong { color: var(--ink); }
-.scenario-page .actions, .flow-page .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-@media (max-width: 660px) { .scenario-page .actions .btn, .flow-page .actions .btn { flex: 1 1 100%; } }
+.jl-seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; margin-top: 10px; border-radius: 12px; background: var(--jl-soft); border: 1px solid var(--jl-line); }
+.jl-seg label { position: relative; cursor: pointer; font-weight: 600; }
+.jl-seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.jl-seg span { display: flex; align-items: center; justify-content: center; min-width: 110px; min-height: 44px; border-radius: 9px; color: var(--muted); }
+.jl-seg input:checked + span { background: var(--jl-purple); color: #fff; }
+.jl-seg input:focus-visible + span { outline: 3px solid #74629a; outline-offset: 2px; }
+@media (max-width: 660px) { .jl-student .actions .btn { flex: 1 1 100%; } .jl-seg { display: grid; } }
 
 /* 流程卡 */
 .fl-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-.fl-steps li { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--fs-14); }
-.fl-steps li span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #41305b; font-weight: 800; flex: 0 0 auto; }
-.fl-steps li[aria-current], .fl-steps li.done { color: var(--ink); }
-.fl-steps li[aria-current] span { background: var(--yellow); color: #322115; }
-.fl-steps li.done span { background: #397461; }
-@media (max-width: 660px) { .fl-steps li { flex-direction: column; text-align: center; gap: 4px; font-size: var(--fs-12); } }
-.fl-form { gap: 14px; }
-.fl-form label { display: grid; gap: 2px; }
+.fl-steps li { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+.fl-steps li span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #e9e5ee; color: #4a4457; font-weight: 800; flex: 0 0 auto; }
+.fl-steps li[aria-current] { color: var(--jl-purple); font-weight: 700; }
+.fl-steps li[aria-current] span { background: var(--jl-purple); color: #fff; }
+.fl-steps li.done span { background: #bcd7bf; color: #25472a; }
+@media (max-width: 660px) { .fl-steps li { flex-direction: column; text-align: center; gap: 4px; font-size: 12px; } }
+.fl-form { display: grid; gap: 14px; }
+.fl-form label { display: grid; gap: 4px; font-weight: 650; color: var(--ink); }
+.jl-student :is(input:not([type="radio"]):not([type="checkbox"]), textarea) { background: #fff; color: var(--ink); border: 1px solid #cfc8d8; border-radius: 9px; }
+.jl-student :is(input, textarea)::placeholder { color: #8c8697; }
+.jl-student :is(input, textarea):focus { outline: 3px solid #74629a; outline-offset: 2px; }
 .fl-check { display: flex !important; align-items: flex-start; gap: 10px; font-weight: 600; }
-.fl-check input { width: 22px; height: 22px; min-height: 0; margin-top: 3px; flex: 0 0 auto; }
+.fl-check input { width: 22px; height: 22px; min-height: 0; margin-top: 3px; flex: 0 0 auto; accent-color: var(--jl-purple); }
 .fl-review dl, .jr-work dl { display: grid; gap: 4px; margin: 0; }
-.fl-review dt, .jr-work dt { color: var(--lavender); font-size: var(--fs-14); margin-top: 8px; }
+.fl-review dt, .jr-work dt { color: var(--jl-purple); font-size: 14px; margin-top: 8px; }
 .fl-review dd, .jr-work dd { margin: 0; overflow-wrap: anywhere; }
-.jr-draft { white-space: pre-wrap; }
+.jr-work dt { color: var(--lavender); }
+.jl-draft, .jr-draft { white-space: pre-wrap; }
 
 /* 抽取結果 */
 .jr-prize { display: grid; justify-items: center; gap: 8px; padding: 18px; }
 .jr-prize-mark { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-size: 40px; color: #5b3412; background: radial-gradient(circle at 33% 21%, #fff2a6, #ffc857 58%, #d4862e); box-shadow: 0 0 28px rgba(255,200,87,.6); }
 
-/* 培訓端 */
-.tr-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.tr-totals .item-card { text-align: center; justify-items: center; padding: 14px 8px; }
-.tr-totals strong { font-size: var(--fs-28); font-family: Outfit, sans-serif; }
-.tr-totals span { color: var(--muted); font-size: var(--fs-14); }
+/* 培訓端（淺色） */
+.tr-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.tr-totals .jl-panel { display: grid; justify-items: center; gap: 4px; padding: 18px 10px; }
+.tr-totals strong { font-size: 28px; font-family: Outfit, sans-serif; }
+.tr-totals span { color: var(--muted); font-size: 14px; }
 @media (max-width: 660px) { .tr-totals { grid-template-columns: 1fr 1fr; } }
-.tr-student .sh-bar { margin: 8px 0; }
+.tr-students { list-style: none; margin: 14px 0 0; padding: 0; display: grid; }
+.tr-student { display: flex; align-items: center; gap: 16px; padding: 18px 0; border-top: 1px solid var(--jl-line); }
+.tr-student:first-child { border-top: 0; }
+.tr-student-main { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.tr-student-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.trainer-page .sh-bar, .jl-bar { height: 10px; border-radius: 99px; background: #e9e5ee; overflow: hidden; }
+.trainer-page .sh-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8f6bc4, #c3a0ec); }
+@media (max-width: 540px) { .tr-student { flex-wrap: wrap; } .tr-student > .btn { width: 100%; } }
+.trainer-page .mr-work-copy h3 { font-size: 16px; }
 
 /* 技能視窗 */
 .jr-skill h3 { font-size: var(--fs-16); margin: 14px 0 6px; }
@@ -61,3 +80,24 @@
 .jr-skill-work small, .jr-skill-collectible small { display: block; color: var(--muted); font-size: var(--fs-14); }
 .jr-skill-collectible { display: flex; align-items: center; gap: 12px; margin: 0; }
 .jr-prize-mark.small { width: 44px; height: 44px; font-size: 22px; flex: 0 0 auto; }
+
+/* 淺色學習空間的小修正：頂端不露出深色底、頁尾文字不加光暈 */
+html:has(.jl-student) { background: var(--jl-paper, #f8f7f4); }
+body:has(.jl-student) :is(.footer, .main) * { text-shadow: none !important; }
+
+/* 學員首頁「極光風」：深色側欄＋極光橫幅，內容區維持淺色（參考示意圖，素材可由正式圖替換） */
+body:has(.jl-aurora) .header { background: linear-gradient(170deg, #17153f 0%, #2a1c5e 55%, #1c4a73 100%); border-color: #2e2a63; }
+body:has(.jl-aurora) .brand strong, body:has(.jl-aurora) .brand small { color: #fff; }
+@media (min-width: 1100px) {
+  body:has(.jl-aurora) .nav a { color: #d9d4f2; }
+  body:has(.jl-aurora) .nav a:hover { background: rgba(255,255,255,.1); color: #fff; }
+  body:has(.jl-aurora) .nav a[aria-current="page"] { color: #fff; background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.28); }
+}
+body:has(.jl-aurora) .role-chip { color: #fff; background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.25); }
+body:has(.jl-aurora) .role-chip small { color: #cfc6f5; }
+.jl-aurora .sh-welcome { position: relative; overflow: hidden; padding: 26px 30px; border-radius: 18px; color: #fff; isolation: isolate;
+  background: radial-gradient(ellipse at 18% 120%, rgba(86,214,200,.55), transparent 55%), radial-gradient(ellipse at 85% -10%, rgba(255,150,214,.45), transparent 50%), linear-gradient(120deg, #1d1a4a 0%, #4b2f8f 55%, #2c6fa3 100%); }
+.jl-aurora .sh-welcome::after { content: ""; position: absolute; inset: 0; z-index: -1; background: repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 2px, transparent 2px 46px); }
+.jl-aurora .sh-welcome h1, .jl-aurora .sh-welcome p { color: #fff; }
+.jl-aurora .sh-welcome p { opacity: .88; }
+@media (max-width: 660px) { .jl-aurora .sh-welcome { padding: 20px; } }

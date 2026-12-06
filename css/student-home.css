@@ -171,3 +171,7 @@ body:has(.jl-student) #toast { color: #fff; background: #332a43; border-color: #
 .jl-node-btn:focus-visible { outline: 2px solid #8151b1; outline-offset: 3px; }
 .jl-node-btn:hover .jl-node-medal { transform: scale(1.06); }
 .jl-node-medal { transition: transform .2s; }
+.jl-skill-node.progress { color: #674087; }
+.jl-skill-node.progress .jl-node-medal { background: #fff; border: 4px dashed #b79ad6; color: #674087; box-shadow: none; }
+.jl-skill-node.progress strong { background: #fff; border-color: #c0a0d9; }
+.compact .jl-skill-node.progress .jl-node-medal { border-width: 2px; }

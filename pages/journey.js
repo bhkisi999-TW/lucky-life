@@ -21,16 +21,22 @@ setDefaultView("identity");
 registerPage("student-home", guard("student", () => studentHomeView(selectStudentHome(state))));
 registerPage("my-results", guard("student", () => myResultsView(selectMyResults(state))));
 
+// [網址, 名稱, 圖示, 對應頁面]
 const NAV = {
-  student: [["student-home", "學員首頁", "list", ["scenario", "flow"]], ["my-results", "我的成果", "book", []]],
-  trainer: [["trainer-overview", "班級總覽", "users", []], ["trainer-works", "學員作品", "book", []]],
+  student: [
+    ["student-home", "學員首頁", "sparkles", "student-home"],
+    ["scenario-post-draft", "工作情境", "calendar", "scenario"],
+    ["my-results", "我的成果", "book", "my-results"],
+    ["flow-post-draft", "工作流程卡", "list", "flow"],
+  ],
+  trainer: [["trainer-overview", "班級總覽", "users", "trainer-overview"], ["trainer-works", "學員作品", "book", "trainer-works"]],
 };
 registerNav(current => {
   const r = role();
   const nav = document.querySelector("#main-nav");
   if (!nav) return;
-  nav.innerHTML = (NAV[r] ?? []).map(([id, label, glyph, alias]) =>
-    `<a href="#${id}" data-view="${id}"${current === id || alias.includes(current) ? ' aria-current="page"' : ""}>${icon(glyph)}${label}</a>`).join("");
+  nav.innerHTML = (NAV[r] ?? []).map(([href, label, glyph, view]) =>
+    `<a href="#${href}" data-view="${view}"${current === view ? ' aria-current="page"' : ""}>${icon(glyph)}${label}</a>`).join("");
   const chip = document.querySelector("#role-chip");
   if (chip) chip.innerHTML = `${icon("users")}<span>${r === "trainer" ? "培訓單位" : r === "student" ? "學員 01" : "選擇身分"}</span><small>切換</small>`;
 });
@@ -66,10 +72,10 @@ function skillModal(id) {
   if (!d) return say("找不到這個技能。");
   const c = d.collectible;
   const works = d.works.map(w => `<li class="jr-skill-work"><span>${escape(w.title)}<small>${fmtDate.format(new Date(w.submittedAt))}</small></span>${button("journey-view-work", "查看作品", "text", { id: w.id })}</li>`).join("");
-  modal(d.name, tag(d.lit ? "已點亮" : "未點亮", d.lit ? "gold" : "mute"), `對應單元：${escape(d.unitTitle)}`,
+  modal(d.name, tag({ lit: "已點亮", progress: "進行中", unlit: "未點亮" }[d.status], d.lit ? "gold" : "mute"), `對應單元：${escape(d.unitTitle)}`,
     `<div class="jr-skill" data-skill="${escape(d.skillId)}">
       <h3>作品</h3>
-      ${works ? `<ul class="jr-skill-works">${works}</ul>` : `<p class="hint">${d.lit ? "這個單元已完成，作品還沒有收錄在示範資料中。" : "完成這個單元後，作品會出現在這裡。"}</p>`}
+      ${works ? `<ul class="jr-skill-works">${works}</ul>` : `<p class="hint">${d.status === "progress" ? "進行中：提交「社群貼文初稿」後，這個技能會亮起。" : d.lit ? "這個技能已點亮，作品還沒有收錄在示範資料中。" : "本輪主流程尚未開放這個技能的練習。"}</p>`}
       <h3>對應收藏</h3>
       <p class="jr-skill-collectible" data-collectible="${escape(c.id)}"><span class="jr-prize-mark small" aria-hidden="true">${c.owned ? MARK[c.id] : "？"}</span>
         <span><strong>${c.owned ? escape(c.name) : "尚未取得"}</strong><small>${c.owned ? (c.equipped ? (c.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用") : `由「${escape(c.name)}」對應此技能，完成里程碑抽取後可能取得`}</small></span></p>
