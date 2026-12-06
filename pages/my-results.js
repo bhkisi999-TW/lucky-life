@@ -4,14 +4,13 @@ import { icon } from "../icons.js";
 import { skillTreeView } from "./student-home.js";
 
 // 透明素材圖的象限（狐狸、星星燈）；藍色披風與穿披風的狐狸取自首頁狐狸圖 img/mascot/lucky-fox-draw.png。
-// 觀察盆栽目前仍是暫用向量圖，待正式素材。
-const PLANT = `<svg viewBox="0 0 100 100" class="jl-svg" focusable="false"><g stroke="#4c9a35" stroke-width=".9" stroke-linejoin="round"><path d="M48 58C30 60 14 54 8 42c8-8 30-8 40 16Z" fill="#86d055"/><path d="M52 58C70 58 88 52 94 40c-10-8-32-6-42 18Z" fill="#7cc84e"/><path d="M50 54C36 44 34 24 44 8c14 8 16 30 6 46Z" fill="#9ddd68"/><path d="M52 54C58 40 70 26 88 22c0 16-14 32-36 32Z" fill="#8bd45a"/><path d="M50 62C38 66 24 66 16 58c10-8 26-6 34 4Z" fill="#6fba45"/><path d="M52 62C64 64 78 62 84 56c-8-6-24-4-32 6Z" fill="#74c04a"/><path d="M50 64C38 56 38 44 50 34c12 10 12 22 0 30Z" fill="#a8e473"/></g><path d="M50 36v26" stroke="#5aa83a" stroke-width=".8" fill="none"/><path d="M22 62c0-3 3-5 7-5h42c4 0 7 2 7 5 3 18-8 32-28 32S19 80 22 62Z" fill="#e9c999"/><path d="M22 62c0-3 3-5 7-5h42c4 0 7 2 7 5-14 5-42 5-56 0Z" fill="#f6e3c0"/><path d="M50 84V76" stroke="#4f8a3a" stroke-width="1.8" stroke-linecap="round"/><path d="M50 78c-7 0-10-4-10-8 7 0 10 4 10 8Z" fill="#5da042"/><path d="M50 76c0-6 4-9 10-9 0 6-4 9-10 9Z" fill="#4f8a3a"/></svg>`;
+// 觀察盆栽取自驗收參考圖（暫用素材，正式素材可直接替換 img/journey/observation-plant.png）。
 
 function art(id, extra = "") {
   const sprite = { fox: "fox", "star-lamp": "lamp" }[id];
   if (sprite) return `<span class="jl-sprite ${sprite} ${extra}" aria-hidden="true"><img src="img/journey/room-assets.png" alt="" width="1024" height="1024" loading="lazy"></span>`;
   if (id === "blue-cape") return `<span class="jl-sprite cape ${extra}" aria-hidden="true"><img src="img/journey/blue-cape.png" alt="" width="234" height="234" loading="lazy"></span>`;
-  return `<span class="jl-sprite svg ${id} ${extra}" aria-hidden="true">${PLANT}</span>`;
+  return `<span class="jl-sprite plant ${extra}" aria-hidden="true"><img src="img/journey/observation-plant.png" alt="" width="450" height="406" loading="lazy"></span>`;
 }
 
 // 小屋：初始狐狸沒有披風；取得藍色披風並穿上後，換成穿著深藍短披肩的狐狸。其他收藏擺在小屋裡。

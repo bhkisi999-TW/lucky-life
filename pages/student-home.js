@@ -26,7 +26,7 @@ export function studentHomeView(vm) {
   const status = submitted ? "已提交作品" : underway ? "繼續上次練習" : ready ? "你的下一個練習" : "尚未解鎖";
   const description = submitted ? "作品已保留在「我的成果」，隨時可以回看。"
     : underway ? `第 ${Math.min(practice.step + 1, practice.totalSteps)} 步／共 ${practice.totalSteps} 步${practice.hasDraft ? "，草稿已保留" : ""}`
-    : `選擇 ${practice.minutes.join(" 或 ")} 分鐘版本，完成一份自己的作品。`;
+    : practice.minutes.length > 1 ? `選擇 ${practice.minutes.join(" 或 ")} 分鐘版本，完成一份自己的作品。` : `預估 ${practice.minutes[0]} 分鐘，完成一份自己的作品。`;
   const units = track.units.map((u, i) => `<li class="sh-unit ${escape(u.status)}">
     <span class="sh-unit-no" aria-hidden="true">${u.status === "done" ? icon("check") : u.status === "locked" ? icon("lock") : i + 1}</span>
     <span class="sh-unit-name">${escape(u.title)}<small>${u.status === "done" ? "已完成" : u.status === "current" ? "目前單元" : "完成前面單元後解鎖"}</small></span>
@@ -44,7 +44,7 @@ export function studentHomeView(vm) {
       <div class="jl-section-title"><h2 id="sh-units-title">我的學習單元</h2><span class="jl-pill">${escape(track.title)}</span></div>
       <p class="jl-muted">循序完成單元，將練習累積成看得見的能力。</p>
       <ol class="sh-units">${units}</ol>
-      <div class="sh-duration">${icon("clock")}<span>目前練習提供 ${practice.minutes.join("／")} 分鐘版本</span></div>
+      <div class="sh-duration">${icon("clock")}<span>目前練習預估 ${practice.minutes.join("／")} 分鐘</span></div>
     </section>
     <aside class="jl-panel sh-progress" aria-labelledby="sh-progress-title"><h2 id="sh-progress-title">我的學習進度</h2>
       <div class="sh-progress-number"><strong>${track.doneCount}<span>／${track.total}</span></strong><span>個單元已完成</span></div>

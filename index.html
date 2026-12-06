@@ -35,6 +35,7 @@
       <a class="brand" href="#home" aria-label="Lucky Life 人生扭蛋首頁"><img class="brand-icon" src="lucky-fox-logo.png" alt="" width="40" height="40"><span><strong>Lucky Life</strong><small>人生扭蛋</small></span></a>
       <nav class="nav" id="main-nav" aria-label="主要導覽"></nav>
       <div class="header-actions">
+        <button type="button" class="role-chip tool-chip" data-demo-tool hidden data-action="journey-tools" aria-label="驗收工具">驗收工具</button>
         <button type="button" class="role-chip" id="role-chip" data-action="journey-switch-role" aria-label="切換身分"></button>
       </div>
     </div>
@@ -42,9 +43,8 @@
   <main class="main" id="app" tabindex="-1"></main>
   <footer class="footer">
     <div><strong>Lucky Life 人生扭蛋</strong><p>課堂示範 Demo。進度保存在此瀏覽器，學員、公司與作品皆為示範資料。</p></div>
-    <div class="demo-tools" aria-label="展示工具">
-      <button class="btn ghost" data-action="journey-preset" data-id="start">回到 2／3 單元起點</button>
-      <button class="btn ghost" data-action="journey-preset" data-id="full">載入三件全配備</button>
+    <div class="demo-tools" aria-label="驗收工具">
+      <button class="btn ghost" data-demo-tool hidden data-action="journey-tools">驗收工具</button>
     </div>
   </footer>
   <dialog id="dialog" aria-labelledby="dialog-title"></dialog>

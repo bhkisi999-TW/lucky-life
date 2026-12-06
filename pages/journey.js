@@ -2,7 +2,8 @@
 // 負責人：整合窗。學員首頁與我的成果的畫面在 pages/student-home.js、pages/my-results.js（另一窗）。
 import { icon } from "../icons.js";
 import { machineHTML, playDraw } from "./gacha-machine.js";
-import { COLLECTIBLES, SKILLS, selectStudentHome, selectMyResults, workDetail, skillDetail } from "../journey.js";
+import { COLLECTIBLES, SKILLS, TASKS, PRESETS, currentTaskId, selectStudentHome, selectMyResults, workDetail, skillDetail } from "../journey.js";
+import { DEMO_TOOLS } from "../demo-config.js";
 import {
   state, dialog, mutate, go, say, escape, fmtDate, tag, button, link, modal,
   registerPage, registerActions, registerNav, setDefaultView, setDrawing,
@@ -21,40 +22,39 @@ setDefaultView("identity");
 registerPage("student-home", guard("student", () => studentHomeView(selectStudentHome(state))));
 registerPage("my-results", guard("student", () => myResultsView(selectMyResults(state))));
 
-// [網址, 名稱, 圖示, 對應頁面]
+// [網址, 名稱, 圖示, 對應頁面]；工作情境與流程卡會帶到「目前該做的練習」
 const NAV = {
-  student: [
-    ["student-home", "學員首頁", "sparkles", "student-home"],
-    ["scenario-post-draft", "工作情境", "calendar", "scenario"],
-    ["my-results", "我的成果", "book", "my-results"],
-    ["flow-post-draft", "工作流程卡", "list", "flow"],
-  ],
-  trainer: [["trainer-overview", "班級總覽", "users", "trainer-overview"], ["trainer-works", "學員作品", "book", "trainer-works"]],
+  student: () => {
+    const cur = currentTaskId(state.journey);
+    return [
+      ["student-home", "學員首頁", "sparkles", "student-home"],
+      [`scenario-${cur}`, "工作情境", "calendar", "scenario"],
+      ["my-results", "我的成果", "book", "my-results"],
+      [`flow-${cur}`, "工作流程卡", "list", "flow"],
+    ];
+  },
+  trainer: () => [["trainer-overview", "班級總覽", "users", "trainer-overview"], ["trainer-works", "學員作品", "book", "trainer-works"]],
 };
 registerNav(current => {
   const r = role();
   const nav = document.querySelector("#main-nav");
   if (!nav) return;
-  nav.innerHTML = (NAV[r] ?? []).map(([href, label, glyph, view]) =>
+  nav.innerHTML = (NAV[r]?.() ?? []).map(([href, label, glyph, view]) =>
     `<a href="#${href}" data-view="${view}"${current === view ? ' aria-current="page"' : ""}>${icon(glyph)}${label}</a>`).join("");
   const chip = document.querySelector("#role-chip");
   if (chip) chip.innerHTML = `${icon("users")}<span>${r === "trainer" ? "培訓單位" : r === "student" ? "學員 01" : "選擇身分"}</span><small>切換</small>`;
 });
 
+const shortLabel = label => label.replace(/（.*?）/g, "").replace(/[？?]$/, "");
 function workModal(id) {
   const w = workDetail(state, id);
   if (!w) return say("找不到這份作品。");
-  const f = w.fields;
-  modal(w.title, tag(`${escape(w.studentName)}・${escape(w.trackTitle)}`, "rare"), `提交於 ${fmtDate.format(new Date(w.submittedAt))}（${w.minutes} 分鐘版）`,
-    `<div class="jr-work">
+  const task = TASKS[w.taskId];
+  const rows = task.fields.filter(d => w.fields[d.key]).map(d => `<dt>${escape(shortLabel(d.label))}</dt><dd${d.kind === "area" ? ' class="jr-draft"' : ""}>${escape(w.fields[d.key])}</dd>`).join("");
+  modal(w.title, tag(`${escape(w.studentName)}・${escape(w.trackTitle)}`, "rare"), `提交於 ${fmtDate.format(new Date(w.submittedAt))}（${task.minutes.length > 1 ? `${w.minutes} 分鐘版` : `預估 ${w.minutes} 分鐘`}）`,
+    `<div class="jr-work" data-task="${escape(w.taskId)}">
       <p class="hint">技能：${escape(w.skillName)}</p>
-      <dl>
-        <dt>寫給誰</dt><dd>${escape(f.audience)}</dd>
-        <dt>主題</dt><dd>${escape(f.topic)}</dd>
-        <dt>貼文初稿</dt><dd class="jr-draft">${escape(f.draft)}</dd>
-        <dt>行動呼籲</dt><dd>${escape(f.cta)}</dd>
-        ${f.alt ? `<dt>第二種開頭</dt><dd class="jr-draft">${escape(f.alt)}</dd>` : ""}
-      </dl>
+      <dl>${rows}</dl>
       <p class="hint">示範資料：情境與公司皆為虛構。</p>
     </div>`);
 }
@@ -75,7 +75,7 @@ function skillModal(id) {
   modal(d.name, tag({ lit: "已點亮", progress: "進行中", unlit: "未點亮" }[d.status], d.lit ? "gold" : "mute"), `對應單元：${escape(d.unitTitle)}`,
     `<div class="jr-skill" data-skill="${escape(d.skillId)}">
       <h3>作品</h3>
-      ${works ? `<ul class="jr-skill-works">${works}</ul>` : `<p class="hint">${d.status === "progress" ? "進行中：提交「社群貼文初稿」後，這個技能會亮起。" : d.lit ? "這個技能已點亮，作品還沒有收錄在示範資料中。" : "本輪主流程尚未開放這個技能的練習。"}</p>`}
+      ${works ? `<ul class="jr-skill-works">${works}</ul>` : `<p class="hint">${d.status === "progress" ? "進行中：完成這個技能對應的所有單元後會亮起。" : d.lit ? "這個技能已點亮，作品還沒有收錄在示範資料中。" : "本輪主流程尚未開放這個技能的練習。"}</p>`}
       <h3>對應收藏</h3>
       <p class="jr-skill-collectible" data-collectible="${escape(c.id)}"><span class="jr-prize-mark small" aria-hidden="true">${c.owned ? markHTML(c.id) : "？"}</span>
         <span><strong>${c.owned ? escape(c.name) : "尚未取得"}</strong><small>${c.owned ? (c.equipped ? (c.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用") : `由「${escape(c.name)}」對應此技能，完成里程碑抽取後可能取得`}</small></span></p>
@@ -103,11 +103,48 @@ registerActions({
   "journey-draw": id => draw(id),
   "journey-equip": async id => { await mutate({ type: "journey:equip", id }); },
   "journey-switch-role": () => go("identity"),
-  "journey-preset": name => modal("載入示範資料？", tag("展示工具"), name === "full" ? "三件收藏全配備，並已有一份提交作品。" : "回到內容企劃 2／3 單元，尚未提交作品。",
-    `<p class="hint">會取代這台裝置目前的示範進度。</p><div class="actions">${button("journey-preset-confirm", "確定載入", "primary", { id: name })}${button("close", "取消", "secondary")}</div>`),
-  "journey-preset-confirm": async name => {
-    await mutate({ type: "journey:preset", name });
-    dialog.close();
-    say(name === "full" ? "已載入：三件收藏全配備。" : "已回到 2／3 單元起點。");
+  "journey-tools": () => toolsModal(),
+  "journey-preset": name => hasProgress(state.journey) ? confirmPreset(name) : applyPreset(name),
+  "journey-preset-confirm": name => applyPreset(name),
+  "journey-trainer-view": async () => {
+    await mutate({ type: "journey:role", role: "trainer" });
+    const last = state.journey.submissions.at(-1);
+    go("trainer-works");
+    if (!last) return say("學員還沒有提交作品。請先從工具載入「已提交、尚未抽取」，或在學員端自己提交。");
+    await new Promise(r => setTimeout(r, 60));
+    workModal(last.id);
   },
+  "journey-student-view": async () => { await mutate({ type: "journey:role", role: "student" }); go("student-home"); },
 });
+
+// ---------------------------------------------------------------- 驗收工具（只在示範預覽，開關在 demo-config.js）
+const PRESET_INFO = {
+  zero: ["從 0／3 開始", "第一次使用的學員：沒有進度、作品與收藏。", "student-home", "已回到 0／3，第一次使用的狀態。"],
+  two: ["回到 2／3 單元起點", "前兩個單元已完成。到流程卡按「填入示範答案」，再自己提交。", "scenario-post-draft", "已回到 2／3 單元起點。"],
+  submitted: ["載入已提交、尚未抽取", "三個單元完成、作品已提交，有 1 次抽取資格。到我的成果自己按「抽取」。", "my-results", "已載入：作品已提交，尚未抽取。"],
+  full: ["載入三件全配備", "三件收藏都已取得並擺放。測試收起、重新擺放與穿脫披風。", "my-results", "已載入：三件收藏全配備。"],
+};
+const hasProgress = j => Boolean(j.done.length || j.submissions.length || j.collection.length || j.eligibilities.length || Object.keys(j.flows).length);
+
+function toolsModal() {
+  const j = state.journey;
+  const items = PRESETS.map(name => `<li class="dt-item">${button("journey-preset", PRESET_INFO[name][0], "secondary", { id: name })}<p class="hint">${PRESET_INFO[name][1]}</p></li>`).join("");
+  modal("驗收工具", tag("只在示範預覽"), `目前：${j.role === "trainer" ? "培訓單位" : j.role === "student" ? "學員 01" : "尚未選身分"}・完成 ${j.done.length}／3 單元・作品 ${j.submissions.length} 份・收藏 ${j.collection.length} 件`,
+    `<h3 class="dt-title">載入學員狀態</h3><ul class="dt-list">${items}</ul>
+     <h3 class="dt-title">培訓單位</h3><ul class="dt-list"><li class="dt-item">${button("journey-trainer-view", "切到培訓端，打開學員作品", "secondary")}<p class="hint">用同一份資料，直接開啟學員最新提交的作品。</p></li>
+     <li class="dt-item">${button("journey-student-view", "切回學員端", "ghost")}</li></ul>
+     <p class="hint">載入狀態會取代這台裝置目前的示範進度；測完可再載入其他狀態。</p>`);
+}
+function confirmPreset(name) {
+  modal("載入示範資料？", tag("驗收工具"), PRESET_INFO[name][0],
+    `<p>${PRESET_INFO[name][1]}</p><p class="hint">會取代這台裝置目前的示範進度（完成 ${state.journey.done.length}／3 單元、作品 ${state.journey.submissions.length} 份、收藏 ${state.journey.collection.length} 件）。</p>
+     <div class="actions">${button("journey-preset-confirm", "確定載入", "primary", { id: name })}${button("journey-tools", "返回工具", "secondary")}${button("close", "取消", "ghost")}</div>`);
+}
+async function applyPreset(name) {
+  await mutate({ type: "journey:preset", name });
+  await mutate({ type: "journey:role", role: "student" });
+  dialog.close();
+  go(PRESET_INFO[name][2]);
+  say(PRESET_INFO[name][3]);
+}
+if (DEMO_TOOLS) document.querySelectorAll("[data-demo-tool]").forEach(el => { el.hidden = false; });

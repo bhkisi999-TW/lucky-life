@@ -115,3 +115,19 @@ body:has(.jl-side) .role-chip small { color: #cfc6f5; }
 
 /* 換頁後主內容區取得焦點時，不要畫外框（鍵盤操作的按鈕與欄位仍保留焦點外框） */
 body:has(.jl-student) #app:focus, body:has(.jl-student) #app:focus-visible { outline: none; }
+
+/* 驗收工具（只在示範預覽顯示） */
+[data-demo-tool][hidden] { display: none !important; }
+.tool-chip { border-style: dashed; }
+@media (max-width: 660px) { .tool-chip { padding: 0 9px; font-size: var(--fs-12); } }
+.dt-title { font-size: var(--fs-16); margin: 14px 0 6px; }
+.dt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.dt-item { display: grid; gap: 4px; }
+.dt-item .btn { width: 100%; min-height: 48px; justify-content: center; }
+.fl-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding: 10px 12px; border: 1px dashed #b9aed0; border-radius: 12px; background: #f5f1fb; }
+.fl-demo .btn { min-height: 44px; }
+.fl-choice { border: 0; margin: 0; padding: 0; display: grid; gap: 4px; }
+.fl-choice legend { padding: 0; font-weight: 650; color: var(--ink); }
+.fl-seg { display: flex; flex-wrap: wrap; }
+.fl-seg label { flex: 1 1 130px; }
+@media (max-width: 660px) { .fl-seg { display: grid; grid-template-columns: 1fr 1fr; } .fl-seg span { min-width: 0; } }

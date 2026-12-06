@@ -21,7 +21,9 @@
 .mr-room-prop { position: absolute; display: block; z-index: 3; }
 .mr-room-prop .jl-sprite { width: 100%; }
 .mr-room-prop.prop-star-lamp { width: 43%; right: 1%; bottom: 5%; filter: drop-shadow(0 0 15px #ffd77840); }
-.mr-room-prop.prop-observation-plant { width: 15%; right: 33%; bottom: 9%; z-index: 2; }
+.jl-sprite.plant img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+/* 盆栽放在窗台上（窗台位置依 room-background.png） */
+.mr-room-prop.prop-observation-plant { width: 14%; right: 0; bottom: 58.6%; z-index: 2; filter: drop-shadow(0 3px 3px #2a143a40); }
 .mr-draw-strip { display: flex; align-items: center; gap: 12px; margin-top: 15px; padding: 12px 14px; background: #f0ebf5; border-radius: 10px; min-height: 100px; }
 .mr-draw-strip > img { object-fit: contain; width: 55px; height: 72px; flex: 0 0 auto; }
 .mr-draw-strip > div { flex: 1; min-width: 0; }
