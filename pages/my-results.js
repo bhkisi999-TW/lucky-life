@@ -6,11 +6,24 @@ import { skillTreeView } from "./student-home.js";
 // 透明素材圖的象限（狐狸、星星燈）；藍色披風與穿披風的狐狸取自首頁狐狸圖 img/mascot/lucky-fox-draw.png。
 // 觀察盆栽取自驗收參考圖（正式素材：img/journey/observation-plant.png，已裁到盆底貼齊圖片底緣）。
 
+// 小屋圖片載入失敗時，改顯示可讀的說明（事件不冒泡，所以用捕獲階段監聽）
+document.addEventListener("error", event => {
+  const img = event.target;
+  if (img?.tagName !== "IMG") return;
+  const room = img.closest?.(".mr-room");
+  if (!room) return;
+  img.classList.add("failed");
+  room.classList.add("is-broken");
+}, true);
+
+const ROOM_BG = "img/journey/room-background.webp";
+const ROOM_ASSETS = "img/journey/room-assets.webp";
+
 function art(id, extra = "") {
   const sprite = { fox: "fox", "star-lamp": "lamp" }[id];
-  if (sprite) return `<span class="jl-sprite ${sprite} ${extra}" aria-hidden="true"><img src="img/journey/room-assets.png" alt="" width="1024" height="1024" loading="lazy"></span>`;
-  if (id === "blue-cape") return `<span class="jl-sprite cape ${extra}" aria-hidden="true"><img src="img/journey/blue-cape.png" alt="" width="234" height="234" loading="lazy"></span>`;
-  return `<span class="jl-sprite plant ${extra}" aria-hidden="true"><img src="img/journey/observation-plant.png" alt="" width="640" height="658" loading="lazy"></span>`;
+  if (sprite) return `<span class="jl-sprite ${sprite} ${extra}" aria-hidden="true"><img src="${ROOM_ASSETS}" alt="" width="1247" height="1261"></span>`;
+  if (id === "blue-cape") return `<span class="jl-sprite cape ${extra}" aria-hidden="true"><img src="img/journey/blue-cape.png" alt="" width="234" height="234"></span>`;
+  return `<span class="jl-sprite plant ${extra}" aria-hidden="true"><img src="img/journey/observation-plant.png" alt="" width="640" height="658"></span>`;
 }
 
 // 小屋：初始狐狸沒有披風；取得藍色披風並穿上後，換成穿著深藍短披肩的狐狸。其他收藏擺在小屋裡。
@@ -23,41 +36,61 @@ function foxRoom(decorations) {
     ? `<span class="jl-sprite fox-cape mr-room-fox" aria-hidden="true"><img src="img/journey/fox-cape.png" alt="" width="384" height="384"></span>`
     : art("fox", "mr-room-fox");
   return `<div class="mr-room" data-cape="${cape}" role="img" aria-label="狐狸的小屋${equipped.length ? `，已使用${names}${cape ? "，狐狸穿著藍色披風" : ""}` : "，尚未擺放收藏"}">
+    <p class="mr-room-fallback"><span class="ld">小屋圖片載入中…</span><span class="bk">小屋圖片暫時載入不了。請重新整理頁面；你的收藏仍保留在下方，可照常擺放。</span></p>
+    <img class="mr-room-bg" src="${ROOM_BG}" alt="" width="1586" height="992">
     ${fox}
     ${props.map(d => `<span class="mr-room-prop prop-${escape(d.collectibleId)}">${art(d.collectibleId)}</span>`).join("")}
   </div>`;
 }
 
+const workCard = s => `<li class="mr-work" data-work="${escape(s.id)}"><span class="jl-icon-box" aria-hidden="true">${icon("list")}</span>
+  <div class="mr-work-copy"><div class="mr-work-top"><h3>${escape(s.title)}</h3><span class="jl-pill">${escape(s.skillName)}</span></div>
+  ${s.summary ? `<p>${escape(s.summary)}</p>` : `<p class="mr-work-none">查看完整練習內容</p>`}
+  <div class="mr-work-meta"><span class="jl-status">${icon("check")}已提交</span><time datetime="${escape(s.submittedAt)}">${fmtDate.format(new Date(s.submittedAt))}</time></div></div>
+  ${button("journey-view-work", "查看作品", "secondary", { id: escape(s.id) })}</li>`;
+
 export function myResultsView(vm) {
-  const { submissions, tree, collection, eligibility } = vm;
+  const { submissions, tree, collection, eligibility, progress, milestone, practice } = vm;
   const draw = eligibility.items.find(e => !e.used);
-  const lit = tree.nodes.filter(n => n.lit).length;
   const equipped = tree.decorations.filter(d => d.equipped);
-  const allOwned = collection.total > 0 && collection.ownedCount >= collection.total;
-  const drawLabel = allOwned ? "收藏已全部集齊" : "目前沒有可用的抽取資格";
-  const works = submissions.map(s => `<li class="mr-work"><span class="jl-icon-box" aria-hidden="true">${icon("list")}</span>
-    <div class="mr-work-copy"><div class="mr-work-top"><h3>${escape(s.title)}</h3><span class="jl-status">${icon("check")}已提交</span></div><p>${escape(s.summary)}</p>
-    <div class="mr-work-meta"><span>${s.trackTitle === s.skillName ? escape(s.skillName) : `${escape(s.trackTitle)}／${escape(s.skillName)}`}</span><time datetime="${escape(s.submittedAt)}">${fmtDate.format(new Date(s.submittedAt))}</time></div></div>
-    ${button("journey-view-work", `查看作品 ${icon("external")}`, "text", { id: escape(s.id) })}</li>`).join("");
+  const recent = submissions.slice(0, 3), older = submissions.slice(3);
+  const go = button(practice.status === "in-progress" ? "journey-continue" : "journey-start", "開始第一個練習", "primary", { id: escape(practice.taskId) });
+  const works = submissions.length
+    ? `<ul class="mr-works">${recent.map(workCard).join("")}</ul>${older.length ? `<details class="mr-more"><summary>查看全部作品（${submissions.length} 份）</summary><ul class="mr-works">${older.map(workCard).join("")}</ul></details>` : ""}`
+    : `<div class="mr-empty"><span class="jl-icon-box" aria-hidden="true">${icon("list")}</span><div><h3>完成並提交第一份練習後，作品會出現在這裡</h3><p>從一個工作情境開始，留下你的第一份成果。</p></div>${go}</div>`;
   const items = collection.items.map(i => `<li class="mr-item ${i.owned ? "owned" : "unowned"}" data-collectible="${escape(i.id)}">
     <div class="mr-item-art">${art(i.id)}${!i.owned ? `<span class="mr-item-lock">${icon("lock")}尚未取得</span>` : ""}</div>
     <div class="mr-item-copy"><h3>${escape(i.name)}</h3><p>${escape(i.skillName)}</p><span class="jl-item-state">${i.owned ? i.equipped ? (i.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用" : "完成里程碑後可抽取"}</span></div>
     ${i.owned ? button("journey-equip", i.slot === "fox" ? (i.equipped ? "脫下披風" : "讓狐狸穿上") : (i.equipped ? "從小屋收起" : "擺放到小屋"), i.equipped ? "secondary" : "primary", { id: escape(i.id) }) : `<span class="mr-locked-label">${icon("lock")}未收藏</span>`}</li>`).join("");
+  // 里程碑扭蛋：抽取入口只在這裡
+  const status = milestone.allOwned ? "收藏已全部集齊"
+    : draw ? `可抽取 ${eligibility.available} 次`
+    : milestone.used ? "已抽取 1 次，目前沒有可用的抽取資格"
+    : `完成 ${milestone.needed} 個單元即可解鎖，目前 ${milestone.done}／${milestone.needed}`;
+  const mAction = draw && !milestone.allOwned ? button("journey-draw", "抽取收藏", "primary", { id: escape(draw.id) })
+    : !milestone.allOwned && !milestone.used && practice.available ? button(practice.status === "in-progress" ? "journey-continue" : "journey-start", "前往練習", "secondary", { id: escape(practice.taskId) }) : "";
+  const roomNote = equipped.length ? `使用中：${equipped.map(d => escape(d.name)).join("、")}`
+    : collection.ownedCount ? "選擇下方收藏，擺放到狐狸的小屋。"
+    : `小屋還是空的。完成 ${milestone.needed} 個單元並抽取，就能拿到第一件收藏。`;
   return `<div class="my-results jl-student jl-side">
     <div class="jl-context"><span>${escape(vm.className)}</span><span class="jl-demo">示範學習空間 · 學員 01</span></div>
     <header class="mr-heading"><div><h1>我的成果</h1><p>做過的練習，成為看得見的成長。</p></div>${link("student-home", "回學員首頁", "text")}</header>
-    <div class="mr-showcase"><section class="jl-panel mr-tree-panel" aria-labelledby="mr-tree-title"><div class="jl-section-title"><h2 id="mr-tree-title">成果樹</h2><span class="jl-pill">${lit}／${tree.nodes.length} 技能點亮</span></div>
-      ${skillTreeView(tree.nodes)}<div class="mr-tree-summary"><span class="jl-icon-box" aria-hidden="true">${icon("book")}</span><div><strong>${submissions.length ? `已留下 ${submissions.length} 份作品` : "還沒有提交作品"}</strong><p>${submissions.length ? "每份作品，都記錄了你實際做過的練習。" : "從一個工作情境開始，完成第一份作品。"}</p></div></div>
+    <div class="mr-top"><section class="jl-panel mr-tree-panel" aria-labelledby="mr-tree-title"><div class="jl-section-title"><h2 id="mr-tree-title">成果樹</h2></div>
+      <ul class="mr-progress" aria-label="三種進度">
+        <li class="p-units"><strong>${progress.units.done}／${progress.units.total}</strong>已完成單元</li>
+        <li class="p-skills"><strong>${progress.skills.lit}／${progress.skills.total}</strong>已點亮技能</li>
+        <li class="p-items"><strong>${progress.collection.owned}／${progress.collection.total}</strong>已取得收藏</li></ul>
+      ${skillTreeView(tree.nodes)}
     </section>
-    <section class="jl-panel mr-house-panel" aria-labelledby="mr-house-title"><div class="jl-section-title"><h2 id="mr-house-title">狐狸的小屋</h2><span class="jl-pill">已使用 ${equipped.length} 件</span></div>
-      ${foxRoom(tree.decorations)}<div class="mr-draw-strip"><img src="gacha-machine.webp" alt="" width="64" height="76" loading="lazy"><div><h3>里程碑扭蛋</h3><p>${draw ? `已解鎖 ${eligibility.available} 次收藏抽取` : equipped.length ? equipped.map(d => escape(d.name)).join("、") + "已使用" : collection.ownedCount ? "選擇下方收藏，擺放到狐狸的小屋。" : "完成學習路徑後，解鎖一次收藏抽取。"}</p></div>
-      ${draw && !allOwned ? button("journey-draw", "抽取收藏", "primary", { id: escape(draw.id) }) : `<span class="jl-pill">${allOwned ? "全收藏" : collection.ownedCount ? "已收藏" : "待解鎖"}</span>`}</div>
+    <section class="jl-panel mr-works-panel" aria-labelledby="mr-works-title"><div class="jl-section-title"><h2 id="mr-works-title">最近提交的作品</h2><span class="jl-muted">${submissions.length} 份作品</span></div>
+      ${works}
     </section></div>
-    <section class="jl-panel mr-works-panel" aria-labelledby="mr-works-title"><div class="jl-section-title"><h2 id="mr-works-title">已提交作品</h2><span class="jl-muted">${submissions.length} 份作品</span></div>
-      ${works ? `<ul class="mr-works">${works}</ul>` : `<div class="mr-empty"><span class="jl-icon-box" aria-hidden="true">${icon("list")}</span><div><h3>第一份成果，從一次練習開始。</h3><p>完成並提交練習後，作品會保留在這裡。</p></div>${link("student-home", "前往練習", "secondary")}</div>`}
+    <section class="jl-panel mr-home" aria-labelledby="mr-house-title"><div class="mr-home-room"><div class="jl-section-title"><h2 id="mr-house-title">狐狸的小屋</h2><span class="jl-pill">已使用 ${equipped.length} 件</span></div>
+      ${foxRoom(tree.decorations)}<p class="mr-room-note">${roomNote}</p></div>
+      <div class="mr-milestone"><img src="gacha-machine.webp" alt="" width="130" height="130"><div><p class="jl-overline">里程碑扭蛋</p><h3>${escape(milestone.label)}</h3><p class="mr-ms-status" data-eligible="${draw ? "1" : "0"}">${status}</p>
+        <p class="mr-ms-meta">已完成 ${progress.units.done}／${progress.units.total} 個單元・已取得 ${progress.collection.owned}／${progress.collection.total} 件收藏</p></div>${mAction}</div>
     </section>
-    <section class="mr-collection" aria-labelledby="mr-collection-title"><div class="jl-section-title"><div><h2 id="mr-collection-title">我的收藏 <span class="mr-count">${collection.ownedCount}／${collection.total}</span></h2><p class="jl-muted">完成里程碑，收集能擺放在小屋裡的小物。</p></div>
-      ${draw && !allOwned ? button("journey-draw", "抽取收藏", "primary", { id: escape(draw.id) }) : button("journey-draw", drawLabel, "secondary", { disabled: true })}</div><ul class="mr-items">${items}</ul>
+    <section class="mr-collection" aria-labelledby="mr-collection-title"><div class="jl-section-title"><div><h2 id="mr-collection-title">我的收藏 <span class="mr-count">${collection.ownedCount}／${collection.total}</span></h2><p class="jl-muted">在這裡查看、擺放或收起收藏；抽取請到上方「里程碑扭蛋」。</p></div></div><ul class="mr-items">${items}</ul>
     </section>
   </div>`;
 }

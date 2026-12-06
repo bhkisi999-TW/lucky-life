@@ -321,9 +321,17 @@ function eligibilityOf(j) {
   return { available: items.filter(i => !i.used).length, items };
 }
 
+// 作品卡的短摘要：優先取自學員自己的回答
+const SUMMARY = {
+  "audience-brief": f => f.who && `目標受眾：${f.who}`,
+  "topic-angle": f => f.topic && `主題：${f.topic}${f.angle ? `・角度：${f.angle}` : ""}`,
+  "post-draft": f => f.draft,
+};
+const summaryOf = s => String(SUMMARY[s.taskId]?.(s.fields ?? {}) ?? "").trim();
+
 const briefSub = (s, withSummary = false) => ({
-  id: s.id, title: s.title, trackTitle: TRACK.title, skillId: s.skillId, skillName: SKILLS[s.skillId].name, submittedAt: iso(s.submittedAt),
-  ...(withSummary ? { summary: s.fields.draft } : {}),
+  id: s.id, taskId: s.taskId, title: s.title, trackTitle: TRACK.title, skillId: s.skillId, skillName: SKILLS[s.skillId].name, submittedAt: iso(s.submittedAt),
+  ...(withSummary ? { summary: summaryOf(s) } : {}),
 });
 
 // 目前該做的練習：第一個還沒完成的單元；全部完成就停在最後一個
@@ -368,15 +376,29 @@ export function selectStudentHome(state) {
 export function selectMyResults(state) {
   const j = normalizeJourney(state);
   const col = collectionOf(j);
+  const skills = skillsOf(j);
+  const ms = Object.values(MILESTONES)[0];
+  const elig = eligibilityOf(j);
+  const used = j.eligibilities.filter(e => e.usedAt).length;
   return {
     className: CLASS_NAME,
-    submissions: j.submissions.map(s => briefSub(s, true)),
+    // 最近提交的在前
+    submissions: [...j.submissions].sort((a, b) => b.submittedAt - a.submittedAt).map(s => briefSub(s, true)),
     tree: {
-      nodes: skillsOf(j).map(({ id, name, lit, status }) => ({ skillId: id, name, lit, status })),
+      nodes: skills.map(({ id, name, lit, status }) => ({ skillId: id, name, lit, status })),
       decorations: col.items.filter(i => i.owned).map(i => ({ collectibleId: i.id, name: i.name, slot: i.slot, equipped: i.equipped })),
     },
     collection: col,
-    eligibility: eligibilityOf(j),
+    eligibility: elig,
+    // 三種進度各自用真實資料：完成單元、點亮技能、取得收藏
+    progress: {
+      units: { done: j.done.length, total: TRACK.units.length },
+      skills: { lit: skills.filter(k => k.lit).length, total: skills.length },
+      collection: { owned: col.ownedCount, total: col.total },
+    },
+    milestone: { label: ms.label, needed: ms.units, done: Math.min(j.done.length, ms.units), available: elig.available, used, allOwned: col.ownedCount >= col.total },
+    practice: practiceOf(j),
+    currentTaskId: currentTaskId(j),
   };
 }
 
@@ -423,6 +445,17 @@ export function workDetail(state, id) {
   return { ...briefSub(s, true), taskId: s.taskId, studentName: STUDENT.name, minutes: s.minutes, fields: s.fields };
 }
 
+// 這個技能的下一步：對應單元可開始／可繼續／尚未解鎖／本輪未開放（與學員首頁用同一套單元狀態）
+function nextStepOf(j, skillId) {
+  const units = TRACK.units.filter(u => u.skillId === skillId);
+  if (!units.length) return { state: "closed" };
+  const u = units.find(x => !j.done.includes(x.id));
+  if (!u) return { state: "done" };
+  const prev = TRACK.units[TRACK.units.indexOf(u) - 1];
+  if (prev && !j.done.includes(prev.id)) return { state: "locked", unitTitle: u.title, taskId: u.taskId, needs: prev.title };
+  return { state: practiceOf(j, u.taskId).status === "in-progress" ? "continue" : "start", unitTitle: u.title, taskId: u.taskId };
+}
+
 // 成果樹點進技能：這個技能的作品與對應收藏
 export function skillDetail(state, skillId) {
   const j = normalizeJourney(state);
@@ -434,6 +467,7 @@ export function skillDetail(state, skillId) {
     skillId, name: skill.name, lit: k.lit, status: k.status,
     unitTitle: k.unitTitles.length ? k.unitTitles.join("、") : "本輪主流程尚未開放",
     works: j.submissions.filter(s => s.skillId === skillId).map(s => briefSub(s, true)),
+    next: nextStepOf(j, skillId),
     collectible: col,
   };
 }

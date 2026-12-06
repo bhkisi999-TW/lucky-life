@@ -274,3 +274,32 @@ test("驗收用示範狀態：zero／two／submitted／full，資格與收藏正
   assert.equal(selectStudentHome(s).track.doneCount, 0);
   assert.throws(() => J(s, "preset", { name: "nope" }), /找不到/);
 });
+
+test("技能詳情的下一步與單元可用狀態一致（0／3：客群分析可開始、內容企劃需先完成前一單元、行銷提案未開放）", () => {
+  const s = newState();
+  assert.deepEqual(skillDetail(s, "audience").next, { state: "start", unitTitle: "認識目標受眾", taskId: "audience-brief" });
+  const c = skillDetail(s, "content").next;
+  assert.equal(c.state, "locked"); assert.equal(c.needs, "認識目標受眾");
+  assert.equal(skillDetail(s, "proposal").next.state, "closed");
+  J(s, "save-draft", { taskId: "audience-brief", step: 1, fields: { who: "x" } });
+  assert.equal(skillDetail(s, "audience").next.state, "continue");
+  J(s, "preset", { name: "two" });
+  assert.equal(skillDetail(s, "audience").next.state, "done");
+  assert.equal(skillDetail(s, "content").next.taskId, "post-draft");
+});
+
+test("我的成果：最近作品在前、摘要取自學員回答、三種進度與里程碑狀態", () => {
+  const s = newState();
+  J(s, "preset", { name: "submitted" });
+  const r = selectMyResults(s);
+  assert.deepEqual(r.submissions.map(x => x.title), ["社群貼文初稿", "規劃貼文主題與角度", "認識目標受眾"]);
+  assert.match(r.submissions[2].summary, /^目標受眾：/);
+  assert.match(r.submissions[1].summary, /^主題：.*角度：/);
+  assert.deepEqual(r.progress, { units: { done: 3, total: 3 }, skills: { lit: 2, total: 3 }, collection: { owned: 0, total: 3 } });
+  assert.equal(r.milestone.available, 1);
+  J(s, "draw", { id: "ms:content-planning:3" });
+  const r2 = selectMyResults(s);
+  assert.equal(r2.milestone.available, 0); assert.equal(r2.milestone.used, 1); assert.equal(r2.progress.collection.owned, 1);
+  const z = selectMyResults(newState());
+  assert.equal(z.submissions.length, 0); assert.equal(z.milestone.done, 0); assert.equal(z.practice.taskId, "audience-brief");
+});

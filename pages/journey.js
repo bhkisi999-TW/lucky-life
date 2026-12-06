@@ -71,15 +71,24 @@ function skillModal(id) {
   const d = skillDetail(state, id);
   if (!d) return say("找不到這個技能。");
   const c = d.collectible;
-  const works = d.works.map(w => `<li class="jr-skill-work"><span>${escape(w.title)}<small>${fmtDate.format(new Date(w.submittedAt))}</small></span>${button("journey-view-work", "查看作品", "text", { id: w.id })}</li>`).join("");
-  modal(d.name, tag({ lit: "已點亮", progress: "進行中", unlit: "未點亮" }[d.status], d.lit ? "gold" : "mute"), `對應單元：${escape(d.unitTitle)}`,
-    `<div class="jr-skill" data-skill="${escape(d.skillId)}">
-      <h3>作品</h3>
-      ${works ? `<ul class="jr-skill-works">${works}</ul>` : `<p class="hint">${d.status === "progress" ? "進行中：完成這個技能對應的所有單元後會亮起。" : d.lit ? "這個技能已點亮，作品還沒有收錄在示範資料中。" : "本輪主流程尚未開放這個技能的練習。"}</p>`}
-      <h3>對應收藏</h3>
+  const n = d.next;
+  const works = d.works.map(w => `<li class="jr-skill-work"><span>${escape(w.title)}<small>${fmtDate.format(new Date(w.submittedAt))}</small></span>${button("journey-view-work", "查看作品", "secondary", { id: w.id })}</li>`).join("");
+  // 下一步：與學員首頁用同一套單元狀態；技能是否點亮與單元可否開始是兩件事
+  const nextBlock = {
+    start: `<p>對應單元「${escape(n.unitTitle)}」已可開始。</p><div class="actions">${button("journey-start", "開始練習", "primary", { id: n.taskId })}</div>`,
+    continue: `<p>對應單元「${escape(n.unitTitle)}」進行中，草稿已保留。</p><div class="actions">${button("journey-continue", "繼續練習", "primary", { id: n.taskId })}</div>`,
+    locked: `<p>對應單元「${escape(n.unitTitle)}」尚未解鎖。先完成「${escape(n.needs)}」。</p>`,
+    closed: `<p class="hint">這個技能的練習本輪尚未開放。</p>`,
+    done: "",
+  }[n.state];
+  const worksBlock = works ? `<h3>作品</h3><ul class="jr-skill-works">${works}</ul>` : d.lit ? `<h3>作品</h3><p class="hint">這個技能已點亮，作品還沒有收錄在示範資料中。</p>` : "";
+  const collBlock = `<h3>對應收藏</h3>
       <p class="jr-skill-collectible" data-collectible="${escape(c.id)}"><span class="jr-prize-mark small" aria-hidden="true">${c.owned ? markHTML(c.id) : "？"}</span>
-        <span><strong>${c.owned ? escape(c.name) : "尚未取得"}</strong><small>${c.owned ? (c.equipped ? (c.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用") : `由「${escape(c.name)}」對應此技能，完成里程碑抽取後可能取得`}</small></span></p>
-    </div>`);
+        <span><strong>${c.owned ? escape(c.name) : "尚未取得"}</strong><small>${c.owned ? (c.equipped ? (c.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用") : `由「${escape(c.name)}」對應此技能，完成里程碑抽取後可能取得`}</small></span></p>`;
+  const nextSection = nextBlock ? `<h3>${d.lit ? "接下來" : "下一步"}</h3>${nextBlock}` : "";
+  // 已點亮：作品優先、收藏在後；未點亮：先看下一步，再看（若有的）作品與收藏
+  modal(d.name, tag({ lit: "已點亮", progress: "進行中", unlit: "未點亮" }[d.status], d.lit ? "gold" : "mute"), `對應單元：${escape(d.unitTitle)}`,
+    `<div class="jr-skill" data-skill="${escape(d.skillId)}" data-next="${n.state}">${d.lit ? worksBlock + collBlock + nextSection : nextSection + worksBlock + collBlock}</div>`);
 }
 
 async function draw(id) {

@@ -1,15 +1,23 @@
 /* 成果、作品與小屋：只在 .my-results 內生效，讀取同一份收藏狀態。 */
 .my-results .mr-heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
 .mr-heading p { font-size: 14px; color: var(--muted); margin-top: 7px; }
-.mr-showcase { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); gap: 22px; }
+.mr-top { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: 22px; align-items: start; }
 .mr-tree-panel { display: flex; flex-direction: column; }
-.mr-tree-panel .jl-skill-tree { margin: auto 0; padding: 16px 0 25px; }
+.mr-tree-panel .jl-skill-tree { margin: 0; padding: 8px 0 6px; }
 .mr-tree-summary { display: flex; align-items: center; gap: 14px; padding-top: 20px; margin-top: 10px; border-top: 1px solid var(--jl-line); }
 .mr-tree-summary strong { font-size: 16px; }
 .mr-tree-summary p { color: var(--muted); font-size: 12px; margin-top: 4px; }
 .mr-house-panel { display: flex; flex-direction: column; gap: 0; }
 .my-results .mr-house-panel > .jl-section-title { margin-bottom: 16px; }
-.mr-room { isolation: isolate; position: relative; width: 100%; aspect-ratio: 1.5; overflow: hidden; border-radius: 10px; background: radial-gradient(ellipse at 64% 65%,#b592a1a6,transparent 65%),linear-gradient(#80677d 0%,#8f7389 72%,#795960 72%,#a07b75 100%); background-image: url('../img/journey/room-background.png'); background-size: cover; background-position: center; border: 1px solid #5d465526; }
+.mr-room { isolation: isolate; position: relative; width: 100%; aspect-ratio: 1.5; overflow: hidden; border-radius: 10px; background: radial-gradient(ellipse at 64% 65%,#b592a1a6,transparent 65%),linear-gradient(#80677d 0%,#8f7389 72%,#795960 72%,#a07b75 100%); border: 1px solid #5d465526; }
+.mr-room-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+.mr-room-bg.failed, .jl-sprite img.failed { visibility: hidden; }
+/* 圖片還沒到或載入失敗時，底下仍有可讀的說明（圖片載入後會蓋住它） */
+.mr-room-fallback { position: absolute; inset: 0; z-index: 0; display: grid; place-content: center; gap: 4px; margin: 0; padding: 16px; text-align: center; color: #fff; font-size: 14px; text-shadow: none !important; }
+.mr-room-fallback .bk { display: none; }
+.mr-room.is-broken .mr-room-fallback { z-index: 4; background: #6b5272cc; }
+.mr-room.is-broken .mr-room-fallback .ld { display: none; }
+.mr-room.is-broken .mr-room-fallback .bk { display: block; }
 .jl-sprite { display: block; aspect-ratio: 1; position: relative; overflow: hidden; }
 .jl-sprite img { display: block; position: absolute; width: 200%; height: 200%; max-width: none; object-fit: fill; pointer-events: none; }
 .jl-sprite.fox img { left: 0; top: 0; }
@@ -26,7 +34,7 @@
 /* 盆栽放在窗台上：素材已裁到盆底貼齊圖片底緣，所以 bottom 就是窗台上緣（依 room-background.png 約 59.2%）；盆底另加一小片接觸陰影 */
 .mr-room-prop.prop-observation-plant { width: 13%; right: 1.5%; bottom: 58.9%; z-index: 2; overflow: visible; }
 .mr-room-prop.prop-observation-plant::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: -3%; height: 9%; z-index: -1; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(40,18,48,.55), rgba(40,18,48,0) 70%); filter: blur(1.5px); }
-.mr-draw-strip { display: flex; align-items: center; gap: 12px; margin-top: 15px; padding: 12px 14px; background: #f0ebf5; border-radius: 10px; min-height: 100px; }
+.mr-draw-strip-unused { display: flex; align-items: center; gap: 12px; margin-top: 15px; padding: 12px 14px; background: #f0ebf5; border-radius: 10px; min-height: 100px; }
 .mr-draw-strip > img { object-fit: contain; width: 55px; height: 72px; flex: 0 0 auto; }
 .mr-draw-strip > div { flex: 1; min-width: 0; }
 .mr-draw-strip p { color: var(--muted); font-size: 12px; margin-top: 3px; }
@@ -98,3 +106,57 @@
 
 /* 盆栽縮圖：四周留白，葉尖與盆底不貼到容器邊 */
 .mr-item-art .jl-sprite.plant { width: 80%; margin: 6% auto 0; }
+
+
+/* 首屏：成果樹＋最近作品 */
+.mr-progress { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.mr-progress li { display: grid; gap: 1px; padding: 8px 10px; border-radius: 10px; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.mr-progress strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.mr-progress .p-units { background: #eaf2ea; } .mr-progress .p-units strong { color: #2f5a33; }
+.mr-progress .p-skills { background: #f1ebf8; } .mr-progress .p-skills strong { color: var(--jl-purple); }
+.mr-progress .p-items { background: #fbf1dc; } .mr-progress .p-items strong { color: #8a5a12; }
+.mr-works-panel .jl-section-title { margin-bottom: 4px; }
+.mr-work-top h3 { font-size: 16px; overflow-wrap: anywhere; min-width: 0; }
+.mr-work-copy > p.mr-work-none { color: var(--jl-purple); font-style: normal; }
+.mr-work > .btn { white-space: nowrap; }
+.mr-more { margin-top: 6px; border-top: 1px solid var(--jl-line); }
+.mr-more > summary { cursor: pointer; padding: 14px 0; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--jl-purple); }
+.mr-more[open] > summary { margin-bottom: 0; }
+/* 第二區：小屋＋里程碑扭蛋 */
+.mr-home { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 24px; align-items: stretch; margin-top: 22px; }
+.mr-home-room > .jl-section-title { margin-bottom: 14px; }
+.mr-room-note { color: var(--muted); font-size: 14px; margin: 12px 0 0; }
+.mr-milestone { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 12px; padding: 22px; border-radius: 14px; background: #f0ebf5; }
+.mr-milestone > img { width: 84px; height: 100px; object-fit: contain; }
+.mr-milestone h3 { font-size: 18px; margin: 2px 0 6px; }
+.mr-ms-status { font-weight: 700; color: var(--ink); }
+.mr-ms-status[data-eligible="1"] { color: #8a5a12; }
+.mr-ms-meta { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.mr-milestone > .btn { width: 100%; justify-content: center; min-height: 48px; }
+.mr-collection { margin-top: 22px; }
+@media (max-width: 1000px) { .mr-top { grid-template-columns: 1fr; } .mr-home { grid-template-columns: 1fr; } .mr-milestone { flex-direction: row; flex-wrap: wrap; align-items: center; } .mr-milestone > div { flex: 1 1 200px; } }
+@media (max-width: 540px) {
+  .mr-progress { gap: 6px; }
+  .mr-progress li { padding: 7px 8px; font-size: 11px; }
+  .mr-progress strong { font-size: 16px; }
+  .mr-tree-panel .jl-skill-tree { padding: 2px 0 0; }
+  .mr-work { padding: 14px 0; }
+  .mr-milestone > .btn { flex: 1 1 100%; }
+  .mr-home { padding: 16px; }
+}
+
+/* 手機：技能改成一排三個，省下高度，讓第一份作品或「開始練習」留在首屏 */
+@media (max-width: 540px) {
+  .my-results .mr-heading { flex-direction: row; align-items: center; justify-content: space-between; }
+  .mr-heading p { display: none; }
+  .mr-tree-panel { padding: 16px; }
+  .mr-tree-panel .jl-section-title { margin-bottom: 8px; }
+  .mr-tree-panel .jl-skill-tree { grid-template-columns: repeat(3, minmax(0,1fr)); row-gap: 0; column-gap: 6px; padding: 6px 0 0; }
+  .mr-tree-panel .jl-skill-node.root { grid-column: auto; }
+  .mr-tree-panel .jl-skill-node.branch::before { display: none; }
+  .mr-tree-panel .jl-node-medal { width: 40px; height: 40px; font-size: 20px; border-width: 3px; }
+  .mr-tree-panel .jl-skill-node strong { font-size: 13px; padding: 4px 8px; }
+  .mr-tree-panel .jl-skill-node small { font-size: 11px; }
+}
+
+.mr-empty h3, .mr-work-top h3 { text-wrap: balance; }
