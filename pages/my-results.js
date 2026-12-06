@@ -5,7 +5,7 @@ import { skillTreeView } from "./student-home.js";
 
 // 透明素材圖的象限（狐狸、星星燈）；藍色披風與穿披風的狐狸取自首頁狐狸圖 img/mascot/lucky-fox-draw.png。
 // 觀察盆栽目前仍是暫用向量圖，待正式素材。
-const PLANT = `<svg viewBox="0 0 100 100" class="jl-svg" focusable="false"><path d="M50 62C48 46 38 38 26 36c0 14 10 24 24 26Z" fill="#6aa563"/><path d="M50 62C52 42 62 30 76 28c1 16-10 30-26 34Z" fill="#4f8a50"/><path d="M50 62C50 44 50 30 50 18c8 10 10 28 0 44Z" fill="#7fbf74"/><path d="M30 62h40l-5 28a5 5 0 0 1-5 4H40a5 5 0 0 1-5-4Z" fill="#c9774f"/><path d="M28 58h44a3 3 0 0 1 3 3v3H25v-3a3 3 0 0 1 3-3Z" fill="#dc8d62"/></svg>`;
+const PLANT = `<svg viewBox="0 0 100 100" class="jl-svg" focusable="false"><g stroke="#4c9a35" stroke-width=".9" stroke-linejoin="round"><path d="M48 58C30 60 14 54 8 42c8-8 30-8 40 16Z" fill="#86d055"/><path d="M52 58C70 58 88 52 94 40c-10-8-32-6-42 18Z" fill="#7cc84e"/><path d="M50 54C36 44 34 24 44 8c14 8 16 30 6 46Z" fill="#9ddd68"/><path d="M52 54C58 40 70 26 88 22c0 16-14 32-36 32Z" fill="#8bd45a"/><path d="M50 62C38 66 24 66 16 58c10-8 26-6 34 4Z" fill="#6fba45"/><path d="M52 62C64 64 78 62 84 56c-8-6-24-4-32 6Z" fill="#74c04a"/><path d="M50 64C38 56 38 44 50 34c12 10 12 22 0 30Z" fill="#a8e473"/></g><path d="M50 36v26" stroke="#5aa83a" stroke-width=".8" fill="none"/><path d="M22 62c0-3 3-5 7-5h42c4 0 7 2 7 5 3 18-8 32-28 32S19 80 22 62Z" fill="#e9c999"/><path d="M22 62c0-3 3-5 7-5h42c4 0 7 2 7 5-14 5-42 5-56 0Z" fill="#f6e3c0"/><path d="M50 84V76" stroke="#4f8a3a" stroke-width="1.8" stroke-linecap="round"/><path d="M50 78c-7 0-10-4-10-8 7 0 10 4 10 8Z" fill="#5da042"/><path d="M50 76c0-6 4-9 10-9 0 6-4 9-10 9Z" fill="#4f8a3a"/></svg>`;
 
 function art(id, extra = "") {
   const sprite = { fox: "fox", "star-lamp": "lamp" }[id];
