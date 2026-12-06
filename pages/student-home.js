@@ -32,7 +32,7 @@ export function studentHomeView(vm) {
     <span class="sh-unit-name">${escape(u.title)}<small>${u.status === "done" ? "已完成" : u.status === "current" ? "目前單元" : "完成前面單元後解鎖"}</small></span>
     <span class="sh-unit-state">${u.status === "done" ? "已完成" : u.status === "current" ? "待完成" : "未解鎖"}</span>
   </li>`).join("");
-  return `<div class="student-home jl-student jl-aurora">
+  return `<div class="student-home jl-student jl-side jl-aurora">
     <div class="jl-context"><span>${escape(vm.className)}</span><span class="jl-demo">示範學習空間 · ${escape(student.name)}</span></div>
     <header class="sh-welcome"><div><h1>今天，練習一件工作。</h1><p>每次練習，留下一份自己的成果。</p></div>
       <div class="sh-welcome-art" aria-hidden="true"><img class="sh-capsule" src="img/gacha/ball-star.webp" width="110" height="110" alt=""><span class="sh-fox"><img src="img/mascot/lucky-fox-draw.png" alt="" width="740" height="400"></span></div>

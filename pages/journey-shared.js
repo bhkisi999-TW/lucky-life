@@ -15,3 +15,6 @@ export function guard(needed, render) {
     <p class="jl-muted">這個頁面是給「${needed === "student" ? "學員" : "培訓單位"}」看的示範頁。</p>
     <div class="actions">${button("journey-switch-role", "選擇身分", "primary")}</div></section></div>`;
 }
+
+// 收藏的小圖示：藍色披風用實際素材，其他先用符號
+export const markHTML = id => id === "blue-cape" ? `<img src="img/journey/blue-cape.png" alt="" class="jr-mark-img">` : MARK[id];

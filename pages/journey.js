@@ -14,7 +14,7 @@ import "./scenario.js";
 import "./flow.js";
 import "./trainer.js";
 
-import { role, guard, MARK } from "./journey-shared.js";
+import { role, guard, MARK, markHTML } from "./journey-shared.js";
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 setDefaultView("identity");
@@ -63,7 +63,7 @@ function resultModal(collectibleId) {
   const c = COLLECTIBLES[collectibleId];
   const skill = SKILLS[c.skillId];
   modal(`抽到「${c.name}」`, tag("收藏", "gold", "sparkles"), `對應技能：${skill.name}。${c.slot === "fox" ? "已讓狐狸穿上。" : "已擺放到狐狸的小屋。"}`,
-    `<div class="jr-prize" data-collectible="${c.id}"><span class="jr-prize-mark" aria-hidden="true">${MARK[c.id]}</span><strong>${c.name}</strong></div>
+    `<div class="jr-prize" data-collectible="${c.id}"><span class="jr-prize-mark" aria-hidden="true">${markHTML(c.id)}</span><strong>${c.name}</strong></div>
      <div class="actions">${link("my-results", "到我的成果看成果樹", "primary")}</div>`);
 }
 
@@ -77,7 +77,7 @@ function skillModal(id) {
       <h3>作品</h3>
       ${works ? `<ul class="jr-skill-works">${works}</ul>` : `<p class="hint">${d.status === "progress" ? "進行中：提交「社群貼文初稿」後，這個技能會亮起。" : d.lit ? "這個技能已點亮，作品還沒有收錄在示範資料中。" : "本輪主流程尚未開放這個技能的練習。"}</p>`}
       <h3>對應收藏</h3>
-      <p class="jr-skill-collectible" data-collectible="${escape(c.id)}"><span class="jr-prize-mark small" aria-hidden="true">${c.owned ? MARK[c.id] : "？"}</span>
+      <p class="jr-skill-collectible" data-collectible="${escape(c.id)}"><span class="jr-prize-mark small" aria-hidden="true">${c.owned ? markHTML(c.id) : "？"}</span>
         <span><strong>${c.owned ? escape(c.name) : "尚未取得"}</strong><small>${c.owned ? (c.equipped ? (c.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用") : `由「${escape(c.name)}」對應此技能，完成里程碑抽取後可能取得`}</small></span></p>
     </div>`);
 }

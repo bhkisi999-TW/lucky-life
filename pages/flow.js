@@ -7,7 +7,7 @@ const val = (flow, name) => escape(flow.fields?.[name] ?? "");
 
 function flow() {
   const task = TASKS[routeParam() || "post-draft"];
-  const wrap = inner => `<div class="jl-student flow-page">${contextBar()}${inner}</div>`;
+  const wrap = inner => `<div class="jl-student jl-side flow-page">${contextBar()}${inner}</div>`;
   if (!task) return wrap(`<section class="jl-panel"><h2>找不到這個練習</h2><div class="actions">${link("student-home", "回學員首頁")}</div></section>`);
   const j = state.journey;
   if (j.submissions.some(s => s.taskId === task.id)) {

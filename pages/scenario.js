@@ -5,7 +5,7 @@ import { guard, contextBar } from "./journey-shared.js";
 
 function scenario() {
   const task = TASKS[routeParam() || "post-draft"];
-  if (!task) return `<div class="jl-student">${contextBar()}<section class="jl-panel"><h2>找不到這個練習</h2><div class="actions">${link("student-home", "回學員首頁")}</div></section></div>`;
+  if (!task) return `<div class="jl-student jl-side">${contextBar()}<section class="jl-panel"><h2>找不到這個練習</h2><div class="actions">${link("student-home", "回學員首頁")}</div></section></div>`;
   const p = practiceOf(state.journey, task.id);
   const sc = task.scenario;
   const minutes = state.journey.flows[task.id]?.minutes ?? 15;
@@ -14,7 +14,7 @@ function scenario() {
     : p.status === "submitted" ? `<p class="jl-muted">你已提交這份練習。</p>${link("my-results", "到我的成果查看", "primary")}`
     : p.status === "in-progress" ? `${button("journey-begin", "繼續練習", "primary", { id: task.id })}<span class="jl-muted">已保留草稿，會回到第 ${p.step + 1} 步。</span>`
     : button("journey-begin", "開始練習", "primary", { id: task.id });
-  return `<div class="jl-student scenario-page">
+  return `<div class="jl-student jl-side scenario-page">
     ${contextBar()}
     <header><h1>${escape(task.title)}</h1><p class="jl-muted">${escape(sc.client)}　<span class="jl-pill">示範情境</span></p></header>
     <section class="jl-panel" aria-labelledby="sc-bg"><h2 id="sc-bg">任務背景</h2><p>${escape(sc.background)}</p></section>
