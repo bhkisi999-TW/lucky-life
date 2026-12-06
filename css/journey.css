@@ -9,12 +9,21 @@
 .demo-tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 @media (max-width: 660px) { .footer { flex-direction: column; } .demo-tools { justify-content: flex-start; } .demo-tools .btn { font-size: var(--fs-14); } }
 
-/* 身分選擇 */
+/* 身分選擇：整張卡可點，右側有進入箭頭；桌機卡片較高，手機優先讓兩個入口在首屏都看得到 */
 .id-choices { display: grid; gap: 12px; }
-.id-choice { text-align: left; color: var(--ink); cursor: pointer; display: grid; gap: 6px; min-height: 96px; align-content: center; }
-.id-choice strong { font-size: var(--fs-20); }
-.id-choice span { color: var(--muted); font-size: var(--fs-14); }
+.id-choices .id-choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; text-align: left; color: var(--ink); cursor: pointer; width: 100%; min-height: 116px; padding: 18px 20px; font: inherit; }
+.id-text { display: grid; gap: 6px; min-width: 0; }
+.id-text strong { font-size: var(--fs-20); }
+.id-text span { color: var(--muted); font-size: var(--fs-14); line-height: 1.5; }
+.id-arrow { color: var(--lavender); transition: transform .2s; }
+.id-choice:hover .id-arrow, .id-choice:focus-visible .id-arrow { transform: translateX(4px); color: var(--ink); }
 .id-choice[aria-pressed="true"] { border-color: var(--yellow); }
+@media (max-width: 660px) {
+  .identity.entry-screen { gap: 10px; padding-block: 16px 20px; align-content: start; padding-top: max(24px, 5dvh); }
+  .identity .pref-title { font-size: var(--fs-20); }
+  .id-choices { gap: 10px; }
+  .id-choices .id-choice { min-height: 88px; padding: 14px 16px; }
+}
 
 /* 淺色學習空間裡的情境頁、流程卡（外殼與 .jl-panel 樣式來自 student-home.css） */
 .jr-gate { margin-top: 4px; display: grid; gap: 10px; justify-items: start; }
