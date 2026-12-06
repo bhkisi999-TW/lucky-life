@@ -1,26 +1,52 @@
-// 我的成果：已提交作品、成果樹、收藏與抽取資格
-// 負責人：另一窗（UI）。這是整合窗先放的「可運作版本」，請直接改寫本檔與 css/my-results.css。
-// 介接規格：輸入 vm = selectMyResults(state)（見 journey.js），輸出 HTML 字串。
-// 按鈕只用 data-action：journey-view-work / journey-draw / journey-equip。
-import { fmtDate, escape, tag, button, link, pageHead } from "../core.js";
+// 我的成果。數量、點亮及配備狀態均來自 vm；不變更收藏規則。
+import { fmtDate, escape, button, link } from "../core.js";
+import { icon } from "../icons.js";
+import { skillTreeView } from "./student-home.js";
+
+// 透明素材圖的四個象限，透過 CSS 顯示；保留示範資料 ID。
+function art(id, extra = "") {
+  const cells = { fox: "fox", "star-lamp": "lamp", wreath: "wreath", bauble: "bauble" };
+  return `<span class="jl-sprite ${cells[id] ?? "bauble"} ${extra}" aria-hidden="true"><img src="img/journey/room-assets.png" alt="" width="1024" height="1024" loading="lazy"></span>`;
+}
+
+function foxRoom(decorations) {
+  const equipped = decorations.filter(d => d.equipped);
+  return `<div class="mr-room" role="img" aria-label="狐狸的小屋${equipped.length ? `，已擺放${equipped.map(d => escape(d.name)).join("、")}` : "，尚未擺放收藏"}">
+    ${art("fox", "mr-room-fox")}
+    ${equipped.map(d => `<span class="mr-room-prop prop-${escape(d.collectibleId)}">${art(d.collectibleId)}</span>`).join("")}
+  </div>`;
+}
 
 export function myResultsView(vm) {
   const { submissions, tree, collection, eligibility } = vm;
-  const nodes = tree.nodes.map(n => `<li class="mr-node${n.lit ? " lit" : ""}" data-skill="${n.skillId}"><span class="mr-dot" aria-hidden="true"></span>${escape(n.name)}${tag(n.lit ? "已亮起" : "未亮起", n.lit ? "gold" : "mute")}</li>`).join("");
-  const deco = tree.decorations.filter(d => d.equipped).map(d => `<li class="mr-deco" data-collectible="${d.collectibleId}">${escape(d.name)}</li>`).join("");
-  const items = collection.items.map(i => `<li class="mr-item${i.owned ? " owned" : ""}"><span>${i.owned ? escape(i.name) : "？？？"}<small>對應技能：${escape(i.skillName)}</small></span>
-    ${i.owned ? button("journey-equip", i.equipped ? "卸下" : "配備", "secondary", { id: i.id }) : tag("未收藏", "mute")}</li>`).join("");
-  const draw = eligibility.items.find(i => !i.used);
-  const works = submissions.map(s => `<article class="item-card"><div><div class="tags">${tag(escape(s.trackTitle), "rare")} ${tag(escape(s.skillName), "gold")}</div>
-    <h3>${escape(s.title)}</h3><p>${escape(s.summary)}</p><p class="hint">提交於 ${fmtDate.format(new Date(s.submittedAt))}</p></div>
-    ${button("journey-view-work", "查看作品", "secondary", { id: s.id })}</article>`).join("");
-  return `<div class="my-results">
-    ${pageHead("能力紀錄", "我的成果", "回看提交的作品、亮起的技能，以及收藏。")}
-    <section class="item-card single" aria-label="成果樹"><h3>成果樹</h3><ul class="mr-tree">${nodes}</ul>
-      <ul class="mr-decos" aria-label="已配備的收藏">${deco || "<li class='hint'>還沒有配備的收藏</li>"}</ul></section>
-    <section class="item-card single" aria-label="收藏"><h3>收藏 ${collection.ownedCount}／${collection.total}</h3><ul class="mr-items">${items}</ul>
-      <div class="actions">${draw ? button("journey-draw", "抽取收藏", "primary", { id: draw.id }) : button("journey-draw", "目前沒有可用的抽取資格", "secondary", { disabled: true })}</div></section>
-    <h2 class="mr-h">已提交作品</h2>
-    <div class="item-list">${works || `<div class="empty"><strong>還沒有提交作品</strong>${link("student-home", "回學員首頁")}</div>`}</div>
+  const draw = eligibility.items.find(e => !e.used);
+  const lit = tree.nodes.filter(n => n.lit).length;
+  const equipped = tree.decorations.filter(d => d.equipped);
+  const allOwned = collection.total > 0 && collection.ownedCount >= collection.total;
+  const drawLabel = allOwned ? "收藏已全部集齊" : "目前沒有可用的抽取資格";
+  const works = submissions.map(s => `<li class="mr-work"><span class="jl-icon-box" aria-hidden="true">${icon("list")}</span>
+    <div class="mr-work-copy"><div class="mr-work-top"><h3>${escape(s.title)}</h3><span class="jl-status">${icon("check")}已提交</span></div><p>${escape(s.summary)}</p>
+    <div class="mr-work-meta"><span>${escape(s.trackTitle)}／${escape(s.skillName)}</span><time datetime="${escape(s.submittedAt)}">${fmtDate.format(new Date(s.submittedAt))}</time></div></div>
+    ${button("journey-view-work", `查看作品 ${icon("external")}`, "text", { id: escape(s.id) })}</li>`).join("");
+  const items = collection.items.map(i => `<li class="mr-item ${i.owned ? "owned" : "unowned"}" data-collectible="${escape(i.id)}">
+    <div class="mr-item-art">${art(i.id)}${!i.owned ? `<span class="mr-item-lock">${icon("lock")}尚未取得</span>` : ""}</div>
+    <div class="mr-item-copy"><h3>${escape(i.name)}</h3><p>${escape(i.skillName)}</p><span class="jl-item-state">${i.owned ? i.equipped ? "已擺放在小屋" : "已收藏，尚未擺放" : "完成里程碑後可抽取"}</span></div>
+    ${i.owned ? button("journey-equip", i.equipped ? "從小屋收起" : "擺放到小屋", i.equipped ? "secondary" : "primary", { id: escape(i.id) }) : `<span class="mr-locked-label">${icon("lock")}未收藏</span>`}</li>`).join("");
+  return `<div class="my-results jl-student">
+    <div class="jl-context"><span>職涯實戰訓練</span><span class="jl-demo">示範學習空間</span></div>
+    <header class="mr-heading"><div><h1>我的成果</h1><p>做過的練習，成為看得見的成長。</p></div>${link("student-home", "回學員首頁", "text")}</header>
+    <div class="mr-showcase"><section class="jl-panel mr-tree-panel" aria-labelledby="mr-tree-title"><div class="jl-section-title"><h2 id="mr-tree-title">成果樹</h2><span class="jl-pill">${lit}／${tree.nodes.length} 技能點亮</span></div>
+      ${skillTreeView(tree.nodes)}<div class="mr-tree-summary"><span class="jl-icon-box" aria-hidden="true">${icon("book")}</span><div><strong>${submissions.length ? `已留下 ${submissions.length} 份作品` : "還沒有提交作品"}</strong><p>${submissions.length ? "每份作品，都記錄了你實際做過的練習。" : "從一個工作情境開始，完成第一份作品。"}</p></div></div>
+    </section>
+    <section class="jl-panel mr-house-panel" aria-labelledby="mr-house-title"><div class="jl-section-title"><h2 id="mr-house-title">狐狸的小屋</h2><span class="jl-pill">已擺放 ${equipped.length} 件</span></div>
+      ${foxRoom(tree.decorations)}<div class="mr-draw-strip"><img src="gacha-machine.webp" alt="" width="64" height="76" loading="lazy"><div><h3>里程碑扭蛋</h3><p>${draw ? `已解鎖 ${eligibility.available} 次收藏抽取` : equipped.length ? equipped.map(d => escape(d.name)).join("、") + "已擺放" : collection.ownedCount ? "選擇下方收藏，擺放到狐狸的小屋。" : "完成學習路徑後，解鎖一次收藏抽取。"}</p></div>
+      ${draw && !allOwned ? button("journey-draw", "抽取收藏", "primary", { id: escape(draw.id) }) : `<span class="jl-pill">${allOwned ? "全收藏" : collection.ownedCount ? "已收藏" : "待解鎖"}</span>`}</div>
+    </section></div>
+    <section class="jl-panel mr-works-panel" aria-labelledby="mr-works-title"><div class="jl-section-title"><h2 id="mr-works-title">已提交作品</h2><span class="jl-muted">${submissions.length} 份作品</span></div>
+      ${works ? `<ul class="mr-works">${works}</ul>` : `<div class="mr-empty"><span class="jl-icon-box" aria-hidden="true">${icon("list")}</span><div><h3>第一份成果，從一次練習開始。</h3><p>完成並提交練習後，作品會保留在這裡。</p></div>${link("student-home", "前往練習", "secondary")}</div>`}
+    </section>
+    <section class="mr-collection" aria-labelledby="mr-collection-title"><div class="jl-section-title"><div><h2 id="mr-collection-title">我的收藏 <span class="mr-count">${collection.ownedCount}／${collection.total}</span></h2><p class="jl-muted">完成里程碑，收集能擺放在小屋裡的小物。</p></div>
+      ${draw && !allOwned ? button("journey-draw", "抽取收藏", "primary", { id: escape(draw.id) }) : button("journey-draw", drawLabel, "secondary", { disabled: true })}</div><ul class="mr-items">${items}</ul>
+    </section>
   </div>`;
 }
