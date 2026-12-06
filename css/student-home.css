@@ -1,13 +1,167 @@
-/* 學員首頁（另一窗負責）。整合窗先放可運作的基本版型，請直接改寫。 */
-.student-home { display: grid; gap: 14px; }
-.sh-card { gap: 12px; }
-.sh-bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
-.sh-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8ff7e4, #c3b0ff, #ffc98a); }
-.sh-units, .sh-skills, .sh-works { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.sh-unit { display: flex; align-items: center; gap: 10px; }
-.sh-unit > span:nth-child(2) { flex: 1; }
-.sh-unit-no { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #41305b; font-weight: 800; }
-.sh-unit.locked { opacity: .65; }
-.sh-works li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.sh-works small { display: block; color: var(--muted); }
-.sh-skill.lit { color: var(--yellow); }
+/* 淺色學習空間；只在這兩個學員頁面生效，不更改培訓端與流程頁。 */
+body:has(.jl-student) {
+  --ink: #242331; --muted: #686471; --lavender: #514575;
+  --jl-paper: #f8f7f4; --jl-card: #fffefd; --jl-line: #dfdbe3;
+  --jl-purple: #514575; --jl-soft: #efebf5; --jl-green: #426544;
+  background: var(--jl-paper); color: var(--ink); color-scheme: light; min-height: 100vh;
+}
+body:has(.jl-student) .backdrop { visibility: hidden; }
+body:has(.jl-student) .header { background: #fcfbf9; border-color: var(--jl-line); }
+body:has(.jl-student) .brand small { color: var(--muted); }
+body:has(.jl-student) .nav { background: transparent; box-shadow: none; backdrop-filter: none; }
+body:has(.jl-student) .nav a { color: var(--muted); border: 1px solid transparent; background: transparent; }
+body:has(.jl-student) .nav a:hover { background: #f1eef4; color: var(--jl-purple); }
+body:has(.jl-student) .nav a[aria-current="page"] { color: var(--jl-purple); background: #ece6f4; border-color: #e0d6ed; box-shadow: none; }
+body:has(.jl-student) .role-chip { color: var(--ink); background: #f1eef5; border-color: #ddd5e7; }
+body:has(.jl-student) .role-chip small { color: var(--muted); }
+body:has(.jl-student) .footer { color: var(--muted); border-color: var(--jl-line); gap: 18px; }
+body:has(.jl-student) .footer :is(strong,p) { color: inherit; }
+body:has(.jl-student) :is(.btn.ghost,.btn.secondary) { background: #fff; border: 1px solid #cec7d8; color: var(--jl-purple); box-shadow: none; }
+body:has(.jl-student) :is(.btn.ghost,.btn.secondary):hover { background: #f1edf7; }
+body:has(.jl-student) .btn.primary { background: var(--jl-purple); color: #fff; box-shadow: none; border: 1px solid var(--jl-purple); }
+body:has(.jl-student) .btn.primary:hover { background: #40345e; }
+body:has(.jl-student) .btn.text { color: var(--jl-purple); background: transparent; box-shadow: none; }
+body:has(.jl-student) .btn:disabled { background: #eeecf0; color: #706a7a; border: 1px solid #ddd8e2; box-shadow: none; }
+body:has(.jl-student) .btn { font-family: var(--font-body); font-weight: 700; border-radius: 9px; min-height: 44px; }
+body:has(.jl-student) :focus-visible { outline: 3px solid #74629a; outline-offset: 4px; }
+body:has(.jl-student) dialog { color: #fff; color-scheme: dark; --ink: #fff; --muted: #ddd4e9; --lavender: #e6d6ff; }
+body:has(.jl-student) dialog :is(.btn.secondary,.btn.ghost) { color: #eee3ff; background: #382947; border-color: #80658e; }
+body:has(.jl-student) dialog .btn.primary { background: #fff; color: #382947; }
+body:has(.jl-student) #toast { color: #fff; background: #332a43; border-color: #756485; }
+
+.jl-student { display: grid; gap: 22px; padding-bottom: 12px; }
+.jl-student :is(h1,h2,h3,strong,.btn) { font-family: var(--font-body); }
+.jl-student h1 { font-size: clamp(28px,3.1vw,40px); line-height: 1.35; letter-spacing: -.035em; font-weight: 800; }
+.jl-student h2 { font-size: 20px; line-height: 1.5; font-weight: 750; }
+.jl-student h3 { font-size: 16px; line-height: 1.5; font-weight: 700; }
+.jl-student p { line-height: 1.7; }
+.jl-student .jl-context { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--jl-line); padding: 0 0 17px; font-size: 16px; font-weight: 700; }
+.jl-student .jl-demo { color: var(--muted); font-size: 12px; font-weight: 400; }
+.jl-student .jl-panel { padding: 25px; border: 1px solid var(--jl-line); background: var(--jl-card); border-radius: 15px; min-width: 0; }
+.jl-student .jl-muted { color: var(--muted); font-size: 14px; }
+.jl-student .jl-overline { color: var(--muted); font-size: 14px; margin-bottom: 3px; }
+.jl-student .jl-section-title { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.jl-student .jl-pill { font-size: 12px; font-weight: 600; color: var(--jl-purple); background: var(--jl-soft); padding: 4px 10px; border-radius: 6px; white-space: nowrap; }
+.jl-student .jl-icon-box { width: 52px; height: 52px; display: inline-grid; place-items: center; flex: 0 0 auto; background: var(--jl-soft); color: var(--jl-purple); border-radius: 11px; font-size: 26px; }
+.jl-student .jl-status { color: #315b39; background: #eaf2e7; font-size: 12px; padding: 3px 9px; border-radius: 20px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.jl-student .sh-welcome { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 125px; }
+.sh-welcome p { color: var(--muted); margin-top: 8px; }
+.sh-welcome-art { display: flex; align-items: center; width: 215px; height: 125px; flex: 0 0 auto; position: relative; }
+.sh-welcome-art .sh-capsule { position: relative; width: 100px; height: 100px; object-fit: contain; filter: drop-shadow(0 8px 10px #75619f26); }
+.sh-fox { display: block; position: relative; width: 115px; height: 125px; overflow: hidden; }
+.sh-fox img { position: absolute; width: 231px; height: 125px; max-width: none; object-fit: fill; left: 0; top: 0; }
+.jl-student .sh-resume { display: flex; align-items: center; gap: 22px; border-color: #d4cadf; }
+.sh-resume-copy { flex: 1; min-width: 0; }
+.sh-resume-copy h2 { font-size: 20px; }
+.sh-resume-copy > p:last-child { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.sh-resume .btn { flex: 0 0 auto; padding-inline: 28px; }
+.sh-dashboard { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 22px; align-items: stretch; }
+.sh-units { padding: 0; margin: 23px 0 20px; list-style: none; }
+.sh-unit { display: flex; align-items: center; gap: 15px; padding: 20px 0; border-top: 1px solid #ebe7ed; }
+.sh-unit:last-child { border-bottom: 1px solid #ebe7ed; }
+.sh-unit-no { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 10px; font-size: 16px; font-weight: 700; flex: 0 0 auto; background: var(--jl-soft); color: var(--jl-purple); }
+.sh-unit.done .sh-unit-no { background: #eaf1e4; color: #426544; }
+.sh-unit.current .sh-unit-no { border: 1px solid #d2c4e1; }
+.sh-unit.locked .sh-unit-no { background: #efedf0; color: #77717e; }
+.sh-unit-name { flex: 1; font-size: 16px; font-weight: 650; }
+.sh-unit-name small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+.sh-unit-state { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.sh-unit.done .sh-unit-state { color: #426544; }
+.sh-duration { color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 7px; }
+.sh-progress-number { display: flex; align-items: baseline; flex-wrap: wrap; gap: 15px; margin: 14px 0 10px; }
+.sh-progress-number strong { font-family: var(--font-num); font-size: 40px; line-height: 1.3; color: var(--jl-purple); }
+.sh-progress-number strong span { font-size: 20px; font-weight: 500; color: var(--muted); }
+.sh-progress-number > span { font-size: 14px; color: var(--muted); }
+/* 舊培訓端仍使用 sh-bar；保留其基本樣式。 */
+.sh-bar { height: 10px; border-radius: 99px; background: #ffffff1f; overflow: hidden; }
+.sh-bar i { display: block; height: 100%; border-radius: inherit; background: #bba7e6; }
+.student-home .sh-bar { height: 7px; background: #ebe6f0; }
+.student-home .sh-bar i { background: #74608e; }
+.sh-progress-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin: 7px 0 24px; }
+.sh-progress h3 { color: var(--muted); font-size: 14px; }
+.sh-progress > .btn { padding-left: 0; margin-top: 5px; }
+.jl-student .sh-milestone { display: flex; align-items: center; gap: 21px; background: #f0ecf6; border-color: #e1d9ec; padding: 18px 25px; }
+.sh-milestone > img { width: 112px; height: 125px; object-fit: contain; flex: 0 0 auto; }
+.sh-milestone > div:nth-child(2) { flex: 1; }
+.sh-milestone p:last-child { color: var(--muted); font-size: 14px; margin-top: 5px; }
+.sh-milestone-action { flex: 0 0 auto; }
+
+/* 三個技能的樹狀呈現。更多節點會換列，內容永遠保留文字狀態。 */
+.jl-skill-tree { list-style: none; padding: 15px 0; margin: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 38px; position: relative; }
+.jl-skill-node { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 5px; position: relative; min-width: 0; color: #77727f; }
+.jl-skill-node.root { grid-column: 1/-1; }
+.jl-skill-node.branch::before { content: ""; position: absolute; height: 28px; width: 50%; border-top: 3px solid #d8d2df; top: -31px; pointer-events: none; }
+.jl-skill-node.branch:nth-child(even)::before { left: 50%; border-left: 3px solid #d8d2df; border-top-left-radius: 22px; }
+.jl-skill-node.branch:nth-child(odd)::before { right: 50%; border-right: 3px solid #d8d2df; border-top-right-radius: 22px; }
+.jl-skill-node.branch.lit::before { border-color: #9876be; }
+.jl-node-medal { width: 59px; height: 59px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(#f4f2f5,#ddd9e1); border: 4px solid #e7e3eb; box-shadow: inset 0 0 0 1px #c6c0cd; font-size: 27px; z-index: 1; }
+.jl-skill-node strong { font-size: 16px; font-weight: 650; padding: 6px 15px; border: 1px solid #d6d0dc; background: #f1eef3; border-radius: 99px; position: relative; z-index: 1; max-width: 100%; }
+.jl-skill-node small { font-size: 12px; }
+.jl-skill-node.lit { color: #674087; }
+.jl-skill-node.lit .jl-node-medal { color: #fff; background: linear-gradient(145deg,#c6a2eb,#8151b1); border-color: #dcc2ee; box-shadow: inset 0 0 0 1px #9160ba; }
+.jl-skill-node.lit strong { background: #f1e8fa; border-color: #c0a0d9; }
+.jl-skill-node.root.lit { color: #916223; }
+.jl-skill-node.root.lit .jl-node-medal { background: linear-gradient(145deg,#f1d696,#c28b32); border-color: #f7e4b5; box-shadow: inset 0 0 0 1px #c9984c; }
+.jl-skill-node.root.lit strong { background: #fff4da; border-color: #ddc18d; }
+.jl-skill-node.lit:nth-child(3n) { color: #426544; }
+.jl-skill-node.lit:nth-child(3n) .jl-node-medal { background: linear-gradient(145deg,#b6cf9c,#5c8649); border-color: #d5e5c4; box-shadow: inset 0 0 0 1px #789663; }
+.jl-skill-node.lit:nth-child(3n) strong { background: #edf4e7; border-color: #b5cca4; }
+.jl-skill-tree.compact { row-gap: 28px; padding: 15px 0 3px; }
+.compact .jl-node-medal { width: 32px; height: 32px; font-size: 16px; border-width: 2px; }
+.compact .jl-skill-node { gap: 3px; }
+.compact .jl-skill-node strong { font-size: 12px; padding: 3px 12px; }
+.compact .jl-skill-node small { font-size: 12px; }
+.compact .jl-skill-node.branch::before { top: -24px; height: 20px; border-width: 2px; }
+
+@media (min-width: 1100px) {
+  body:has(.jl-student) .header { position: fixed; inset: 0 auto 0 0; width: 220px; border-right: 1px solid var(--jl-line); border-bottom: 0; z-index: 10; }
+  body:has(.jl-student) .nav-shell { width: 100%; height: 100%; margin: 0; padding: 30px 16px 22px; display: flex; flex-direction: column; align-items: stretch; gap: 35px; }
+  body:has(.jl-student) .brand { padding: 0 10px; gap: 9px; }
+  body:has(.jl-student) .brand-icon { width: 34px; height: 34px; }
+  body:has(.jl-student) .brand strong { font-size: 20px; }
+  body:has(.jl-student) .nav { display: flex; flex-direction: column; align-items: stretch; gap: 9px; }
+  body:has(.jl-student) .nav a { justify-content: flex-start; padding: 15px 17px; min-height: 54px; font-size: 16px; gap: 12px; }
+  body:has(.jl-student) .header-actions { margin-top: auto; justify-content: stretch; }
+  body:has(.jl-student) .role-chip { width: 100%; justify-content: center; }
+  body:has(.jl-student) :is(.main,.footer) { width: min(calc(100% - 300px),1200px); margin-left: calc(220px + (100% - 220px - min(100% - 300px,1200px))/2); margin-right: 40px; }
+  body:has(.jl-student) .main { margin-top: 28px; }
+  body:has(.jl-student) .footer { margin-top: 35px; }
+}
+@media (max-width: 760px) {
+  .jl-student { gap: 18px; }
+  .jl-student .jl-panel { padding: 20px; }
+  .sh-dashboard { grid-template-columns: 1fr; gap: 18px; }
+  .sh-welcome-art { width: 120px; height: 95px; }
+  .sh-welcome-art .sh-capsule { width: 57px; height: 70px; }
+  .sh-fox { width: 65px; height: 90px; }
+  .sh-fox img { width: 166px; height: 90px; left: -10px; }
+  .jl-student .sh-resume { flex-wrap: wrap; gap: 14px; }
+  .sh-resume > .btn { flex-basis: 100%; }
+  .sh-resume-copy { flex-basis: calc(100% - 68px); }
+  .jl-student .sh-milestone { flex-wrap: wrap; gap: 12px; }
+  .sh-milestone > img { width: 75px; height: 95px; }
+  .sh-milestone-action { width: 100%; }
+  .sh-milestone-action .btn { width: 100%; }
+  .sh-milestone h2 { font-size: 16px; }
+}
+@media (max-width: 660px) {
+  body:has(.jl-student) .main { width: calc(100% - 32px); margin-top: 18px; }
+  body:has(.jl-student) .footer { width: calc(100% - 32px); padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  body:has(.jl-student) .nav { background: #fcfbf9; border-top: 1px solid #d8d1e1; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 18px #3a294410; gap: 8px; }
+  body:has(.jl-student) .nav a { flex: 1; min-height: 49px; border-radius: 9px; }
+  body:has(.jl-student) .nav a[aria-current="page"] .ico { color: var(--jl-purple); }
+  .jl-student .jl-context { align-items: flex-start; gap: 6px; font-size: 14px; }
+  .jl-student .jl-demo { text-align: right; max-width: 145px; }
+  .jl-student .sh-welcome { gap: 0; min-height: 112px; }
+  .sh-welcome h1 { font-size: 28px; max-width: 8em; }
+  .sh-welcome p { font-size: 14px; max-width: 14em; }
+  .sh-welcome-art { width: 86px; }
+  .sh-welcome-art .sh-capsule { position: absolute; left: -18px; top: 0; width: 55px; }
+  .sh-welcome-art .sh-fox { position: absolute; right: -3px; bottom: 0; }
+  .sh-unit { gap: 10px; }
+  .sh-unit-state { display: none; }
+  .sh-unit-name { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:has(.jl-student) *,body:has(.jl-student) *::before,body:has(.jl-student) *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

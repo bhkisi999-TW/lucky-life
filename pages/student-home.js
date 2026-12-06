@@ -1,42 +1,58 @@
-// 學員首頁：學習進度、練習狀態、技能節點、抽取資格與收藏
-// 負責人：另一窗（UI）。這是整合窗先放的「可運作版本」，請直接改寫本檔與 css/student-home.css。
-// 介接規格：輸入 vm = selectStudentHome(state)（見 journey.js），輸出 HTML 字串。
-// 按鈕只用 data-action：journey-continue / journey-start / journey-view-work / journey-draw（data-id 見下）。
-import { fmtDate, escape, tag, button, link, pageHead } from "../core.js";
+// 學員首頁。只讀 view-model，不註冊路由、不修改狀態。
+import { escape, button, link } from "../core.js";
+import { icon } from "../icons.js";
 
-const unitMark = { done: "已完成", current: "進行中", locked: "未解鎖" };
+// 只讀的技能樹，同時供成果頁使用，不碰資料與 DOM。
+export function skillTreeView(nodes, prefix = "mr", compact = false) {
+  if (!nodes.length) return '<p class="jl-muted">還沒有技能紀錄，完成練習後會顯示在這裡。</p>';
+  return `<ol class="jl-skill-tree${compact ? " compact" : ""}" aria-label="技能累積成果樹">${nodes.map((n, i) => `<li class="jl-skill-node ${n.lit ? "lit" : "unlit"} ${i === 0 ? "root" : "branch"}" data-skill="${escape(n.skillId)}" style="--node-order:${i}">
+    <span class="jl-node-medal" aria-hidden="true">${icon(n.lit ? "check" : i === 0 ? "users" : i % 2 ? "list" : "book")}</span>
+    <strong id="${prefix}-skill-${i}">${escape(n.name)}</strong><small>${n.lit ? "已點亮" : "未點亮"}</small></li>`).join("")}</ol>`;
+}
 
 export function studentHomeView(vm) {
-  const { track, practice, skills, eligibility, collection, submissions } = vm;
-  const units = track.units.map((u, i) => `<li class="sh-unit ${u.status}"><span class="sh-unit-no">${i + 1}</span>
-    <span>${escape(u.title)}</span>${tag(unitMark[u.status], u.status === "done" ? "success" : "mute")}</li>`).join("");
-  const practiceAction = !practice.available ? button("journey-start", "請先完成前面的單元", "secondary", { id: practice.taskId, disabled: true })
-    : practice.status === "submitted" ? button("journey-view-work", "查看作品", "secondary", { id: submissions[0]?.id })
-    : practice.status === "in-progress" ? button("journey-continue", "繼續練習", "primary", { id: practice.taskId })
-    : button("journey-start", "開始練習", "primary", { id: practice.taskId });
-  const practiceText = { "not-started": "尚未開始", "in-progress": `進行中（第 ${practice.step + 1}／${practice.totalSteps} 步${practice.hasDraft ? "，有草稿" : ""}）`, submitted: "已提交" }[practice.status];
-  const skillList = skills.map(s => `<li class="sh-skill${s.lit ? " lit" : ""}">${tag(s.lit ? "已點亮" : "未點亮", s.lit ? "gold" : "mute")} ${escape(s.name)}</li>`).join("");
-  const draw = eligibility.items.find(i => !i.used);
-  const works = submissions.map(s => `<li><span>${escape(s.title)}<small>${fmtDate.format(new Date(s.submittedAt))}</small></span>${button("journey-view-work", "查看作品", "text", { id: s.id })}</li>`).join("");
-  return `<div class="student-home">
-    ${pageHead("學員首頁", `${escape(vm.student.name)}，今天練一點`, `${escape(track.title)}　已完成 ${track.doneCount}／${track.total} 個單元`)}
-    <section class="item-card single sh-card" aria-label="學習進度">
-      <div class="tags">${tag(escape(track.title), "rare")} ${tag(`${track.percent}%`, "gold")}</div>
-      <div class="sh-bar" role="progressbar" aria-valuenow="${track.percent}" aria-valuemin="0" aria-valuemax="100" aria-label="單元進度"><i style="width:${track.percent}%"></i></div>
+  const { student, track, practice, skills, eligibility, collection, submissions } = vm;
+  const submitted = practice.status === "submitted";
+  const underway = practice.status === "in-progress";
+  const work = submissions.find(s => s.title === practice.title) ?? submissions[0];
+  const ready = practice.available !== false;
+  const draw = eligibility.items.find(e => !e.used);
+  const action = !ready ? button("journey-start", "完成前面的單元後解鎖", "secondary", { disabled: true })
+    : submitted ? button("journey-view-work", "查看作品", "primary", { id: escape(work?.id), disabled: !work })
+    : button(underway ? "journey-continue" : "journey-start", underway ? "繼續練習" : "開始練習", "primary", { id: escape(practice.taskId) });
+  const status = submitted ? "已提交作品" : underway ? "繼續上次練習" : ready ? "你的下一個練習" : "尚未解鎖";
+  const description = submitted ? "作品已保留在「我的成果」，隨時可以回看。"
+    : underway ? `第 ${Math.min(practice.step + 1, practice.totalSteps)} 步／共 ${practice.totalSteps} 步${practice.hasDraft ? "，草稿已保留" : ""}`
+    : `選擇 ${practice.minutes.join(" 或 ")} 分鐘版本，完成一份自己的作品。`;
+  const units = track.units.map((u, i) => `<li class="sh-unit ${escape(u.status)}">
+    <span class="sh-unit-no" aria-hidden="true">${u.status === "done" ? icon("check") : u.status === "locked" ? icon("lock") : i + 1}</span>
+    <span class="sh-unit-name">${escape(u.title)}<small>${u.status === "done" ? "已完成" : u.status === "current" ? "目前單元" : "完成前面單元後解鎖"}</small></span>
+    <span class="sh-unit-state">${u.status === "done" ? "已完成" : u.status === "current" ? "待完成" : "未解鎖"}</span>
+  </li>`).join("");
+  return `<div class="student-home jl-student">
+    <div class="jl-context"><span>職涯實戰訓練</span><span class="jl-demo">示範學習空間 · ${escape(student.name)}</span></div>
+    <header class="sh-welcome"><div><h1>今天，練習一件工作。</h1><p>每次練習，留下一份自己的成果。</p></div>
+      <div class="sh-welcome-art" aria-hidden="true"><img class="sh-capsule" src="img/gacha/ball-star.webp" width="110" height="110" alt=""><span class="sh-fox"><img src="img/mascot/lucky-fox-draw.png" alt="" width="740" height="400"></span></div>
+    </header>
+    <section class="sh-resume jl-panel" aria-labelledby="sh-practice-title"><span class="jl-icon-box" aria-hidden="true">${icon(submitted ? "check" : "list")}</span>
+      <div class="sh-resume-copy"><p class="jl-overline">${status}</p><h2 id="sh-practice-title">${escape(practice.title)}</h2><p>${description}</p></div>${action}
+    </section>
+    <div class="sh-dashboard"><section class="jl-panel sh-learning" aria-labelledby="sh-units-title">
+      <div class="jl-section-title"><h2 id="sh-units-title">我的學習單元</h2><span class="jl-pill">${escape(track.title)}</span></div>
+      <p class="jl-muted">循序完成單元，將練習累積成看得見的能力。</p>
       <ol class="sh-units">${units}</ol>
+      <div class="sh-duration">${icon("clock")}<span>目前練習提供 ${practice.minutes.join("／")} 分鐘版本</span></div>
     </section>
-    <section class="item-card single sh-card" aria-label="目前練習">
-      <div><div class="tags">${tag(practiceText, practice.status === "submitted" ? "success" : "mute")} ${tag(`預估 ${practice.minutes.join("／")} 分鐘`, "mute", "clock")}</div>
-      <h3>${escape(practice.title)}</h3></div>
-      <div class="actions">${practiceAction}</div>
+    <aside class="jl-panel sh-progress" aria-labelledby="sh-progress-title"><h2 id="sh-progress-title">我的學習進度</h2>
+      <div class="sh-progress-number"><strong>${track.doneCount}<span>／${track.total}</span></strong><span>個單元已完成</span></div>
+      <div class="sh-bar" role="progressbar" aria-label="單元完成進度" aria-valuenow="${track.percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(0, Math.min(100, track.percent))}%"></i></div>
+      <div class="sh-progress-meta"><span>${track.percent}% 完成</span><span>${submissions.length} 份作品</span></div>
+      <h3>正在累積的技能</h3>${skillTreeView(skills.map(s => ({ skillId: s.id, name: s.name, lit: s.lit })), "sh", true)}
+      ${link("my-results", `查看我的成果 ${icon("external")}`, "text")}
+    </aside></div>
+    <section class="jl-panel sh-milestone" aria-labelledby="sh-milestone-title"><img src="gacha-machine.webp" alt="Lucky Life 水晶扭蛋機" width="130" height="130" loading="lazy">
+      <div><p class="jl-overline">學習里程碑</p><h2 id="sh-milestone-title">完成練習，為小屋添一件收藏。</h2><p>${draw ? `已解鎖 ${eligibility.available} 次抽取資格，看看會遇見什麼。` : collection.ownedCount ? `已收藏 ${collection.ownedCount}／${collection.total} 件物品，前往成果頁擺放收藏。` : `完成這條學習路徑後，即可解鎖里程碑抽取。`}</p></div>
+      <div class="sh-milestone-action">${draw ? button("journey-draw", `抽取收藏 ${icon("capsule")}`, "primary", { id: escape(draw.id) }) : link("my-results", collection.ownedCount ? "看看狐狸的小屋" : "查看成果與收藏", "secondary")}</div>
     </section>
-    <section class="item-card single sh-card" aria-label="技能節點"><h3>技能節點</h3><ul class="sh-skills">${skillList}</ul></section>
-    <section class="item-card single sh-card" aria-label="抽取與收藏">
-      <h3>里程碑抽取與收藏</h3>
-      <p>收藏 ${collection.ownedCount}／${collection.total}　·　可用抽取資格 ${eligibility.available} 次</p>
-      <div class="actions">${draw ? button("journey-draw", "抽取收藏", "primary", { id: draw.id }) : button("journey-draw", "完成第 3 個單元即可抽取", "secondary", { disabled: true })}
-      ${link("my-results", "前往我的成果")}</div>
-    </section>
-    ${works ? `<section class="item-card single sh-card" aria-label="已提交作品"><h3>已提交作品</h3><ul class="sh-works">${works}</ul></section>` : ""}
   </div>`;
 }
