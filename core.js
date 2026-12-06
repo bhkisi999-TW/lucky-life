@@ -2,6 +2,7 @@
 // 負責人：主視覺。各頁面都會用到這個檔案，要修改請先在 PR 說明。
 import { icon } from "./icons.js";
 import { newState, apply, balance, preferencePayload } from "./model.js";
+import { normalizeJourney } from "./journey.js";
 
 export const app = document.querySelector("#app");
 export const dialog = document.querySelector("#dialog");
@@ -39,14 +40,16 @@ export const escape = value => String(value ?? "").replace(/[&<>"']/g, char => (
 export function loadState(fallback = newState()) {
   try {
     const local = JSON.parse(localStorage.getItem(key));
-    return local && Array.isArray(local.ledger) && Array.isArray(local.runs) && Array.isArray(local.vouchers) ? local : fallback;
+    if (!(local && Array.isArray(local.ledger) && Array.isArray(local.runs) && Array.isArray(local.vouchers))) return fallback;
+    normalizeJourney(local);
+    return local;
   } catch {
     return fallback;
   }
 }
 export function reloadState() { state = loadState(); }
 
-export async function mutate(input) {
+export async function mutate(input, { quiet = false } = {}) {
   const transaction = () => {
     const candidate = input.type === "reset" ? newState() : structuredClone(loadState(state));
     const result = input.type === "reset" ? null : apply(candidate, input);
@@ -63,7 +66,7 @@ export async function mutate(input) {
   const result = navigator.locks
     ? await navigator.locks.request(key, transaction)
     : transaction();
-  render();
+  if (!quiet) render();
   if (!localSupported) say("目前瀏覽器無法儲存，請在關閉頁面前複製需要保留的成果。");
   return result;
 }
@@ -90,14 +93,22 @@ export function say(text, duration = 4800) {
   toastTimer = setTimeout(() => { toast.textContent = ""; }, duration);
 }
 
+// 網址格式：#頁面 或 #頁面/參數（例如 #scenario/post-draft）
+let defaultView = "home";
+export const setDefaultView = name => { defaultView = name; };
+export const routeParam = () => decodeURIComponent(location.hash.slice(1).split("/")[1] ?? "");
 export function view() {
-  const next = location.hash.slice(1);
-  return pages[next] && next !== "home" ? next : "home";
+  const next = location.hash.slice(1).split("/")[0];
+  return pages[next] && next !== "home" ? next : defaultView;
 }
+
+// 頁首導覽由各功能自己提供（身分不同，導覽不同）
+let navBuilder = null;
+export const registerNav = fn => { navBuilder = fn; };
 
 export function go(next) {
   if (dialog.open) dialog.close();
-  if (view() === next) {
+  if (location.hash.slice(1) === next || (!location.hash && view() === next)) {
     render();
     return;
   }
@@ -106,11 +117,13 @@ export function go(next) {
 
 export function render() {
   const current = view();
+  navBuilder?.(current);
   for (const nav of document.querySelectorAll("[data-view]")) {
     if (nav.dataset.view === current) nav.setAttribute("aria-current", "page");
     else nav.removeAttribute("aria-current");
   }
-  document.querySelector("#header-coins").textContent = balance(state);
+  const coins = document.querySelector("#header-coins");
+  if (coins) coins.textContent = balance(state);
   app.innerHTML = pages[current]();
   document.body.classList.toggle("entry", Boolean(app.querySelector(".entry-screen")));
 }

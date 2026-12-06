@@ -25,7 +25,7 @@ jobs:
       - name: 整理要部署的檔案並加上版本號
         run: |
           mkdir _site
-          tar --exclude=./.git --exclude=./.github --exclude=./_site --exclude=./scripts --exclude=./docs -cf - . | tar -xf - -C _site
+          tar --exclude=./.git --exclude=./.github --exclude=./_site --exclude=./scripts --exclude=./docs --exclude=./tests -cf - . | tar -xf - -C _site
           python3 scripts/stamp-version.py "${GITHUB_SHA::7}" _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

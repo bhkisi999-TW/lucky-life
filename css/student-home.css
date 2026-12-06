@@ -1,0 +1,13 @@
+/* 學員首頁（另一窗負責）。整合窗先放可運作的基本版型，請直接改寫。 */
+.student-home { display: grid; gap: 14px; }
+.sh-card { gap: 12px; }
+.sh-bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
+.sh-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8ff7e4, #c3b0ff, #ffc98a); }
+.sh-units, .sh-skills, .sh-works { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sh-unit { display: flex; align-items: center; gap: 10px; }
+.sh-unit > span:nth-child(2) { flex: 1; }
+.sh-unit-no { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #41305b; font-weight: 800; }
+.sh-unit.locked { opacity: .65; }
+.sh-works li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sh-works small { display: block; color: var(--muted); }
+.sh-skill.lit { color: var(--yellow); }

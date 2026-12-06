@@ -1,0 +1,132 @@
+// 規則測試：node --test tests/
+import test from "node:test";
+import assert from "node:assert/strict";
+import { newState, apply } from "../model.js";
+import { selectStudentHome, selectMyResults, selectTrainerOverview, selectTrainerWorks, workDetail } from "../journey.js";
+
+const T0 = Date.parse("2026-12-06T10:00:00Z");
+const fields = { audience: "第一次接觸 AI 的朋友", topic: "AI 入門體驗日", draft: "想試試 AI，又怕太難？下週六的體驗日專為新手設計，不用寫程式，一小時完成第一個小作品，現場有人陪你一步一步做。", cta: "點連結報名", alt: "", checked: true };
+const J = (s, type, extra = {}, now = T0) => apply(s, { type: `journey:${type}`, ...extra }, now);
+
+test("起點是內容企劃 2／3，尚無資格與收藏", () => {
+  const s = newState();
+  const home = selectStudentHome(s);
+  assert.equal(home.track.doneCount, 2);
+  assert.equal(home.track.percent, 67);
+  assert.deepEqual(home.track.units.map(u => u.status), ["done", "done", "current"]);
+  assert.equal(home.practice.status, "not-started");
+  assert.equal(home.eligibility.available, 0);
+  assert.equal(home.collection.ownedCount, 0);
+  assert.deepEqual(home.skills.map(k => k.lit), [true, true, false]);
+});
+
+test("草稿保留步驟與欄位，狀態變成進行中", () => {
+  const s = newState();
+  J(s, "save-draft", { taskId: "post-draft", step: 1, minutes: 15, fields: { audience: "新手", topic: "體驗日" } });
+  const p = selectStudentHome(s).practice;
+  assert.equal(p.status, "in-progress");
+  assert.equal(p.step, 1);
+  assert.equal(s.journey.flows["post-draft"].fields.audience, "新手");
+  J(s, "save-draft", { taskId: "post-draft", step: 2, fields: { draft: "abc" } });
+  assert.equal(s.journey.flows["post-draft"].fields.audience, "新手", "後存的草稿不能洗掉先前欄位");
+});
+
+test("提交：驗證欄位、完成第 3 單元、點亮技能、解鎖一次資格", () => {
+  const s = newState();
+  assert.throws(() => J(s, "submit", { taskId: "post-draft", fields: { ...fields, draft: "太短" } }), /至少 30 字/);
+  assert.throws(() => J(s, "submit", { taskId: "post-draft", fields: { ...fields, checked: false } }), /勾選/);
+  assert.equal(s.journey.submissions.length, 0, "驗證失敗不能留下資料");
+  J(s, "submit", { taskId: "post-draft", fields });
+  const home = selectStudentHome(s);
+  assert.equal(home.track.doneCount, 3);
+  assert.equal(home.practice.status, "submitted");
+  assert.ok(home.skills.every(k => k.lit));
+  assert.equal(home.eligibility.available, 1);
+  assert.equal(selectMyResults(s).submissions.length, 1);
+});
+
+test("30 分鐘版必須填第二種開頭", () => {
+  const s = newState();
+  J(s, "save-draft", { taskId: "post-draft", minutes: 30, step: 0, fields: {} });
+  assert.throws(() => J(s, "submit", { taskId: "post-draft", fields }), /第二種開頭/);
+  J(s, "submit", { taskId: "post-draft", fields: { ...fields, alt: "第二種開頭：你是不是也覺得 AI 離自己很遠？" } });
+  assert.equal(s.journey.submissions[0].minutes, 30);
+});
+
+test("重複提交只會留下一份，也不會重複發資格", () => {
+  const s = newState();
+  J(s, "submit", { taskId: "post-draft", fields });
+  assert.throws(() => J(s, "submit", { taskId: "post-draft", fields }), /已經提交/);
+  assert.equal(s.journey.submissions.length, 1);
+  assert.equal(s.journey.eligibilities.length, 1);
+  assert.throws(() => J(s, "save-draft", { taskId: "post-draft", step: 1, fields }), /已提交/);
+});
+
+test("抽取：示範固定得到星星燈，同一次資格不能重複抽", () => {
+  const s = newState();
+  assert.throws(() => J(s, "draw", { id: "ms:content-planning:3" }), /沒有可用/);
+  J(s, "submit", { taskId: "post-draft", fields });
+  const r = J(s, "draw", { id: "ms:content-planning:3" });
+  assert.equal(r.collectibleId, "star-lamp");
+  assert.throws(() => J(s, "draw", { id: "ms:content-planning:3" }), /已經抽過/);
+  const res = selectMyResults(s);
+  assert.equal(res.collection.ownedCount, 1);
+  assert.equal(res.eligibility.available, 0);
+  assert.deepEqual(res.tree.decorations.map(d => d.collectibleId), ["star-lamp"]);
+});
+
+test("抽取結果可重現（同樣資料、同樣結果）", () => {
+  const run = () => { const s = newState(); J(s, "submit", { taskId: "post-draft", fields }); return J(s, "draw", { id: "ms:content-planning:3" }).collectibleId; };
+  assert.equal(run(), run());
+});
+
+test("沒有收藏就不能配備；配備可切換", () => {
+  const s = newState();
+  assert.throws(() => J(s, "equip", { id: "star-lamp" }), /尚未收藏/);
+  J(s, "submit", { taskId: "post-draft", fields });
+  J(s, "draw", { id: "ms:content-planning:3" });
+  assert.equal(J(s, "equip", { id: "star-lamp" }).equipped, false);
+  assert.equal(J(s, "equip", { id: "star-lamp" }).equipped, true);
+});
+
+test("三件全配備的示範資料", () => {
+  const s = newState();
+  J(s, "role", { role: "student" });
+  J(s, "preset", { name: "full" });
+  const res = selectMyResults(s);
+  assert.equal(res.collection.ownedCount, 3);
+  assert.ok(res.collection.items.every(i => i.owned && i.equipped));
+  assert.equal(res.submissions.length, 1);
+  assert.equal(res.eligibility.available, 0);
+  assert.equal(s.journey.role, "student", "載入示範資料不能把身分洗掉");
+  J(s, "preset", { name: "start" });
+  assert.equal(selectStudentHome(s).track.doneCount, 2);
+  assert.throws(() => J(s, "preset", { name: "nope" }), /找不到/);
+});
+
+test("培訓端讀到與學員同一筆提交", () => {
+  const s = newState();
+  assert.equal(selectTrainerWorks(s).works.length, 0);
+  J(s, "submit", { taskId: "post-draft", fields });
+  const works = selectTrainerWorks(s).works;
+  assert.equal(works.length, 1);
+  assert.equal(works[0].id, selectMyResults(s).submissions[0].id);
+  assert.equal(workDetail(s, works[0].id).fields.draft, fields.draft);
+  const ov = selectTrainerOverview(s);
+  assert.equal(ov.students[0].doneCount, 3);
+  assert.equal(ov.totals.submissions, 1);
+});
+
+test("單元未完成時不能提交；身分只接受學員／培訓單位", () => {
+  const s = newState();
+  s.journey.done = ["u1"];
+  assert.throws(() => J(s, "submit", { taskId: "post-draft", fields }), /前面的單元/);
+  assert.throws(() => J(s, "role", { role: "admin" }), /請選擇/);
+});
+
+test("舊版存檔（沒有 journey 欄位）會補上預設值", async () => {
+  const { normalizeJourney } = await import("../journey.js");
+  const old = { ledger: [], runs: [], vouchers: [], login: null };
+  normalizeJourney(old);
+  assert.equal(old.journey.done.length, 2);
+});

@@ -1,0 +1,12 @@
+/* 我的成果（另一窗負責）。整合窗先放可運作的基本版型，請直接改寫。 */
+.my-results { display: grid; gap: 14px; }
+.mr-tree, .mr-items, .mr-decos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mr-node { display: flex; align-items: center; gap: 10px; opacity: .7; }
+.mr-node.lit { opacity: 1; color: var(--yellow); }
+.mr-dot { width: 14px; height: 14px; border-radius: 50%; background: #41305b; }
+.mr-node.lit .mr-dot { background: var(--yellow); box-shadow: 0 0 12px var(--yellow); }
+.mr-decos { grid-auto-flow: column; justify-content: start; gap: 8px; }
+.mr-deco { padding: 4px 10px; border-radius: 999px; background: #47311d; color: #ffdc8c; }
+.mr-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mr-item small { display: block; color: var(--muted); }
+.mr-h { font-size: var(--fs-20); margin-top: 6px; }
