@@ -48,7 +48,7 @@ body:has(.jl-student) #toast { color: #fff; background: #332a43; border-color: #
 .sh-welcome p { color: var(--muted); margin-top: 8px; }
 .sh-welcome-art { display: flex; align-items: center; width: 215px; height: 125px; flex: 0 0 auto; position: relative; }
 .sh-welcome-art .sh-capsule { position: relative; width: 100px; height: 100px; object-fit: contain; filter: drop-shadow(0 8px 10px #75619f26); }
-.sh-fox { display: block; position: relative; width: 115px; height: 125px; overflow: hidden; }
+.sh-fox { display: block; position: relative; width: 115px; height: 125px; overflow: hidden; transform: scaleX(-1); } /* 左右翻轉：狐狸朝左看向扭蛋 */
 .sh-fox img { position: absolute; width: 231px; height: 125px; max-width: none; object-fit: fill; left: 0; top: 0; }
 .jl-student .sh-resume { display: flex; align-items: center; gap: 22px; border-color: #d4cadf; }
 .sh-resume-copy { flex: 1; min-width: 0; }
