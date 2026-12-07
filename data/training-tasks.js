@@ -144,9 +144,9 @@ export const TASK_DATA = {
       { key: "after", label: "AI 協作後（含查核）預估分鐘", kind: "text", step: 3, max: 4 },
     ],
     demo: {
-      pain: "統計次數", before: "30", focus: WB_FEEDBACK.focus[0], format: WB_FEEDBACK.format[0], executed: "是", vcount: "2 次", fixed: "是", after: "20",
+      pain: "統計次數", before: "20", focus: WB_FEEDBACK.focus[0], format: WB_FEEDBACK.format[0], executed: "是", vcount: "2 次", fixed: "是", after: "12",
     },
-    demo30: { pain: "提出待查問題", before: "60", focus: WB_FEEDBACK.focus[3], vproduct: "3 次", after: "40" },
+    demo30: { pain: "提出待查問題", before: "40", focus: WB_FEEDBACK.focus[3], vproduct: "3 次", after: "25" },
     summary: f => (f.focus ? `回饋 Skill：${f.focus}` : ""),
   },
 

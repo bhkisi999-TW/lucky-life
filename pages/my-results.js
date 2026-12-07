@@ -4,7 +4,10 @@ import { icon } from "../icons.js";
 import { skillListView } from "./student-home.js";
 
 // 收藏分類：只是畫面上的篩選，不影響資料；飾品變多時用來縮小範圍
-const FILTERS = [["all", "全部"], ["room", "小屋擺設"], ["fox", "狐狸穿戴"]];
+const FILTERS = [["all", "全部"], ["room", "小屋擺設"], ["fox", "狐狸穿戴"], ["rug", "地毯"], ["bg", "特殊背景"]];
+const SLOT_NAMES = { room: "小屋擺設", fox: "狐狸穿戴", rug: "地毯", bg: "特殊背景" };
+// 已經有圖的收藏；其餘還在美術窗口製作，先顯示「圖片製作中」，也不放進小屋
+const HAS_ART = new Set(["observation-plant", "star-lamp", "blue-cape"]);
 let filter = "all";
 let treeOpen = false; // 「其餘技能」展開狀態，重畫畫面時保留
 document.addEventListener("toggle", e => { if (e.target.matches?.(".mr-tree-more")) treeOpen = e.target.open; }, true);
@@ -39,14 +42,15 @@ export function art(id, extra = "") {
   const sprite = { fox: "fox", "star-lamp": "lamp" }[id];
   if (sprite) return `<span class="jl-sprite ${sprite} ${extra}" aria-hidden="true"><img src="${ROOM_ASSETS}" alt="" width="1247" height="1261"></span>`;
   if (id === "blue-cape") return `<span class="jl-sprite cape ${extra}" aria-hidden="true"><img src="img/journey/blue-cape.png" alt="" width="512" height="512"></span>`;
-  return `<span class="jl-sprite plant ${extra}" aria-hidden="true"><img src="img/journey/observation-plant.png" alt="" width="640" height="658"></span>`;
+  if (id === "observation-plant") return `<span class="jl-sprite plant ${extra}" aria-hidden="true"><img src="img/journey/observation-plant.png" alt="" width="640" height="658"></span>`;
+  return `<span class="mr-art-wip ${extra}" aria-hidden="true">圖片製作中</span>`;
 }
 
 // 小屋：初始狐狸沒有披風；取得藍色披風並穿上後，換成穿著深藍短披肩的狐狸。其他收藏擺在小屋裡。
 function foxRoom(decorations) {
   const equipped = decorations.filter(d => d.equipped);
   const cape = equipped.some(d => d.collectibleId === "blue-cape");
-  const props = equipped.filter(d => d.collectibleId !== "blue-cape");
+  const props = equipped.filter(d => d.collectibleId !== "blue-cape" && HAS_ART.has(d.collectibleId) && ["room"].includes(d.slot));
   const names = equipped.map(d => escape(d.name)).join("、");
   const fox = cape
     ? `<span class="jl-sprite fox-cape mr-room-fox" aria-hidden="true"><img src="img/journey/fox-cape.png" alt="" width="384" height="384"></span>`
@@ -77,21 +81,21 @@ export function myResultsView(vm) {
   const sorted = [...collection.items].sort((a, b) => Number(b.owned) - Number(a.owned)); // 已取得的排前面
   const items = sorted.map(i => `<li class="mr-item ${i.owned ? "owned" : "unowned"}" data-collectible="${escape(i.id)}"${filter !== "all" && i.slot !== filter ? " hidden" : ""}>
     <div class="mr-item-art">${art(i.id)}${!i.owned ? `<span class="mr-item-lock">${icon("lock")}尚未取得</span>` : ""}</div>
-    <div class="mr-item-copy"><h3>${escape(i.name)}</h3><p>${i.slot === "fox" ? "狐狸穿戴" : "小屋擺設"}</p><span class="jl-item-state">${i.owned ? i.equipped ? (i.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用" : "用扭蛋抽取"}</span></div>
+    <div class="mr-item-copy"><h3>${escape(i.name)}</h3><p>${SLOT_NAMES[i.slot] ?? "小屋擺設"}</p><span class="jl-item-state">${i.owned ? i.equipped ? (i.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用" : i.source === "unlock" ? `完成 ${i.unlockSkills} 個技能後解鎖` : "用扭蛋抽取"}</span></div>
     ${i.owned ? button("journey-equip", i.slot === "fox" ? (i.equipped ? "脫下披風" : "讓狐狸穿上") : (i.equipped ? "從小屋收起" : "擺放到小屋"), i.equipped ? "secondary" : "primary", { id: escape(i.id) }) : `<span class="mr-locked-label">${icon("lock")}未收藏</span>`}</li>`).join("");
   // 里程碑扭蛋：抽取入口只在這裡。每格 15 分鐘，兩格一顆，三顆對應三件收藏
-  const status = milestone.allOwned ? "收藏已全部集齊"
+  const status = milestone.allOwned ? "扭蛋已全部抽完"
     : draw ? `可抽取 ${eligibility.available} 次`
     : milestone.canEarnMore ? `再 ${milestone.needMinutes} 分鐘可抽下一顆`
     : "這一輪開放的技能都完成了，沒有更多抽取";
   const mAction = draw && !milestone.allOwned ? button("journey-draw", "抽取收藏", "primary", { id: escape(draw.id) })
     : milestone.canEarnMore && practice.available ? button(practice.status === "in-progress" ? "journey-continue" : "journey-start", `還差 ${milestone.needMinutes} 分鐘・前往練習`, "secondary", { id: escape(practice.taskId) }) : "";
   const slotCard = sl => `<li class="mr-slot ${sl.state}" data-slot="${sl.index}" data-state="${sl.state}"><span class="mr-slot-item${sl.state === "drawn" ? "" : " q"}">${sl.state === "drawn" ? art(sl.collectibleId) : "？"}</span>
-    <span class="mr-slot-cells" aria-hidden="true"><i class="${sl.cells > 0 ? "f" : ""}"></i><i class="${sl.cells > 1 ? "f" : ""}"></i></span>
+    <span class="mr-slot-cells" aria-hidden="true"><i class="${sl.cells > 0 ? "f" : ""}"></i></span>
     <small>${sl.minutes} 分鐘</small><span class="mr-slot-state">${sl.state === "drawn" ? escape(sl.collectibleName) : sl.state === "ready" ? "可抽取" : "尚未解鎖"}</span></li>`;
   const roomNote = equipped.length ? `使用中：${equipped.map(d => escape(d.name)).join("、")}`
     : collection.ownedCount ? "選擇下方收藏，擺放到狐狸的小屋。"
-    : "小屋還是空的。練習累計滿 30 分鐘，就能抽第一顆扭蛋，拿到第一件收藏。";
+    : "小屋還是空的。練習累計滿 15 分鐘，就能抽第一顆扭蛋；完成第一個技能還會直接得到觀察盆栽。";
   const earnedBadges = badges.filter(b => b.earned).length;
   const pct = im.avgBefore ? Math.max(4, Math.round(im.avgAfter / im.avgBefore * 100)) : 0;
   const impact = `<section class="jl-panel mr-impact" aria-labelledby="mr-impact-title"><div class="jl-section-title"><h2 id="mr-impact-title">AI 導入前後</h2><span class="jl-pill">自填估計</span></div>
@@ -119,8 +123,8 @@ export function myResultsView(vm) {
     <section class="jl-panel mr-home" aria-labelledby="mr-house-title"><div class="mr-home-room"><div class="jl-section-title"><h2 id="mr-house-title">狐狸的小屋</h2><span class="jl-pill">已使用 ${equipped.length} 件</span></div>
       ${foxRoom(tree.decorations)}<p class="mr-room-note">${roomNote}</p></div>
       <div class="mr-milestone"><img class="mr-machine" src="gacha-machine.webp" alt="" width="900" height="900"><h3>里程碑扭蛋</h3><p class="mr-ms-status" data-eligible="${draw ? "1" : "0"}">${status}</p>
-        <ol class="mr-slots" aria-label="扭蛋進度：每 15 分鐘 1 格，每 30 分鐘抽 1 顆">${milestone.slots.map(slotCard).join("")}</ol>
-        <p class="mr-ms-meta">累計 ${milestone.totalMinutes}／${milestone.maxMinutes} 分鐘・已取得 ${progress.collection.owned}／${progress.collection.total} 件收藏<br>每 15 分鐘 1 格，每 30 分鐘抽 1 顆，三顆全抽到就集滿。</p>${mAction}</div>
+        <ol class="mr-slots" aria-label="扭蛋進度：每 15 分鐘抽 1 顆，共 12 顆">${milestone.slots.map(slotCard).join("")}</ol>
+        <p class="mr-ms-meta">累計 ${milestone.totalMinutes}／${milestone.maxMinutes} 分鐘・已取得 ${progress.collection.owned}／${progress.collection.total} 件收藏<br>每 15 分鐘抽 1 顆，12 顆全抽到就集滿；另有 4 件在完成技能時直接解鎖。</p>${mAction}</div>
     </section>
     ${vm.cards.length ? `<section class="jl-panel mr-cards" aria-labelledby="mr-cards-title"><div class="jl-section-title"><h2 id="mr-cards-title">我的工作流程卡</h2><span class="jl-muted">${vm.cards.length} 張</span></div>
       <ul class="mr-card-list">${vm.cards.map(c => `<li class="mr-card" data-card="${escape(c.taskId)}"><span class="jl-pill">${escape(c.code)}</span><strong>${escape(c.name)}</strong>${button("journey-card", "查看或修改", "secondary", { id: escape(c.taskId) })}</li>`).join("")}</ul></section>` : ""}

@@ -109,42 +109,56 @@ test("自動檢查有問題仍可提交，結果隨作品保留", () => {
   assert.equal(workDetail(s, sub.id).checks[0].status, "warn");
 });
 
-test("練習時間累積：每滿 30 分鐘解鎖 1 次抽取，15 分鐘版算 15", () => {
+test("練習時間累積：每滿 15 分鐘解鎖 1 次抽取，每個技能最多算 30 分鐘", () => {
   const s = newState();
-  submit(s, "m04", 15);
-  let m = selectMyResults(s).milestone;
-  assert.equal(m.totalMinutes, 15); assert.equal(m.cells, 1); assert.equal(m.available, 0); assert.equal(m.needMinutes, 15);
-  submit(s, "m05", 15);
-  m = selectMyResults(s).milestone;
-  assert.equal(m.totalMinutes, 30); assert.equal(m.available, 1);
-  assert.equal(m.canEarnMore, true, "還有開放的技能可做");
-  submit(s, "m01", 15);
-  m = selectMyResults(s).milestone;
-  assert.equal(m.totalMinutes, 45);
-  assert.equal(m.canEarnMore, true);
-  submit(s, "m02", 15);
-  m = selectMyResults(s).milestone;
-  assert.equal(m.totalMinutes, 60);
-  assert.equal(m.canEarnMore, true);
-  submit(s, "m03", 15);
-  m = selectMyResults(s).milestone;
-  assert.equal(m.totalMinutes, 75);
-  assert.equal(m.canEarnMore, true);
-  submit(s, "m06", 15);
-  m = selectMyResults(s).milestone;
-  assert.equal(m.totalMinutes, 90);
-  assert.equal(m.canEarnMore, false, "六個技能都做過，不能再累積");
+  const step = (id, total, avail) => { submit(s, id, 15); const m = selectMyResults(s).milestone; assert.equal(m.totalMinutes, total, id); assert.equal(m.available, avail, id); return m; };
+  let m = step("m04", 15, 1); assert.equal(m.cells, 1); assert.equal(m.needMinutes, 15); assert.equal(m.canEarnMore, true);
+  step("m05", 30, 2); step("m01", 45, 3); step("m02", 60, 4); step("m03", 75, 5);
+  m = step("m06", 90, 6);
+  assert.equal(m.canEarnMore, false, "六個技能都做過 15 分鐘版，現有規則下不能再累積");
+  assert.equal(m.maxMinutes, 180);
+  assert.equal(selectMyResults(s).milestone.slots.length, 12);
 });
 
-test("兩個開放技能都做 30 分鐘版：累計 60 分鐘，2 次抽取", () => {
+test("兩個開放技能都做 30 分鐘版：累計 60 分鐘，4 次抽取", () => {
   const s = newState();
   submit(s, "m04", 30); submit(s, "m05", 30);
   const r = selectMyResults(s);
   assert.equal(r.milestone.totalMinutes, 60);
-  assert.equal(r.milestone.available, 2);
-  assert.deepEqual(r.milestone.slots.map(x => x.state), ["ready", "ready", "locked"]);
+  assert.equal(r.milestone.available, 4);
+  assert.deepEqual(r.milestone.slots.map(x => x.state), [...Array(4).fill("ready"), ...Array(8).fill("locked")]);
   assert.equal(r.progress.skills.lit, 2);
   assert.equal(r.progress.minutes.total, 60);
+});
+
+test("六個技能都做 30 分鐘版：180 分鐘、12 次抽取、4 件固定解鎖，抽取池剛好 12 件", () => {
+  const s = newState();
+  for (const id of ["m01", "m02", "m03", "m04", "m05", "m06"]) submit(s, id, 30);
+  const m = selectMyResults(s).milestone;
+  assert.equal(m.totalMinutes, 180); assert.equal(m.available, 12);
+  const pool = Object.values(COLLECTIBLES).filter(c => c.source === "draw");
+  const unlock = Object.values(COLLECTIBLES).filter(c => c.source === "unlock");
+  assert.equal(Object.keys(COLLECTIBLES).length, 16); assert.equal(pool.length, 12); assert.equal(unlock.length, 4);
+  assert.deepEqual(unlock.map(c => c.unlock.skills), [1, 2, 4, 6]);
+  const got = Array.from({ length: 12 }, (_, i) => J(s, "draw", { id: ELIG(i + 1), roll: 0 }).collectibleId);
+  assert.deepEqual([...got].sort(), pool.map(c => c.id).sort(), "12 次抽完正好是整個抽取池，沒有重複");
+  const r = selectMyResults(s);
+  assert.equal(r.collection.ownedCount, 16); assert.equal(r.milestone.allOwned, true);
+  assert.throws(() => J(s, "draw", { id: ELIG(13) }), /沒有可用/);
+});
+
+test("固定解鎖：完成第 1、2、4、6 個技能時直接取得，不用抽，也不會重複", () => {
+  const s = newState();
+  const owned = () => selectMyResults(s).collection.items.filter(i => i.owned && i.source === "unlock").map(i => i.id);
+  assert.deepEqual(owned(), []);
+  submit(s, "m04", 15); assert.deepEqual(owned(), ["observation-plant"]);
+  submit(s, "m05", 15); assert.deepEqual(owned(), ["observation-plant", "rug-purple"]);
+  submit(s, "m01", 15); assert.equal(owned().length, 2);
+  submit(s, "m02", 15); assert.equal(owned().includes("rug-navy"), true);
+  submit(s, "m03", 15); assert.equal(owned().length, 3);
+  submit(s, "m06", 15); assert.equal(owned().includes("bg-starnight-house"), true);
+  assert.equal(s.journey.collection.length, new Set(s.journey.collection.map(c => c.id)).size);
+  assert.equal(selectMyResults(s).records.every(r => !r.text.includes("抽取扭蛋")), true, "固定解鎖不算抽取紀錄");
 });
 
 test("重複提交只會留下一份，也不會重複發資格", () => {
@@ -152,7 +166,7 @@ test("重複提交只會留下一份，也不會重複發資格", () => {
   submit(s, "m04", 30);
   assert.throws(() => J(s, "submit", { taskId: "m04", fields: demo("m04", 30) }), /已經提交/);
   assert.equal(s.journey.submissions.length, 1);
-  assert.equal(s.journey.eligibilities.length, 1);
+  assert.equal(s.journey.eligibilities.length, 2);
 });
 
 test("抽取：只從還沒拿到的收藏抽；每次資格只能用一次", () => {
@@ -162,14 +176,14 @@ test("抽取：只從還沒拿到的收藏抽；每次資格只能用一次", ()
   const b = J(s, "draw", { id: ELIG(2), roll: 0.0 }).collectibleId;
   assert.notEqual(a, b);
   assert.throws(() => J(s, "draw", { id: ELIG(1) }), /已經抽過/);
-  assert.throws(() => J(s, "draw", { id: ELIG(3) }), /沒有可用/);
-  assert.equal(selectMyResults(s).milestone.available, 0);
+  assert.throws(() => J(s, "draw", { id: ELIG(5) }), /沒有可用/);
+  assert.equal(selectMyResults(s).milestone.available, 2);
 });
 
 test("抽取是等機率隨機：不同的亂數會抽到不同的第一顆", () => {
   const first = roll => { const s = newState(); J(s, "preset", { name: "submitted" }); return J(s, "draw", { id: ELIG(1), roll }).collectibleId; };
-  const ids = Object.keys(COLLECTIBLES);
-  assert.equal(first(0.0), ids[0]); assert.equal(first(0.34), ids[1]); assert.equal(first(0.99), ids[2]);
+  const ids = Object.values(COLLECTIBLES).filter(c => c.source === "draw").map(c => c.id);
+  assert.equal(first(0.0), ids[0]); assert.equal(first(0.34), ids[4]); assert.equal(first(0.99), ids[11]);
 });
 
 test("驗收工具可指定下一顆；用過就恢復隨機；正常狀態是隨機", () => {
@@ -204,17 +218,17 @@ test("驗收用示範狀態：zero／one／two／submitted／full", () => {
   const s = newState();
   J(s, "preset", { name: "one" });
   assert.equal(selectMyResults(s).milestone.totalMinutes, 15);
-  assert.equal(selectStudentHome(s).eligibility.available, 0);
+  assert.equal(selectStudentHome(s).eligibility.available, 1);
   J(s, "preset", { name: "two" });
   assert.equal(selectMyResults(s).milestone.totalMinutes, 30);
-  assert.equal(selectStudentHome(s).eligibility.available, 1);
+  assert.equal(selectStudentHome(s).eligibility.available, 2);
   assert.equal(selectStudentHome(s).currentTaskId, "m01");
   J(s, "preset", { name: "submitted" });
-  assert.equal(selectStudentHome(s).eligibility.available, 2);
-  assert.equal(selectStudentHome(s).collection.ownedCount, 0);
+  assert.equal(selectStudentHome(s).eligibility.available, 4);
+  assert.equal(selectStudentHome(s).collection.ownedCount, 2, "做完 2 個技能：觀察盆栽、紫色地毯已固定解鎖");
   J(s, "preset", { name: "full" });
   const r = selectMyResults(s);
-  assert.equal(r.collection.ownedCount, 3);
+  assert.equal(r.collection.ownedCount, 16);
   assert.equal(r.tree.decorations.every(d => d.equipped), true);
   assert.equal(r.eligibility.available, 0);
   J(s, "preset", { name: "zero" });
@@ -303,12 +317,12 @@ test("身分只接受學員／培訓單位；舊版存檔會補上預設值，�
   assert.deepEqual(legacy.journey.collection, []);
 });
 
-test("完整測試者環境：2 份作品、3 次抽取都未使用，可抽齊三件收藏", () => {
+test("完整測試者環境：2 份作品、12 次抽取都未使用，可抽齊抽取池 12 件", () => {
   const s = newState(); J(s, "preset", { name: "tester" });
   assert.equal(s.journey.submissions.length, 2);
-  assert.equal(s.journey.eligibilities.filter(e => !e.usedAt).length, 3);
-  const got = [0.1, 0.5, 0.9].map((roll, i) => J(s, "draw", { id: ELIG(i + 1), roll }).collectibleId);
-  assert.equal(new Set(got).size, 3);
+  assert.equal(s.journey.eligibilities.filter(e => !e.usedAt).length, 12);
+  const got = Array.from({ length: 12 }, (_, i) => J(s, "draw", { id: ELIG(i + 1), roll: (i * 7 % 12) / 12 }).collectibleId);
+  assert.equal(new Set(got).size, 12);
 });
 
 test("AI 工作台規則模擬：M05 第一次輸出故意錯、修正後正確；M04 的 C01 source 先錯後對", async () => {
@@ -431,4 +445,17 @@ test("換成另一個分鐘版：從第 1 步重新開始，不沿用上一版�
   J(s, "save-draft", { taskId: "m01", minutes: 30, fields: { pain: "整理回饋" } });
   assert.equal(s.journey.flows.m01.step, 2, "同一版本繼續存草稿不會被重置");
   assert.equal(s.journey.flows.m01.fields.fixed, "是");
+});
+
+test("換版本後切回原版本：恢復原本的步驟與答案，另一版的草稿也各自保留", () => {
+  const s = newState();
+  J(s, "save-draft", { taskId: "m01", minutes: 15, step: 3, fields: { pain: "統計次數", vcount: "2 次", fixed: "是" } });
+  J(s, "save-draft", { taskId: "m01", minutes: 30, step: 1, fields: { pain: "整理回饋" } });
+  assert.equal(s.journey.flows.m01.step, 1);
+  J(s, "save-draft", { taskId: "m01", minutes: 15 });
+  let f = s.journey.flows.m01;
+  assert.equal(f.minutes, 15); assert.equal(f.step, 3); assert.equal(f.fields.vcount, "2 次"); assert.equal(f.fields.pain, "統計次數");
+  J(s, "save-draft", { taskId: "m01", minutes: 30 });
+  f = s.journey.flows.m01;
+  assert.equal(f.step, 1); assert.equal(f.fields.pain, "整理回饋"); assert.equal(f.fields.vcount, "");
 });

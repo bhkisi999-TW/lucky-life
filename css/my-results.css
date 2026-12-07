@@ -183,13 +183,14 @@
 .mr-empty h3, .mr-work-top h3 { text-wrap: balance; }
 
 /* 里程碑扭蛋：三組（每組 2 格＝30 分鐘＝1 顆） */
-.mr-slots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; width: 100%; }
+.mr-slots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; width: 100%; }
 .mr-slot { display: grid; gap: 6px; justify-items: center; padding: 10px 6px; border-radius: 12px; background: #fff; min-width: 0; }
 .mr-slot-item { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; border: 2px solid #d9cfe8; background: #fff; }
 .mr-slot-item .jl-sprite { width: 100%; margin: 0; }
 .mr-slot-item.q { background: #e9e2f2; color: #8b8398; font-weight: 800; font-size: 20px; border-style: dashed; }
 .mr-slot.ready .mr-slot-item { border-color: #e0a42c; background: #fff4da; color: #8a5a12; box-shadow: 0 0 0 4px #ffd77855; }
-.mr-slot-cells { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; width: 100%; }
+.mr-slot-cells { display: grid; grid-template-columns: 1fr; gap: 3px; width: 100%; }
+.mr-art-wip { display: grid; place-items: center; width: 100%; aspect-ratio: 1; font-size: 11px; color: var(--muted); background: #efe8f6; border: 1px dashed #cdbfe0; border-radius: 8px; text-align: center; }
 .mr-slot-cells i { height: 10px; border-radius: 4px; background: #ddd5ea; }
 .mr-slot-cells i.f { background: #8f6bc4; }
 .mr-slot small { font-size: 12px; color: var(--muted); }

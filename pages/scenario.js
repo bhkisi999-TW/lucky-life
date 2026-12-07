@@ -11,7 +11,7 @@ function scenario() {
   const rows = task.minutes.map(m => `<label class="sc-time-row"><input type="radio" name="minutes" value="${m}"${m === minutes ? " checked" : ""}><span class="sc-time-name">${m} 分鐘</span><span class="sc-time-tag">可開始</span></label>`).join("");
   const goal = m => { const v = versionOf(task, m); return `<div class="sc-goal" data-minutes="${m}"><h3>本次學習目標</h3><p>${escape(v.aiSteps)}</p><p class="jl-muted">${escape(v.title)}：${escape(v.deliverable)}</p></div>`; };
   const action = p.status === "submitted" ? `<p class="jl-muted">你已提交這份練習。</p>${link("my-results", "到我的成果查看", "primary")}`
-    : p.status === "in-progress" ? `${button("journey-begin", "繼續練習", "primary", { id: task.id })}<span class="jl-muted">已保留草稿，會回到第 ${p.step + 1} 步。</span>`
+    : p.status === "in-progress" ? `${button("journey-begin", "繼續練習", "primary", { id: task.id })}<span class="jl-muted">已保留草稿：選回原本的分鐘版會回到第 ${p.step + 1} 步；選另一個分鐘版會從第 1 步開始。</span>`
     : button("journey-begin", "開始練習", "primary", { id: task.id });
   return `<div class="jl-student jl-side scenario-page">
     ${contextBar()}
@@ -33,8 +33,8 @@ registerActions({
   "journey-begin": async id => {
     const picked = document.querySelector("#minutes-group input:checked")?.value;
     const flow = state.journey.flows[id];
-    const changed = picked && flow && Number(picked) !== flow.minutes; // 換成另一個分鐘版就從第 1 步開始
-    await mutate({ type: "journey:save-draft", taskId: id, step: changed ? 0 : flow?.step ?? 0, minutes: picked ? Number(picked) : flow?.minutes });
+    const changed = picked && flow && Number(picked) !== flow.minutes; // 換版時由規則決定回到哪一步（原版草稿恢復、新版從第 1 步）
+    await mutate({ type: "journey:save-draft", taskId: id, ...(changed ? {} : { step: flow?.step ?? 0 }), minutes: picked ? Number(picked) : flow?.minutes });
     go(`${entryOf(id, picked ? Number(picked) : flow?.minutes)}-${id}`);
   },
 });

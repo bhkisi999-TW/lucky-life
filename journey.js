@@ -20,17 +20,33 @@ export const TRACK = {
 // 排列順序即成果樹的顯示順序。技能與收藏沒有對應關係：收藏只由里程碑扭蛋隨機取得。
 export const SKILLS = Object.fromEntries(SKILL_ROWS.map(s => [s.id, { id: s.id, name: s.name, code: s.code }]));
 
-// slot：room＝擺放在小屋；fox＝狐狸穿戴（初始狐狸沒有披風，取得並穿上後才會穿）
-export const COLLECTIBLES = {
-  "observation-plant": { id: "observation-plant", name: "觀察盆栽", slot: "room" },
-  "star-lamp": { id: "star-lamp", name: "星星燈", slot: "room" },
-  "blue-cape": { id: "blue-cape", name: "藍色披風", slot: "fox" },
-};
+// slot：room＝擺放在小屋；fox＝狐狸穿戴；rug＝地毯；bg＝特殊背景
+// source：draw＝練習時間累積後抽取；unlock＝完成指定數量的技能時直接解鎖（unlock.skills）
+// art：false＝圖片還在美術窗口製作，畫面先顯示「圖片製作中」，不放進小屋
+export const COLLECTIBLES = Object.fromEntries([
+  ["observation-plant", "觀察盆栽", "room", { source: "unlock", unlock: { skills: 1 }, art: true }],
+  ["star-lamp", "星星燈", "room", { source: "draw", art: true }],
+  ["sand-hourglass", "暖砂沙漏", "room", { source: "draw" }],
+  ["forest-star-mug", "森林星光陶杯", "room", { source: "draw" }],
+  ["star-notebook", "星紋手帳", "room", { source: "draw" }],
+  ["star-compass", "星途羅盤", "room", { source: "draw" }],
+  ["starnight-lamp", "星夜月燈", "room", { source: "draw" }],
+  ["moonboat-lamp", "月舟燈", "room", { source: "draw" }],
+  ["blue-cape", "藍色披風", "fox", { source: "draw", art: true }],
+  ["forest-beret", "森林青綠貝雷帽", "fox", { source: "draw" }],
+  ["wine-beret", "酒紅貝雷帽", "fox", { source: "draw" }],
+  ["orange-scarf", "暖橘圍巾", "fox", { source: "draw" }],
+  ["traveler-pack", "旅人小背包", "fox", { source: "draw" }],
+  ["rug-purple", "紫色地毯", "rug", { source: "unlock", unlock: { skills: 2 } }],
+  ["rug-navy", "深藍色地毯", "rug", { source: "unlock", unlock: { skills: 4 } }],
+  ["bg-starnight-house", "星夜小屋", "bg", { source: "unlock", unlock: { skills: 6 } }],
+].map(([id, name, slot, o]) => [id, { id, name, slot, art: false, ...o }]));
+export const SLOT_NAMES = { room: "小屋擺設", fox: "狐狸穿戴", rug: "地毯", bg: "特殊背景" };
 
-// 扭蛋規則：練習時間累積，每滿 30 分鐘解鎖 1 次抽取（15 分鐘版算 15、30 分鐘版算 30）；
-// 每格 15 分鐘，6 格（90 分鐘）剛好對應 3 次抽取、3 件收藏。
-// 每次只從「還沒拿到」的收藏裡等機率隨機抽。
-export const GACHA = { cellMinutes: 15, drawMinutes: 30, cells: 6, draws: 3 };
+// 扭蛋規則：練習時間累積，每滿 15 分鐘解鎖 1 次抽取；每個技能最多算 30 分鐘，六個技能最多 180 分鐘＝12 次抽取。
+// 抽取池是 12 件（擺飾 7、穿戴 5），每次從「還沒拿到」的裡面等機率隨機抽；
+// 另外 4 件（觀察盆栽、兩張地毯、星夜小屋）不用抽，完成第 1、2、4、6 個技能時直接解鎖。
+export const GACHA = { cellMinutes: 15, drawMinutes: 15, cells: 12, draws: 12, perSkillMax: 30 };
 
 const CLIENT = "練習用模擬資料";
 
@@ -123,9 +139,15 @@ export function validateSubmission(task, flow) {
   return f;
 }
 
-export const minutesOf = j => j.submissions.reduce((sum, x) => sum + (Number(x.minutes) || 0), 0);
+// 每個技能最多算 30 分鐘（之後可補做另一個分鐘版，補到 30 就封頂）
+export const minutesOf = j => {
+  const per = {};
+  for (const x of j.submissions) per[x.skillId] = (per[x.skillId] || 0) + (Number(x.minutes) || 0);
+  return Object.values(per).reduce((sum, m) => sum + Math.min(m, GACHA.perSkillMax), 0);
+};
 
-// 累積每滿 30 分鐘解鎖 1 次抽取；資格 id 固定（ms:minutes:1、2、3），重複呼叫不會多發
+// 累積每滿 15 分鐘解鎖 1 次抽取；資格 id 固定（ms:minutes:1…12），重複呼叫不會多發。
+// 同時依「已完成技能數」把固定解鎖的收藏放進收藏（不用抽）。
 function unlockMilestones(j, now) {
   const earned = Math.min(Math.floor(minutesOf(j) / GACHA.drawMinutes), GACHA.draws);
   for (let n = 1; n <= earned; n++) {
@@ -134,12 +156,15 @@ function unlockMilestones(j, now) {
       j.eligibilities.push({ id, milestoneId: id, label: `累計 ${n * GACHA.drawMinutes} 分鐘`, unlockedAt: now, usedAt: null, resultId: null });
     }
   }
+  for (const c of Object.values(COLLECTIBLES)) {
+    if (c.source === "unlock" && j.done.length >= c.unlock.skills && !j.collection.some(o => o.id === c.id)) j.collection.push({ id: c.id, at: now, equipped: true });
+  }
 }
 
 // 驗收用示範狀態（這一輪開放 M04、M05 兩個技能）：
 // zero＝第一次使用（0／6）；one＝M04 做 15 分鐘版（累計 15 分鐘）；
-// two＝M04 做 30 分鐘版（累計 30 分鐘，可抽 1 次），接著自己做 M05；
-// submitted＝M04、M05 都做 30 分鐘版（累計 60 分鐘，2 次抽取都還沒抽）；full＝三件收藏全配備
+// two＝M04 做 30 分鐘版（累計 30 分鐘，可抽 2 次），接著自己做 M05；
+// submitted＝M04、M05 都做 30 分鐘版（累計 60 分鐘，4 次抽取都還沒抽，已解鎖 2 件固定收藏）；full＝16 件收藏全配備
 export const PRESETS = ["zero", "one", "two", "submitted", "full", "tester"];
 function seed(j, now, plan) {
   plan.forEach(([unitId, minutes], i) => {
@@ -159,20 +184,19 @@ function preset(j, name, now) {
   if (name === "submitted" || name === "full") seed(j, now, [["m04", 30], ["m05", 30]]);
   if (name === "tester") seed(j, now, [["m04", 30], ["m05", 15]]); // 預期成果：M05 用新版 AI 工作台（15 分鐘）
   if (name === "tester") {
-    // 完整測試者：兩份作品已提交；累計只有 45 分鐘，所以補足示範資格到 3 次，可以抽齊全部收藏
+    // 完整測試者：兩份作品已提交；累計只有 45 分鐘，所以補足示範資格到 12 次，可以抽齊全部抽取池
     for (let n = j.eligibilities.length + 1; n <= GACHA.draws; n++) {
       j.eligibilities.push({ id: `ms:minutes:${n}`, milestoneId: `ms:minutes:${n}`, label: "驗收示範資格", unlockedAt: now - 1800e3, usedAt: null, resultId: null });
     }
   }
   if (name === "full") {
-    // 這一輪只開放兩個技能（最多 60 分鐘），為了驗收收藏另補一筆示範資格
-    const ids = Object.keys(COLLECTIBLES);
-    while (j.eligibilities.length < ids.length) {
-      const n = j.eligibilities.length + 1;
+    // 這一輪的練習最多 60 分鐘，為了驗收收藏，補足示範資格到 12 次，抽取池全抽完，並加上固定解鎖的收藏
+    const drawIds = Object.values(COLLECTIBLES).filter(c => c.source === "draw").map(c => c.id);
+    for (let n = j.eligibilities.length + 1; n <= GACHA.draws; n++) {
       j.eligibilities.push({ id: `ms:minutes:${n}`, milestoneId: `ms:minutes:${n}`, label: "驗收示範資格", unlockedAt: now - 1800e3, usedAt: null, resultId: null });
     }
-    j.eligibilities.forEach((e, i) => { e.usedAt = now - 1800e3 + i; e.resultId = ids[i]; });
-    j.collection = ids.map(id => ({ id, at: now - 1800e3, equipped: true }));
+    j.eligibilities.forEach((e, i) => { e.usedAt = now - 1800e3 + i; e.resultId = drawIds[i]; });
+    j.collection = Object.keys(COLLECTIBLES).map(id => ({ id, at: now - 1800e3, equipped: true }));
   }
 }
 
@@ -212,11 +236,15 @@ export function applyJourney(state, input, now = Date.now()) {
       if (!unlocked(j, task)) throw new Error(NOT_OPEN);
       const prev = j.flows[task.id] ?? {};
       const minutes = task.minutes.includes(Number(input.minutes)) ? Number(input.minutes) : prev.minutes ?? task.minutes[0];
-      // 換成另一個分鐘版：兩個版本的題目與答案不同，所以從第 1 步重新開始，不沿用上一版的進度與答案
+      // 換成另一個分鐘版：兩個版本的題目與答案不同，所以不沿用上一版的進度與答案；
+      // 上一版的草稿另外收起來（drafts），切回去時原樣恢復
       const switched = prev.minutes != null && prev.minutes !== minutes;
-      const base = switched ? { step: 0, fields: {} } : prev;
+      const drafts = { ...prev.drafts };
+      if (switched) drafts[prev.minutes] = { step: prev.step, fields: prev.fields };
+      const base = switched ? drafts[minutes] ?? { step: 0, fields: {} } : prev;
+      if (switched) delete drafts[minutes];
       const step = Math.min(Math.max(Number(input.step ?? base.step ?? 0) | 0, 0), stepsOf(task, minutes).length - 1);
-      j.flows[task.id] = { step, minutes, fields: clean(task, { ...base.fields, ...input.fields }), updatedAt: now };
+      j.flows[task.id] = { step, minutes, fields: clean(task, { ...base.fields, ...input.fields }), drafts, updatedAt: now };
       return j.flows[task.id];
     }
     case "journey:fill-demo": {
@@ -263,8 +291,8 @@ export function applyJourney(state, input, now = Date.now()) {
       if (!e) throw new Error("目前沒有可用的抽取資格。");
       if (e.usedAt) throw new Error("這次資格已經抽過了。");
       // 只從還沒拿到的收藏裡抽，等機率；驗收工具可以指定下一顆（用過就清掉）
-      const pool = Object.keys(COLLECTIBLES).filter(id => !j.collection.some(c => c.id === id));
-      if (!pool.length) throw new Error("收藏已全部集齊。");
+      const pool = Object.values(COLLECTIBLES).filter(c => c.source === "draw" && !j.collection.some(o => o.id === c.id)).map(c => c.id);
+      if (!pool.length) throw new Error("可抽取的收藏已全部集齊。");
       const roll = Number.isFinite(input.roll) && input.roll >= 0 && input.roll < 1 ? input.roll : seeded(`${STUDENT.id}:${e.id}`)();
       const result = pool.includes(j.nextPrize) ? j.nextPrize : pool[Math.floor(roll * pool.length)];
       j.nextPrize = null;
@@ -308,7 +336,7 @@ function skillsOf(j) {
 function collectionOf(j) {
   const items = Object.values(COLLECTIBLES).map(c => {
     const own = j.collection.find(o => o.id === c.id);
-    return { id: c.id, name: c.name, slot: c.slot, owned: Boolean(own), equipped: Boolean(own?.equipped) };
+    return { id: c.id, name: c.name, slot: c.slot, source: c.source, unlockSkills: c.unlock?.skills ?? 0, art: c.art, owned: Boolean(own), equipped: Boolean(own?.equipped) };
   });
   return { ownedCount: items.filter(i => i.owned).length, total: items.length, items };
 }
@@ -383,7 +411,7 @@ export const BADGES = [
 ];
 function recordsOf(j) {
   const subs = j.submissions.map(s => ({ at: iso(s.submittedAt), time: s.submittedAt, text: `提交 Skill：${s.title}（${s.minutes} 分鐘版）` }));
-  const draws = j.collection.map(c => ({ at: iso(c.at), time: c.at, text: `抽取扭蛋：獲得「${COLLECTIBLES[c.id]?.name ?? c.id}」` }));
+  const draws = j.collection.filter(c => COLLECTIBLES[c.id]?.source !== "unlock").map(c => ({ at: iso(c.at), time: c.at, text: `抽取扭蛋：獲得「${COLLECTIBLES[c.id]?.name ?? c.id}」` }));
   return [...subs, ...draws].sort((a, b) => b.time - a.time).map(({ time, ...r }) => r);
 }
 
@@ -393,14 +421,14 @@ export function selectMyResults(state) {
   const skills = skillsOf(j);
   const elig = eligibilityOf(j);
   const used = j.eligibilities.filter(e => e.usedAt).length;
-  // 扭蛋進度：每格 15 分鐘，6 格＝3 組；每組 2 格＝1 次抽取
+  // 扭蛋進度：每 15 分鐘 1 格＝1 次抽取，最多 12 格
   const total = minutesOf(j);
   const earned = Math.min(Math.floor(total / GACHA.drawMinutes), GACHA.draws);
   const cells = Math.min(Math.floor(total / GACHA.cellMinutes), GACHA.cells);
-  const reachable = total + TRACK.units.filter(u => u.open && !j.done.includes(u.id)).length * 30;
+  const reachable = total + TRACK.units.filter(u => u.open && !j.done.includes(u.id)).length * GACHA.perSkillMax;
   const slots = Array.from({ length: GACHA.draws }, (_, k) => {
     const e = j.eligibilities.find(x => x.id === `ms:minutes:${k + 1}`);
-    return { index: k + 1, minutes: (k + 1) * GACHA.drawMinutes, cells: e ? 2 : Math.max(0, Math.min(2, cells - 2 * k)), state: e ? (e.usedAt ? "drawn" : "ready") : "locked", collectibleId: e?.resultId ?? null, collectibleName: e?.resultId ? COLLECTIBLES[e.resultId]?.name ?? "" : "" };
+    return { index: k + 1, minutes: (k + 1) * GACHA.drawMinutes, cells: e ? 1 : 0, state: e ? (e.usedAt ? "drawn" : "ready") : "locked", collectibleId: e?.resultId ?? null, collectibleName: e?.resultId ? COLLECTIBLES[e.resultId]?.name ?? "" : "" };
   });
   return {
     className: CLASS_NAME,
@@ -421,7 +449,7 @@ export function selectMyResults(state) {
     },
     milestone: {
       totalMinutes: total, cells, totalCells: GACHA.cells, slots,
-      available: elig.available, used, allOwned: col.ownedCount >= col.total,
+      available: elig.available, used, allOwned: Object.values(COLLECTIBLES).filter(c => c.source === "draw").every(c => j.collection.some(o => o.id === c.id)),
       needMinutes: earned >= GACHA.draws ? 0 : GACHA.drawMinutes - (total % GACHA.drawMinutes),
       canEarnMore: earned < GACHA.draws && reachable >= (earned + 1) * GACHA.drawMinutes,
       maxMinutes: GACHA.draws * GACHA.drawMinutes,
