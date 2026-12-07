@@ -52,7 +52,7 @@ registerActions({
     const f = state.feedback;
     const reports = state.runs.filter(run => run.status === "completed");
     return copy([
-      "Lucky Life 人生扭蛋｜試玩回饋",
+      "Lucky Life｜試玩回饋",
       `完成 ${reports.length} 件（示範 ${reports.filter(run => run.report.sample).length} 件）｜兌換 ${state.vouchers.length} 件`,
       `名稱理解度｜${clarityChoices[f.clarity - 1]}`,
       `推薦資源｜${relevanceChoices[f.relevance - 1]}`,
