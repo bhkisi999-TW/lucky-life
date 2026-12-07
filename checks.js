@@ -45,6 +45,16 @@ export const CHECKS = {
     ...(f.fixed === "是" ? [] : ["還沒有加入驗算規則並重新執行。"]),
   ],
   m03_wb_skill: f => (f.focus && f.format ? [] : ["還沒有選分析目標或輸出格式。"]),
+  // AI 實戰工作台（M06）：逐欄比對 A、B 值，清點實際變因數
+  m06_wb_verify: f => [
+    ...(f.vcnt15 === "2 個" ? [] : ["S01 的主標題與按鈕文字不同，實際變因數是 2。"]),
+    ...(f.fixed === "是" ? [] : ["還沒有加入驗算規則並重新執行。"]),
+  ],
+  m06_wb30_verify: f => [
+    ...(f.vcnt30 === "3 個" ? [] : ["S02 的按鈕文字、按鈕顏色與主視覺不同，實際變因數是 3。"]),
+    ...(f.fixed === "是" ? [] : ["還沒有加入驗算規則並重新執行。"]),
+  ],
+  m06_wb_skill: f => (f.focus && f.format ? [] : ["還沒有選分析目標或輸出格式。"]),
   // AI 實戰工作台（M04）：逐欄查出 C01 的 source 大小寫錯誤；30 分鐘版另診斷 X01
   m04_wb_verify: f => [
     ...(f.vurl === "utm_source 大小寫：Instagram 應為 instagram" ? [] : ["C01 連結的錯誤是 utm_source 大小寫（Instagram 應為 instagram）。"]),

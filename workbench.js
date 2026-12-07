@@ -1,6 +1,6 @@
 // AI 實戰工作台的規則模擬（純函式，可在 node 直接測試）。
 // 這裡的「AI」是寫死的規則，不是即時模型；畫面上必須標示。數字與網址取自培訓單位試算表的素材（M04、M05）。
-import { WB_OPTIONS, WB_UTM, WB_FEEDBACK, WB_COPY, WB_INTENT } from "./data/training-tasks.js";
+import { WB_OPTIONS, WB_UTM, WB_FEEDBACK, WB_COPY, WB_INTENT, WB_AB } from "./data/training-tasks.js";
 
 const NOW = "11-23 至 11-29", PREV = "11-16 至 11-22";
 export const WB_PERIOD = NOW;
@@ -237,7 +237,84 @@ I03／資訊型／不符合 I01、I02，且包含「怎麼」或「如何」，�
     "把分類規則和簡報格式存起來，換關鍵字時重新判讀。",
   ],
 };
-const SIMS = { m01: SIM_M01, m02: SIM_M02, m03: SIM_M03 };
+
+// ---- M06：單變因 A/B。實際變因數＝A、B 值不同的欄位數；第一次輸出少算（15：S01；30：S02）
+export const AB_DESIGNS = {
+  S01: { planned: "主標題", rows: [["主標題", "認識社群貼文規劃", "練習社群貼文規劃"], ["按鈕文字", "查看課程內容", "查看練習內容"], ["按鈕顏色", "深藍", "深藍"], ["主視覺代號", "素材甲", "素材甲"], ["到達頁代號", "課程頁甲", "課程頁甲"]] },
+  S02: { planned: "按鈕顏色", rows: [["主標題", "認識社群貼文規劃", "認識社群貼文規劃"], ["按鈕文字", "查看課程內容", "查看練習內容"], ["按鈕顏色", "深藍", "暖橘"], ["主視覺代號", "素材甲", "素材乙"], ["到達頁代號", "課程頁甲", "課程頁甲"]] },
+};
+export const abCount = id => AB_DESIGNS[id].rows.filter(r => r[1] !== r[2]).length;
+const SIM_M06 = {
+  table(minutes, fault, f) {
+    const swap = String(f?.format || "").startsWith("數量在前");
+    const rows = Object.keys(AB_DESIGNS).slice(0, minutes === 30 ? 2 : 1).map(id => {
+      const wrong = fault && id === (minutes === 30 ? "S02" : "S01");
+      const n = String(wrong ? 1 : abCount(id));
+      return swap ? [n, id, AB_DESIGNS[id].planned] : [id, AB_DESIGNS[id].planned, n];
+    });
+    return { head: swap ? ["實際變因數", "設計 ID", "預定測試變因"] : ["設計 ID", "預定測試變因", "實際變因數"], rows };
+  },
+  prompt(minutes, f, fixed) {
+    const focus = f.focus || WB_AB.focus[0], format = f.format || WB_AB.format[0];
+    const lines = Object.entries(AB_DESIGNS).flatMap(([id, d]) => d.rows.map(r => `${id}／${r.join("／")}`)).join("\n");
+    return `你是行銷工作流程助手。以下資料都是模擬資料。
+本次目標：${focus}
+輸出格式：${format}
+本次只使用以下指定資料列：${minutes === 30 ? "S01、S02" : "S01"} 的全部版本差異列、預定變因列與共同設定。其他列即使列於素材庫，也不可納入本次輸出或統計。
+
+素材庫：
+某課程品牌 A｜活動頁版本差異表（模擬資料）
+每列為 設計 ID／欄位／A 組／B 組
+${lines}
+
+預定測試變因與主要指標：
+S01／主標題／活動頁按鈕點擊率
+S02／按鈕顏色／活動頁按鈕點擊率
+
+共同設定：兩個設計分開檢查，不互相比較；正式測試預定以訪客為單位隨機等分 A、B 組。本題沒有實際流量或測試結果。
+
+完整規則：
+- 本題限定「單變因」：每個設計的 A、B 組只能有一個欄位不同，且必須是預定測試變因。
+- 以素材列出的欄位為計數單位。同一欄位不論改幾個字，都只計一個變因；不同欄位各計一個。
+- A、B 文字或代號完全相同記為 0，不同記為 1；實際變因數為各欄位差異記號加總。
+- 修正建議保留預定變因的 B 組值，其餘不同欄位還原為 A 組值。
+- 本題無流量數據，不計算點擊率或宣稱勝出版本。
+
+工作要求：
+依上述規則，逐欄比較每個設計的 A、B 值，列出實際變因數。依設計 ID 排列，另附保留預定變因的還原建議。各設計分開檢查，不把不同設計當成兩組版本。沒有實測結果，不推論成效或勝負。
+依選定格式輸出表格，並附一句包含資料 ID 的觀察。${fixed ? "\n驗算規則：重新逐欄比對 A、B 值，相同記零、不同記一，再加總；只有實際變因數等於一，且該變因就是預定變因時，才符合本題單變因要求。" : ""}`;
+  },
+  observation(minutes, f, fixed) {
+    if (!fixed) return "觀察：查核表已產生。請逐欄比對 A、B 的實際值，不要只數「預定測試變因」。";
+    return minutes === 30
+      ? "S01 改動主標題與按鈕文字，S02 改動按鈕文字、顏色與主視覺；兩個原始設計都不符合本題單變因要求。還原建議：S01 保留 B 組主標題，將按鈕文字還原為「查看課程內容」；S02 保留 B 組暖橘色按鈕，將按鈕文字還原為「查看課程內容」、主視覺還原為「素材甲」。"
+      : "S01 同時改動主標題與按鈕文字，原始設計不符合本題單變因要求。還原建議：S01 保留 B 組主標題，將 B 組按鈕文字還原為「查看課程內容」；還原後只剩主標題不同。";
+  },
+  questions(minutes) {
+    return minutes === 30
+      ? [{ key: "vcnt30", text: "逐欄對照 S02 的原始差異表，A、B 組實際改了幾個變因？", options: WB_AB.vcnt30, correct: "3 個",
+          ok: "答對了！S02 的按鈕文字、按鈕顏色與主視覺不同：0＋1＋1＋1＋0＝3 個變因，不符合本題單變因要求。請按「加入驗算規則並重新執行」，再核對修正表。", bad: "請逐欄比較 A、B 的實際值；不要只數「預定測試變因」，也不要把同一欄改掉的字數當成變因數。" }]
+      : [{ key: "vcnt15", text: "逐欄對照 S01 的原始差異表，A、B 組實際改了幾個變因？", options: WB_AB.vcnt15, correct: "2 個",
+          ok: "答對了！S01 的主標題與按鈕文字不同，其餘相同：1＋1＋0＋0＋0＝2 個變因，不符合本題單變因要求。請按「加入驗算規則並重新執行」，再核對修正表。", bad: "請逐欄比較 A、B 的實際值；不要只數「預定測試變因」，也不要把同一欄改掉的字數當成變因數。" }];
+  },
+  fixLabel: "加入驗算規則並重新執行",
+  fixedNote: minutes => minutes === 30 ? "已重新執行，S02 的實際變因數現在是 3。" : "已重新執行，S01 的實際變因數現在是 2。",
+  meta(minutes) {
+    return { skill: "單變因測試設計與差異查核", runLabel: "執行變因查核（模擬 AI）",
+      situation: [minutes === 30 ? "兩個活動頁設計的 A/B 版本" : "一個活動頁設計的 A/B 版本", "主管想檢查活動頁的單一設計改動，但要先確認兩組版本沒有同時改動其他項目。請先確認你的工作目標。"],
+      focusTitle: "分析目標", formatTitle: "輸出格式",
+      pain: WB_AB.pain, focus: WB_AB.focus, format: WB_AB.format,
+      rule: "固定人工查核：逐欄比對 A、B 值，確認還原後只剩預定變因；正式上線前另確認分組、埋點與測試計畫。",
+      check: "逐欄比對 A、B 值，修正被少算的實際變因數", runTitle: "在平台內執行與驗證", runIntro: "按下執行，不需要開其他 AI 網站。第一次執行故意留了一個錯，請你逐欄比對原始差異表。" };
+  },
+  coach: [
+    "先說清楚這次只想檢查哪個設計改動。",
+    "把兩組版本逐欄列出，別只寫看起來差不多。",
+    "一欄一欄比，再確認改動只有預定的那一項。",
+    "把差異檢查和還原規則一起保存，之後換版本也能用。",
+  ],
+};
+const SIMS = { m01: SIM_M01, m02: SIM_M02, m03: SIM_M03, m06: SIM_M06 };
 
 // 回傳 { head, rows, note }：fault＝true 是模擬 AI 第一次的錯誤輸出，讓學員練習查核
 export function wbTable(taskId, minutes, fault = false, f = {}) {

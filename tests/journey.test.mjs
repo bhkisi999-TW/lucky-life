@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { newState, apply } from "../model.js";
 import { selectStudentHome, selectMyResults, selectTrainerOverview, selectTrainerWorks, workDetail, skillDetail, stepsOf, entryOf, demoOf, checklistOf, normalizeJourney, SKILLS, COLLECTIBLES, TASKS, TRACK, CARD_FIELDS } from "../journey.js";
 import { CHECKS } from "../checks.js";
-import { wbTable, intentOf, INTENT_KW } from "../workbench.js";
+import { wbTable, intentOf, INTENT_KW, abCount } from "../workbench.js";
 
 const T0 = Date.parse("2026-12-06T10:00:00Z");
 const J = (s, type, extra = {}, now = T0) => apply(s, { type: `journey:${type}`, ...extra }, now);
@@ -13,14 +13,14 @@ const submit = (s, id, minutes, patch = {}, now = T0) => { J(s, "save-draft", { 
 const ELIG = n => `ms:minutes:${n}`;
 const cardFields = () => Object.fromEntries(CARD_FIELDS.map(d => [d.key, d.example]));
 
-test("第一次使用的學員從 0／6 開始：六個技能、五個開放、沒有進度與收藏", () => {
+test("第一次使用的學員從 0／6 開始：六個技能、全部開放、沒有進度與收藏", () => {
   const s = newState();
   const home = selectStudentHome(s);
   assert.equal(home.track.total, 6);
   assert.equal(home.track.doneCount, 0);
-  assert.deepEqual(home.track.units.map(u => u.status), ["current", "current", "current", "current", "current", "locked"]);
+  assert.deepEqual(home.track.units.map(u => u.status), ["current", "current", "current", "current", "current", "current"]);
   assert.deepEqual(home.skills.map(k => k.code), ["M01", "M02", "M03", "M04", "M05", "M06"]);
-  assert.deepEqual(home.skills.map(k => k.status), ["unlit", "unlit", "unlit", "unlit", "unlit", "soon"]);
+  assert.deepEqual(home.skills.map(k => k.status), ["unlit", "unlit", "unlit", "unlit", "unlit", "unlit"]);
   assert.equal(home.currentTaskId, "m01");
   assert.equal(home.eligibility.available, 0);
   assert.equal(home.collection.ownedCount, 0);
@@ -54,7 +54,7 @@ test("草稿保留步驟與欄位；步驟不會超出該版本的步數；沒�
   assert.equal(s.journey.flows.m05.fields.pain, "重複計算指標", "後存的草稿不能洗掉先前欄位");
   J(s, "save-draft", { taskId: "m04", minutes: 15, step: 9, fields: {} });
   assert.equal(s.journey.flows.m04.step, 3);
-  assert.throws(() => J(s, "save-draft", { taskId: "m06", fields: {} }), /找不到|還沒開放/);
+  assert.throws(() => J(s, "save-draft", { taskId: "m07", fields: {} }), /找不到|還沒開放/);
 });
 
 test("提交：必填、15 分鐘版不要求 30 分鐘欄位、要勾選確認、驗證失敗不留資料", () => {
@@ -129,7 +129,11 @@ test("練習時間累積：每滿 30 分鐘解鎖 1 次抽取，15 分鐘版算 
   submit(s, "m03", 15);
   m = selectMyResults(s).milestone;
   assert.equal(m.totalMinutes, 75);
-  assert.equal(m.canEarnMore, false, "這一輪只開放五個技能，不能再累積");
+  assert.equal(m.canEarnMore, true);
+  submit(s, "m06", 15);
+  m = selectMyResults(s).milestone;
+  assert.equal(m.totalMinutes, 90);
+  assert.equal(m.canEarnMore, false, "六個技能都做過，不能再累積");
 });
 
 test("兩個開放技能都做 30 分鐘版：累計 60 分鐘，2 次抽取", () => {
@@ -236,8 +240,8 @@ test("填入示範答案：停在確認頁、不替學員勾選、不提交；30
 
 test("技能詳情：下一步、未開放、已完成", () => {
   const s = newState();
-  assert.equal(skillDetail(s, "m06").next.state, "closed");
-  assert.equal(skillDetail(s, "m06").status, "soon");
+  assert.equal(skillDetail(s, "m06").next.state, "start");
+  assert.equal(skillDetail(s, "m06").status, "unlit");
   assert.equal(skillDetail(s, "m04").next.state, "start");
   J(s, "save-draft", { taskId: "m04", minutes: 15, step: 1, fields: { pain: "手動拼網址" } });
   assert.equal(skillDetail(s, "m04").next.state, "continue");
@@ -280,8 +284,8 @@ test("培訓端讀到與學員同一筆提交，總覽以開放的技能計算",
   assert.equal(theirs.studentName, "學員 01");
   assert.equal(workDetail(s, mine.id).fields.vtotal, "TWD 257.14");
   const o = selectTrainerOverview(s);
-  assert.equal(o.track.total, 5);
-  assert.equal(o.students[0].percent, 40, "完成 2／5 個開放技能");
+  assert.equal(o.track.total, 6);
+  assert.equal(o.students[0].percent, 33, "完成 2／6 個開放技能");
   assert.equal(o.className, "AI 行銷實戰班");
 });
 
@@ -403,4 +407,28 @@ test("M03 工作台：正確表的意圖與 I01→I02→I03 規則一致，第�
   assert.equal(submit(newState(), "m03", 15).minutes, 15);
   assert.equal(submit(newState(), "m03", 30).minutes, 30);
   assert.equal(CHECKS.m03_wb30_verify({ ...demo("m03", 30), vtrans: "比較型" }).length, 1);
+});
+
+test("M06 工作台：實際變因數由逐欄比對得出，第一次輸出只少算一格", () => {
+  assert.equal(abCount("S01"), 2); assert.equal(abCount("S02"), 3);
+  const n = (m, fault) => wbTable("m06", m, fault).rows.map(r => r[2]);
+  assert.deepEqual(n(15, false), ["2"]); assert.deepEqual(n(15, true), ["1"]);
+  assert.deepEqual(n(30, false), ["2", "3"]); assert.deepEqual(n(30, true), ["2", "1"]);
+  assert.deepEqual(wbTable("m06", 30, false, { format: "數量在前：實際變因數／設計 ID／預定測試變因" }).rows[1], ["3", "S02", "按鈕顏色"]);
+  assert.equal(submit(newState(), "m06", 15).minutes, 15);
+  assert.equal(submit(newState(), "m06", 30).minutes, 30);
+  assert.equal(CHECKS.m06_wb_verify({ ...demo("m06", 15), vcnt15: "1 個" }).length, 1);
+});
+
+test("換成另一個分鐘版：從第 1 步重新開始，不沿用上一版的步驟與答案", () => {
+  const s = newState();
+  J(s, "save-draft", { taskId: "m01", minutes: 15, step: 3, fields: { pain: "統計次數", vcount: "2 次", fixed: "是" } });
+  assert.equal(s.journey.flows.m01.step, 3);
+  J(s, "save-draft", { taskId: "m01", minutes: 30, step: 0 });
+  const f = s.journey.flows.m01;
+  assert.equal(f.minutes, 30); assert.equal(f.step, 0); assert.equal(f.fields.pain, ""); assert.equal(f.fields.vcount, ""); assert.equal(f.fields.fixed, "");
+  J(s, "save-draft", { taskId: "m01", minutes: 30, step: 2, fields: { fixed: "是" } });
+  J(s, "save-draft", { taskId: "m01", minutes: 30, fields: { pain: "整理回饋" } });
+  assert.equal(s.journey.flows.m01.step, 2, "同一版本繼續存草稿不會被重置");
+  assert.equal(s.journey.flows.m01.fields.fixed, "是");
 });

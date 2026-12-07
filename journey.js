@@ -212,8 +212,11 @@ export function applyJourney(state, input, now = Date.now()) {
       if (!unlocked(j, task)) throw new Error(NOT_OPEN);
       const prev = j.flows[task.id] ?? {};
       const minutes = task.minutes.includes(Number(input.minutes)) ? Number(input.minutes) : prev.minutes ?? task.minutes[0];
-      const step = Math.min(Math.max(Number(input.step ?? prev.step ?? 0) | 0, 0), stepsOf(task, minutes).length - 1);
-      j.flows[task.id] = { step, minutes, fields: clean(task, { ...prev.fields, ...input.fields }), updatedAt: now };
+      // 換成另一個分鐘版：兩個版本的題目與答案不同，所以從第 1 步重新開始，不沿用上一版的進度與答案
+      const switched = prev.minutes != null && prev.minutes !== minutes;
+      const base = switched ? { step: 0, fields: {} } : prev;
+      const step = Math.min(Math.max(Number(input.step ?? base.step ?? 0) | 0, 0), stepsOf(task, minutes).length - 1);
+      j.flows[task.id] = { step, minutes, fields: clean(task, { ...base.fields, ...input.fields }), updatedAt: now };
       return j.flows[task.id];
     }
     case "journey:fill-demo": {

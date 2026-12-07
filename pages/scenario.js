@@ -33,7 +33,8 @@ registerActions({
   "journey-begin": async id => {
     const picked = document.querySelector("#minutes-group input:checked")?.value;
     const flow = state.journey.flows[id];
-    await mutate({ type: "journey:save-draft", taskId: id, step: flow?.step ?? 0, minutes: picked ? Number(picked) : flow?.minutes });
+    const changed = picked && flow && Number(picked) !== flow.minutes; // 換成另一個分鐘版就從第 1 步開始
+    await mutate({ type: "journey:save-draft", taskId: id, step: changed ? 0 : flow?.step ?? 0, minutes: picked ? Number(picked) : flow?.minutes });
     go(`${entryOf(id, picked ? Number(picked) : flow?.minutes)}-${id}`);
   },
 });

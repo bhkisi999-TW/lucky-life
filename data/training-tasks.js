@@ -66,6 +66,15 @@ export const WB_INTENT = {
   vtrans: ["資訊型", "比較型", "交易型"],
 };
 
+// M06（單變因 A/B 測試）工作台的點選選項；正確答案由 A、B 欄位逐欄比對得出
+export const WB_AB = {
+  pain: ["釐清測試目標", "清點版本差異", "檢查單變因"],
+  focus: ["確認是否符合單變因", "找出需還原的額外改動"],
+  format: ["編號在前：設計 ID／預定測試變因／實際變因數", "數量在前：實際變因數／設計 ID／預定測試變因"],
+  vcnt15: ["1 個", "2 個", "3 個"],
+  vcnt30: ["1 個", "2 個", "3 個"],
+};
+
 export const TASK_DATA = {
   m01: {
     open: true,
@@ -292,6 +301,89 @@ export const TASK_DATA = {
     },
     demo30: { before: "40", vtrans: "交易型", after: "25" },
     summary: f => (f.focus ? `搜尋意圖 Skill：${f.focus}` : ""),
+  },
+
+  m06: {
+    open: true,
+    skillId: "m06",
+    title: "規劃單變因 A/B 測試",
+    workContext: "主管想檢查活動頁的單一設計改動，但要先確認兩組版本沒有同時改動其他項目。",
+    materials: [
+      { title: "某課程品牌 A｜活動頁版本差異表（模擬資料）", lines: [
+        "每列為 設計 ID／欄位／A 組／B 組",
+        "S01／主標題／認識社群貼文規劃／練習社群貼文規劃",
+        "S01／按鈕文字／查看課程內容／查看練習內容",
+        "S01／按鈕顏色／深藍／深藍",
+        "S01／主視覺代號／素材甲／素材甲",
+        "S01／到達頁代號／課程頁甲／課程頁甲",
+        "S02／主標題／認識社群貼文規劃／認識社群貼文規劃",
+        "S02／按鈕文字／查看課程內容／查看練習內容",
+        "S02／按鈕顏色／深藍／暖橘",
+        "S02／主視覺代號／素材甲／素材乙",
+        "S02／到達頁代號／課程頁甲／課程頁甲"] },
+      { title: "預定測試變因與主要指標", lines: [
+        "每列為 設計 ID／預定測試變因／主要指標",
+        "S01／主標題／活動頁按鈕點擊率",
+        "S02／按鈕顏色／活動頁按鈕點擊率"] },
+      { title: "口徑與規則", lines: [
+        "品牌、頁面與素材代稱皆為虛構；圖片僅以文字代號表示，不使用任何圖片或 Logo。",
+        "共同設定：兩個設計分開檢查，不互相比較；正式測試預定以訪客為單位隨機等分 A、B 組，同一訪客固定版本、同時開始與結束，其他流量條件一致。本題沒有實際流量或測試結果。",
+        "本題限定「單變因」：每個設計的 A、B 組只能有一個欄位不同，且必須是預定測試變因。",
+        "以素材列出的欄位為計數單位。同一欄位不論改幾個字，都只計一個變因；不同欄位各計一個。",
+        "A、B 文字或代號完全相同記為 0，不同記為 1；實際變因數為各欄位差異記號加總。",
+        "預定測試變因及主要指標是設計說明，不重複計入版本差異。",
+        "修正建議保留預定變因的 B 組值，其餘不同欄位還原為 A 組值。",
+        "本題無流量數據，不計算點擊率或宣稱勝出版本。",
+        "「只改一個變因」是本練習的要求，不表示所有 A/B 測試都只能比較單一欄位。",
+        "輸出修正的是 AI 對差異數的判讀；原始素材保留不動，修正設計另以建議文字交付，不混成同一次更動。"] },
+    ],
+    sourceNote: "參考比較版本、預先設定目標與隨機分組的概念；本練習的單變因限制、版本與差異計數方式為原創教學設計，未沿用來源的醫療案例。",
+    sources: [
+      { label: "GOV.UK｜A/B testing and other comparative studies", note: "參考比較版本、預先設定目標與隨機分組的概念。", url: "https://www.gov.uk/guidance/ab-testing-comparative-studies" },
+    ],
+    flow: "確認測試目標 → 逐欄比較 A、B 版本 → 清點變因並提出還原建議 → 儲存測試設計查核流程。",
+    versions: {
+      15: {
+        code: "M06-15", title: "建立 AI 輔助單變因測試查核流程", brief: "逐欄比較單一設計的版本差異，找出被漏算的變因。",
+        workbench: true,
+        rows: ["S01"],
+        aiSteps: "2 分理解情境 → 4 分組裝指令 → 5 分平台內執行與驗證 → 4 分儲存與重用。",
+        deliverable: "修正後的變因數查核表、還原建議、一句觀察，以及可重用的 Skill。",
+        checklist: [
+          { text: "已逐欄比對，S01 的實際變因數修正為 2（主標題與按鈕文字）並重新執行。", auto: "m06_wb_verify" },
+          { text: "還原建議保留預定變因，只把額外改動還原；觀察附設計 ID，沒有宣稱測試成效或勝出版本。", auto: null },
+          { text: "目標與格式已保存，下次換版本可重新使用。", auto: "m06_wb_skill" },
+        ],
+      },
+      30: {
+        code: "M06-30", title: "建立 AI 輔助多設計單變因查核流程", brief: "分別比較兩個設計，檢查 AI 是否把多項改動誤判為單變因。",
+        workbench: true,
+        aiSteps: "5 分理解情境 → 8 分組裝指令 → 10 分平台內執行與驗證 → 7 分儲存與重用。",
+        deliverable: "修正後的變因數查核表、還原建議、一句觀察，以及可重用的 Skill。",
+        checklist: [
+          { text: "已逐欄比對，S01、S02 的實際變因數依序修正為 2、3 並重新執行。", auto: "m06_wb30_verify" },
+          { text: "還原建議保留預定變因，只把額外改動還原；觀察附設計 ID，沒有宣稱測試成效或勝出版本。", auto: null },
+          { text: "目標與格式已保存，下次換版本可重新使用。", auto: "m06_wb_skill" },
+        ],
+      },
+    },
+    steps: [{ id: "work", title: "完成測試設計查核" }, AI_STEP, REVIEW_STEP],
+    fields: [
+      { key: "pain", label: "這次要改善的環節", kind: "choice", options: WB_AB.pain, step: 0, max: 20 },
+      { key: "before", label: "原本完成這份測試設計查核需要幾分鐘", kind: "text", step: 0, max: 4 },
+      { key: "focus", label: "分析目標", kind: "choice", options: WB_AB.focus, step: 1, max: 30 },
+      { key: "format", label: "輸出格式", kind: "choice", options: WB_AB.format, step: 1, max: 60 },
+      { key: "executed", label: "已在平台內執行變因查核", kind: "choice", options: ["是"], step: 2, max: 4 },
+      { key: "vcnt15", label: "S01 實際改了幾個變因", kind: "choice", options: WB_AB.vcnt15, step: 2, when: 15, max: 6 },
+      { key: "vcnt30", label: "S02 實際改了幾個變因", kind: "choice", options: WB_AB.vcnt30, step: 2, when: 30, max: 6 },
+      { key: "fixed", label: "已加入驗算規則並重新執行", kind: "choice", options: ["是"], step: 2, max: 4 },
+      { key: "after", label: "AI 協作後（含查核）預估分鐘", kind: "text", step: 3, max: 4 },
+    ],
+    demo: {
+      pain: "檢查單變因", before: "20", focus: WB_AB.focus[0], format: WB_AB.format[0], executed: "是", vcnt15: "2 個", fixed: "是", after: "12",
+    },
+    demo30: { before: "40", vcnt30: "3 個", after: "25" },
+    summary: f => (f.focus ? `A/B 測試 Skill：${f.focus}` : ""),
   },
 
   m04: {
