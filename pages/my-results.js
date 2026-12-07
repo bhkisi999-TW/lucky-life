@@ -18,7 +18,7 @@ function treeView(nodes) {
 }
 export const setCollectionFilter = value => { filter = FILTERS.some(f => f[0] === value) ? value : "all"; };
 
-// 星星燈取自透明素材圖的象限；小屋狐狸用 img/journey/fox-base.webp、fox-cape.webp；藍色披風單品取自首頁狐狸圖 img/mascot/lucky-fox-draw.png。
+// 小屋狐狸用 img/journey/fox-base.webp、fox-cape.webp；藍色披風單品取自首頁狐狸圖 img/mascot/lucky-fox-draw.png。
 // 觀察盆栽取自驗收參考圖（正式素材：img/journey/observation-plant.png，已裁到盆底貼齊圖片底緣）。
 
 // 小屋圖片載入失敗時，改顯示可讀的說明（事件不冒泡，所以用捕獲階段監聽）
@@ -32,21 +32,23 @@ document.addEventListener("error", event => {
 }, true);
 
 const ROOM_BG = "img/journey/room-background.webp";
-const ROOM_ASSETS = "img/journey/room-assets.webp";
+const CABINET = "img/journey/cabinet.webp";
 
 // 收藏的實物圖：收藏卡、小屋、抽到的彈窗都用這一個，新增飾品只要在這裡加一筆
 export function art(id, extra = "") {
   if (id === "fox") return `<span class="jl-sprite fox-base ${extra}" aria-hidden="true"><img src="img/journey/fox-base.webp" alt="" width="1024" height="1024"></span>`;
-  if (id === "star-lamp") return `<span class="jl-sprite lamp ${extra}" aria-hidden="true"><img src="${ROOM_ASSETS}" alt="" width="1247" height="1261"></span>`;
+  if (id === "star-lamp") return `<span class="jl-sprite star-lamp ${extra}" aria-hidden="true"><img src="img/journey/star-lamp.webp" alt="" width="623" height="689"></span>`;
   if (id === "blue-cape") return `<span class="jl-sprite cape ${extra}" aria-hidden="true"><img src="img/journey/blue-cape.png" alt="" width="512" height="512"></span>`;
   return `<span class="jl-sprite plant ${extra}" aria-hidden="true"><img src="img/journey/observation-plant.png" alt="" width="640" height="658"></span>`;
 }
 
-// 小屋：初始狐狸沒有披風；取得藍色披風並穿上後，換成穿著深藍短披肩的狐狸。其他收藏擺在小屋裡。
+// 小屋：初始狐狸沒有披風；取得藍色披風並穿上後，換成穿著深藍短披肩的狐狸。
+// 取得第一件小屋擺設後，左側出現直立收藏櫃（2 欄 4 層），使用中的擺設各有固定格子。
 function foxRoom(decorations) {
   const equipped = decorations.filter(d => d.equipped);
   const cape = equipped.some(d => d.collectibleId === "blue-cape");
-  const props = equipped.filter(d => d.collectibleId !== "blue-cape");
+  const props = equipped.filter(d => d.slot === "room");
+  const cabinet = decorations.some(d => d.slot === "room");
   const names = equipped.map(d => escape(d.name)).join("、");
   const fox = cape
     ? `<span class="jl-sprite fox-cape mr-room-fox" aria-hidden="true"><img src="img/journey/fox-cape.webp" alt="" width="1024" height="1024"></span>`
@@ -55,7 +57,9 @@ function foxRoom(decorations) {
     <p class="mr-room-fallback"><span class="ld">小屋圖片載入中…</span><span class="bk">小屋圖片暫時載入不了。請重新整理頁面；你的收藏仍保留在下方，可照常擺放。</span></p>
     <img class="mr-room-bg" src="${ROOM_BG}" alt="" width="1586" height="992">
     ${fox}
-    ${props.map(d => `<span class="mr-room-prop prop-${escape(d.collectibleId)}">${art(d.collectibleId)}</span>`).join("")}
+    ${cabinet ? `<div class="mr-room-cabinet"><img src="${CABINET}" alt="" width="600" height="1077">
+      ${props.map(d => `<span class="mr-room-prop prop-${escape(d.collectibleId)}">${art(d.collectibleId)}</span>`).join("")}
+    </div>` : ""}
   </div>`;
 }
 
