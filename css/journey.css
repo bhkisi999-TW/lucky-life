@@ -171,7 +171,7 @@ body:has(.jl-student) #app:focus, body:has(.jl-student) #app:focus-visible { out
 .fl-mat summary { cursor: pointer; font-weight: 650; }
 .fl-hint { font-weight: 400; color: var(--muted); font-size: 13px; }
 .fl-checklist { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 8px; }
-.fl-cl { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; border: 1px solid #e6dff0; background: #fff; font-size: 14px; }
+.fl-cl { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; border: 1px solid #e6dff0; background: #fff; font-size: 14px; color: #2b2540; }
 .fl-cl-mark { font-size: 12px; font-weight: 700; }
 .fl-cl.pass { border-color: #b5cca4; background: #f3f8ee; } .fl-cl.pass .fl-cl-mark { color: #426544; }
 .fl-cl.warn { border-color: #e0b97a; background: #fff8ea; } .fl-cl.warn .fl-cl-mark { color: #8a5a12; }

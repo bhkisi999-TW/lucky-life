@@ -154,10 +154,13 @@ function preset(j, name, now) {
   Object.assign(j, newJourney(), { role });
   if (name === "one") seed(j, now, [["m04", 15]]);
   if (name === "two") seed(j, now, [["m04", 30]]);
-  if (name === "submitted" || name === "full" || name === "tester") seed(j, now, [["m04", 30], ["m05", 30]]);
+  if (name === "submitted" || name === "full") seed(j, now, [["m04", 30], ["m05", 30]]);
+  if (name === "tester") seed(j, now, [["m04", 30], ["m05", 15]]); // 預期成果：M05 用新版 AI 工作台（15 分鐘）
   if (name === "tester") {
-    // 完整測試者：兩份作品已提交，另補第 3 筆示範資格，共 3 次抽取，可以抽齊全部收藏
-    j.eligibilities.push({ id: "ms:minutes:3", milestoneId: "ms:minutes:3", label: "驗收示範資格", unlockedAt: now - 1800e3, usedAt: null, resultId: null });
+    // 完整測試者：兩份作品已提交；累計只有 45 分鐘，所以補足示範資格到 3 次，可以抽齊全部收藏
+    for (let n = j.eligibilities.length + 1; n <= GACHA.draws; n++) {
+      j.eligibilities.push({ id: `ms:minutes:${n}`, milestoneId: `ms:minutes:${n}`, label: "驗收示範資格", unlockedAt: now - 1800e3, usedAt: null, resultId: null });
+    }
   }
   if (name === "full") {
     // 這一輪只開放兩個技能（最多 60 分鐘），為了驗收收藏另補一筆示範資格
