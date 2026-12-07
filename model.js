@@ -1,4 +1,5 @@
 import { topics, missions, rarity, coupons } from "./content.js";
+import { newJourney, applyJourney } from "./journey.js";
 
 export const checkinCoins = 5;
 export const paidRerollCoins = 10;
@@ -20,7 +21,7 @@ export function preferencePayload(state) {
 }
 
 export function newState() {
-  return { login: null, profile: null, runs: [], ledger: [], vouchers: [], feedback: null };
+  return { login: null, profile: null, runs: [], ledger: [], vouchers: [], feedback: null, journey: newJourney() };
 }
 
 const taipei = new Intl.DateTimeFormat("en-CA", {
@@ -220,6 +221,7 @@ export function apply(state, input, now = Date.now(), random = Math.random) {
       return state.feedback;
     }
     default:
+      if (String(input.type).startsWith("journey:")) return applyJourney(state, input, now);
       throw new Error("找不到此操作。");
   }
 }

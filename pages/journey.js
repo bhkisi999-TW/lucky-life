@@ -1,0 +1,166 @@
+// 學習旅程總接線：路由、導覽、身分切換，以及兩窗共用的動作（查看作品、抽取、配備）
+// 負責人：整合窗。學員首頁與我的成果的畫面在 pages/student-home.js、pages/my-results.js（另一窗）。
+import { icon } from "../icons.js";
+import { machineHTML, playDraw } from "./gacha-machine.js";
+import { COLLECTIBLES, CARD_FIELDS, TASKS, entryOf, TRACK, PRESETS, currentTaskId, selectStudentHome, selectMyResults, workDetail, skillDetail } from "../journey.js";
+import { DEMO_TOOLS } from "../demo-config.js";
+import {
+  state, dialog, mutate, go, say, escape, fmtDate, tag, button, link, modal,
+  registerPage, registerActions, registerNav, setDefaultView, setDrawing, render,
+} from "../core.js";
+import { studentHomeView } from "./student-home.js";
+import { myResultsView, setCollectionFilter, art } from "./my-results.js";
+import "./identity.js";
+import "./scenario.js";
+import "./flow.js";
+import "./workbench.js";
+import "./card.js";
+import "./trainer.js";
+
+import { role, guard } from "./journey-shared.js";
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+setDefaultView("identity");
+registerPage("student-home", guard("student", () => studentHomeView(selectStudentHome(state))));
+registerPage("my-results", guard("student", () => myResultsView(selectMyResults(state))));
+
+// [網址, 名稱, 圖示, 對應頁面]；工作情境與流程卡會帶到「目前該做的練習」
+const NAV = {
+  student: () => {
+    const cur = currentTaskId(state.journey);
+    // 「工作流程卡」：有草稿先回草稿；沒有就看最近提交的 Skill；都沒有才去目前建議的練習
+    const j = state.journey;
+    const draft = Object.keys(j.flows)[0];
+    const last = [...j.submissions].sort((a, b) => b.submittedAt - a.submittedAt)[0]?.taskId;
+    const tgt = draft ?? last ?? cur;
+    const tgtEntry = entryOf(tgt, j.flows[tgt]?.minutes ?? j.submissions.find(s => s.taskId === tgt)?.minutes);
+    return [
+      ["student-home", "學員首頁", "sparkles", "student-home"],
+      [`scenario-${cur}`, "工作情境", "calendar", "scenario"],
+      ["my-results", "我的成果", "book", "my-results"],
+      [`${tgtEntry}-${tgt}`, "工作流程卡", "list", tgtEntry],
+    ];
+  },
+  trainer: () => [["trainer-overview", "班級總覽", "users", "trainer-overview"], ["trainer-works", "學員作品", "book", "trainer-works"]],
+};
+registerNav(current => {
+  const r = role();
+  const nav = document.querySelector("#main-nav");
+  if (!nav) return;
+  nav.innerHTML = (NAV[r]?.() ?? []).map(([href, label, glyph, view]) =>
+    `<a href="#${href}" data-view="${view}"${current === view ? ' aria-current="page"' : ""}>${icon(glyph)}${label}</a>`).join("");
+  const chip = document.querySelector("#role-chip");
+  if (chip) chip.innerHTML = `${icon("users")}<span>${r === "trainer" ? "培訓單位" : r === "student" ? "學員 01" : "選擇身分"}</span><small>切換</small>`;
+});
+
+const shortLabel = label => label.replace(/（.*?）/g, "").replace(/[？?：:].*$/, "");
+const CHECK_MARK = { pass: "自動檢查通過", warn: "需要檢查", self: "請自行核對" };
+function workModal(id) {
+  const w = workDetail(state, id);
+  if (!w) return say("找不到這份作品。");
+  const task = TASKS[w.taskId];
+  const rows = task.fields.filter(d => w.fields[d.key]).map(d => `<dt>${escape(shortLabel(d.label))}</dt><dd${d.kind === "area" ? ' class="jr-draft"' : ""}>${escape(w.fields[d.key])}</dd>`).join("");
+  const checks = w.checks.length ? `<h3>驗收清單的自動檢查</h3><ul class="fl-checklist">${w.checks.map(c => `<li class="fl-cl ${c.status}"><span class="fl-cl-mark">${CHECK_MARK[c.status]}</span><span>${escape(c.text)}</span>${c.problems.length ? `<ul>${c.problems.map(x => `<li>${escape(x)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ul>` : "";
+  const cardBlock = w.card
+    ? `<h3>工作流程卡</h3><dl class="fl-example">${CARD_FIELDS.map(def => `<dt>${escape(def.label)}</dt><dd>${escape(w.card[def.key] ?? "")}</dd>`).join("")}</dl>`
+    : role() === "student" ? `<div class="actions">${button("journey-card", "整理成工作流程卡", "secondary", { id: w.taskId })}</div>` : `<p class="hint">學員還沒有整理工作流程卡。</p>`;
+  modal(w.title, tag(`${escape(w.studentName)}・${escape(w.code)}`, "rare"), `提交於 ${fmtDate.format(new Date(w.submittedAt))}（${w.minutes} 分鐘版）`,
+    `<div class="jr-work" data-task="${escape(w.taskId)}">
+      <p class="hint">技能：${escape(w.skillName)}</p>
+      ${checks}<h3>學員的答案</h3><dl>${rows}</dl>${cardBlock}
+      <p class="hint">練習用模擬資料。</p>
+    </div>`);
+}
+
+function resultModal(collectibleId) {
+  const c = COLLECTIBLES[collectibleId];
+  modal(`抽到「${c.name}」`, tag("收藏", "gold", "sparkles"), c.slot === "fox" ? "已讓狐狸穿上。" : "已擺放到狐狸的小屋。",
+    `<div class="jr-prize" data-collectible="${c.id}"><span class="jr-prize-halo" aria-hidden="true">${art(c.id)}</span><strong>${c.name}</strong></div>
+     <div class="actions">${button("journey-see-room", "到我的小屋看新飾品", "gold", { glyph: "home" })}</div>`);
+}
+
+function skillModal(id) {
+  const d = skillDetail(state, id);
+  if (!d) return say("找不到這個技能。");
+  const n = d.next;
+  const works = d.works.map(w => `<li class="jr-skill-work"><span>${escape(w.title)}<small>${fmtDate.format(new Date(w.submittedAt))}</small></span>${button("journey-view-work", "查看作品", "secondary", { id: w.id })}</li>`).join("");
+  // 下一步：與學員首頁用同一套單元狀態；技能是否點亮與單元可否開始是兩件事
+  const nextBlock = {
+    start: `<p>可以開始，選 15 或 30 分鐘版。</p><div class="actions">${button("journey-start", "開始練習", "primary", { id: n.taskId })}</div>`,
+    continue: `<p>練習進行中，草稿已保留。</p><div class="actions">${button("journey-continue", "繼續練習", "primary", { id: n.taskId })}</div>`,
+    closed: `<p class="hint">這個技能的練習這一輪還沒開放，開放後會出現在這裡。</p>`,
+    done: d.canUpgrade ? `<p>你已完成 15 分鐘版，可以補做 30 分鐘版（進階）。</p><div class="actions">${button("journey-upgrade", "補做 30 分鐘版", "primary", { id: d.taskId })}</div>` : "",
+  }[n.state];
+  const worksBlock = works ? `<h3>作品</h3><ul class="jr-skill-works">${works}</ul>` : d.lit ? `<h3>作品</h3><p class="hint">這個技能已點亮。</p>` : "";
+  const nextSection = nextBlock ? `<h3>${d.lit ? "接下來" : "下一步"}</h3>${nextBlock}` : "";
+  // 已點亮：作品優先、收藏在後；未點亮：先看下一步，再看（若有的）作品與收藏
+  modal(d.name, tag({ lit: "已點亮", progress: "進行中", unlit: "未點亮", soon: "即將開放" }[d.status], d.lit ? "gold" : "mute"), `${escape(d.code)}${d.minutes ? `・已完成 ${d.minutes} 分鐘版` : ""}`,
+    `<div class="jr-skill" data-skill="${escape(d.skillId)}" data-next="${n.state}">${d.lit ? worksBlock + nextSection : nextSection + worksBlock}</div>`);
+}
+
+async function draw(id) {
+  const j = state.journey;
+  const e = id ? j.eligibilities.find(item => item.id === id) : j.eligibilities.find(item => !item.usedAt);
+  if (!e || e.usedAt) throw new Error("目前沒有可用的抽取資格。");
+  // 先扣掉資格並寫入收藏，再播動畫；重整或連點都不會多抽
+  const roll = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+  const result = await mutate({ type: "journey:draw", id: e.id, roll });
+  if (reduced()) return resultModal(result.collectibleId);
+  modal("扭蛋滾動中…", "", "", `<div class="draw-modal">${machineHTML("扭蛋機正在轉動")}</div>`);
+  setDrawing(true);
+  try { await playDraw(dialog.querySelector(".gm"), result.collectibleId === "blue-cape" ? "limited" : "rare"); } finally { setDrawing(false); }
+  resultModal(result.collectibleId);
+}
+
+// 關閉抽取結果後，前往（或停留在）我的成果，並平滑捲動到「狐狸的小屋」
+function seeRoom() {
+  if (dialog.open) dialog.close();
+  if (location.hash.slice(1) !== "my-results") go("my-results");
+  let tries = 0;
+  const tick = () => {
+    const h = document.querySelector("#mr-house-title");
+    if (!h) { if (tries++ < 60) requestAnimationFrame(tick); return; }
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    h.closest("section")?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    h.setAttribute("tabindex", "-1");
+    h.focus({ preventScroll: true });
+  };
+  requestAnimationFrame(tick);
+}
+
+registerActions({
+  "journey-see-room": seeRoom,
+  "journey-continue": id => go(`${entryOf(id, state.journey.flows[id]?.minutes)}-${id}`),
+  "journey-start": id => go(`scenario-${id}`),
+  "journey-view-work": id => workModal(id),
+  "journey-skill": id => skillModal(id),
+  "journey-draw": id => draw(id),
+  "journey-collection-filter": id => { setCollectionFilter(id); render(); },
+  "journey-equip": async id => { await mutate({ type: "journey:equip", id }); },
+  "journey-switch-role": () => go("identity"),
+  "journey-demo-load": () => hasProgress(state.journey) ? confirmPreset("tester") : applyPreset("tester"),
+  "journey-demo-clear": () => hasProgress(state.journey) ? confirmPreset("zero") : applyPreset("zero"),
+  "journey-preset": name => hasProgress(state.journey) ? confirmPreset(name) : applyPreset(name),
+  "journey-preset-confirm": name => applyPreset(name),
+});
+
+// ---------------------------------------------------------------- 驗收工具（只在示範預覽，開關在 demo-config.js）
+const PRESET_INFO = {
+  zero: ["清除本次示範", "回到第一次使用的學員：沒有進度、作品、收藏，也沒有抽取資格。", "student-home", "已清除，回到 0／6，第一次使用的狀態。"],
+  tester: ["載入預期成果示範", "六個技能都已提交 30 分鐘版，累計 180 分鐘，12 次抽取都還沒抽，已解鎖觀察盆栽、兩張地毯與星夜小屋。可以直接看成果、抽取、擺放收藏，再用右上角切到培訓端看六份作品。", "my-results", "已載入預期成果：6 份作品、12 次抽取尚未使用。"],
+};
+const hasProgress = j => Boolean(j.done.length || j.submissions.length || j.collection.length || j.eligibilities.length || Object.keys(j.flows).length);
+
+function confirmPreset(name) {
+  modal(name === "zero" ? "清除示範資料？" : "載入示範資料？", tag("驗收工具"), PRESET_INFO[name][0],
+    `<p>${PRESET_INFO[name][1]}</p><p class="hint">會取代這台裝置目前的示範進度（點亮 ${state.journey.done.length}／${TRACK.units.length} 個技能、作品 ${state.journey.submissions.length} 份、收藏 ${state.journey.collection.length} 件）。</p>
+     <div class="actions">${button("journey-preset-confirm", name === "zero" ? "確認清除" : "確定載入", "primary", { id: name })}${button("close", "取消", "ghost")}</div>`);
+}
+async function applyPreset(name) {
+  await mutate({ type: "journey:preset", name });
+  await mutate({ type: "journey:role", role: "student" });
+  dialog.close();
+  go(PRESET_INFO[name][2]);
+  say(PRESET_INFO[name][3]);
+}
+if (DEMO_TOOLS) document.querySelectorAll("[data-demo-tool]").forEach(el => { el.hidden = false; });

@@ -1,4 +1,5 @@
 const paths = {
+  home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>',
   wallet: '<path d="M20 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15v12H5a2 2 0 0 1-2-2V6m17 6h-5a2 2 0 0 0 0 4h5"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M9.5 3h5l.7 2.4 2 .9 2.3-.7 2.5 4.3-1.7 1.7v2.2l1.7 1.7-2.5 4.3-2.3-.7-2 .9-.7 2.4h-5l-.7-2.4-2-.9-2.3.7L2 15.5l1.7-1.7v-2.2L2 9.9l2.5-4.3 2.3.7 2-.9Z" transform="translate(1 1) scale(.92)"/>',
   gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12m0-12H8.5A2.5 2.5 0 1 1 11 5.5Zm0 0h3.5A2.5 2.5 0 1 0 13 5.5Z"/>',

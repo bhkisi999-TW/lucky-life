@@ -1,0 +1,134 @@
+# 狐狸的小屋：美術素材紀錄
+
+## 2026-12-07 空屋背景
+
+| 項目 | 內容 |
+|---|---|
+| 來源檔 | `飾品圖片/room-empty.png`（ChatGPT 生成，生成紀錄見同資料夾 `room-empty_生成紀錄.txt`） |
+| 原始尺寸 | 1586×992，不透明 |
+| 輸出 | `img/journey/room-background.png`（原檔複製，1586×992） |
+| 輸出 | `img/journey/room-background.webp`（瀏覽器 canvas 轉檔，品質 0.9，1586×992，約 47 KB；網站實際讀這張） |
+
+### 擺放數值（css/my-results.css）
+
+| 物件 | 數值 | 這次是否更動 |
+|---|---|---|
+| 狐狸 `.mr-room-fox` | width 55%、left 7%、bottom 7% | 否 |
+| 星星燈與小凳 `.prop-star-lamp` | width 43%、right 1%、bottom 5% | 否（負責人決定保持） |
+| 窗台盆栽 `.prop-observation-plant` | width 13%、right 1.5%、bottom 58.9% | 否，在新窗台上仍對得上 |
+| 狐狸腳下陰影 `.mr-room::before` | left 16.4%、width 41.8%、bottom 5.3%、height 9.9% | **新增** |
+
+### 檢查過
+
+- 內建瀏覽器：桌面 1280×900（無收藏、三件全用）、手機 375×812（三件全用）。
+
+### 還沒驗證
+
+- 實體手機、Safari 等其他瀏覽器。
+
+### 已知問題
+
+- 星星燈尖端稍微蓋到窗台邊緣。
+
+## 2026-12-07 小屋狐狸換新版
+
+| 輸出 | 來源檔（`飾品圖片/穿戴與陳列預覽/`） | 原始尺寸 | 輸出尺寸 |
+|---|---|---|---|
+| `img/journey/fox-base.webp`（無配件，約 79 KB） | `00_無配件狐狸_本輪生成基準.png` | 1333×1180 | 1024×1024 |
+| `img/journey/fox-cape.webp`（穿藍披風，約 90 KB） | `03_藍色披風_狐狸穿戴示意_V1.png` | 1333×1180 | 1024×1024 |
+
+- 處理：兩張用同一個裁切框（x 137、y 41、1067×1067），縮到 1024×1024，透明度低於 6 的雜點清除，瀏覽器 canvas 轉 webp（品質 0.92）。
+- 位置與大小沿用 `.mr-room-fox`，沒有改數值。
+- 腳掌完整，解決舊 `fox-cape.png` 腳掌被切平的問題。
+- 不再使用：`img/journey/fox-cape.png`、`room-assets` 左上角的舊狐狸（檔案保留，星星燈仍取自 `room-assets.webp`）。
+- 檢查過：內建瀏覽器桌面 1280×900（穿披風）、手機 375×812（無配件）。實體手機與 Safari 未驗證。
+- 之後的穿戴圖建議以 `00_無配件狐狸` 為共同底圖生成。
+
+## 2026-12-07 直立收藏櫃（取代小圓凳與窗台擺法）
+
+負責人決定：取消小圓凳、星星燈改用單件版收進櫃子、狐狸用「A」位置。以下數值**取代**本文件前面的狐狸、星星燈、盆栽、陰影數值。
+
+| 輸出 | 來源檔（`飾品圖片/`） | 原始尺寸 | 輸出尺寸 |
+|---|---|---|---|
+| `img/journey/cabinet.webp`（約 65 KB） | `cabinet-standing-2cols-4rows.png` | 934×1684 | 600×1077 |
+| `img/journey/star-lamp.webp`（約 49 KB） | `07_星星燈_單件版.png` | 1374×1145 | 623×689 |
+
+- 處理：裁到物件邊緣、清除透明度低於 6 的雜點、瀏覽器 canvas 轉 webp（品質 0.92）。
+
+| 物件 | 數值 |
+|---|---|
+| 狐狸 `.mr-room-fox` | width 47.2%、left 29.8%、bottom 5.2% |
+| 狐狸腳下陰影 `.mr-room::before` | left 37.8%、width 35.9%、bottom 4.4%、height 7.8% |
+| 櫃子 `.mr-room-cabinet` | left 0.9%、top 5.7%、width 30.3% |
+| 格子內擺設 `.mr-room-prop` | width 36%、height 18.4%（相對櫃子） |
+| 欄中心 | 左 27.5%、右 72.5% |
+| 層板（bottom，相對櫃子） | 第 1 層 74.35%；第 2～4 層依序約 52.2%、30.9%、8.2%（尚未使用） |
+| 收藏卡星星燈 | width 64%、margin-top 5% |
+
+- 櫃子在取得第一件小屋擺設後才出現；收起擺設時櫃子留著、格子空著。
+- 目前只有盆栽（第 1 層左）與星星燈（第 1 層右）。新增擺設時要在 `art()` 加圖、在 CSS 指定格子。
+- 不再使用：`img/journey/room-assets.png`、`room-assets.webp`（檔案保留）。
+- 檢查過：內建瀏覽器桌面 1280×900（全新狀態、2 件擺設）、手機 375×812（2 件擺設）、收藏卡。
+- 未驗證：實體手機、Safari、抽到星星燈的彈窗。
+- 發現（本次未改）：收藏卡的觀察盆栽底部被裁掉一些。
+
+## 2026-12-07 成就徽章（尚未接入頁面）
+
+來源：`飾品圖片/成就徽章/` 同名檔案，原始與輸出尺寸皆 512×512 透明 PNG。
+處理：只清除透明度低於 6 的雜點，其餘像素不變；原檔的附加資訊（metadata）沒有帶過來。
+
+| 徽章 | 已達成 | 未達成（灰階） | 圖案 |
+|---|---|---|---|
+| 第一份 Skill | `img/badges/badge-first-skill.png` | `img/badges/badge-first-skill-locked.png` | 嫩芽 |
+| 查錯高手 | `img/badges/badge-bug-hunter.png` | `img/badges/badge-bug-hunter-locked.png` | 放大鏡與勾 |
+| M04 完成 | `img/badges/badge-m04-done.png` | `img/badges/badge-m04-done-locked.png` | 串接的方塊與星星 |
+| M05 完成 | `img/badges/badge-m05-done.png` | `img/badges/badge-m05-done-locked.png` | 長條圖與箭頭 |
+
+## 2026-12-07 其餘 13 件飾品圖（只放進 img/，尚未接入頁面）
+
+處理：透明度低於 6 的雜點清除，瀏覽器 canvas 轉 webp（品質 0.92；星夜小屋 0.9）。輸出都在 `img/journey/`。
+單件圖裁到物件邊緣（留 4px），長邊縮到 640。檔名是暫定的英文代號。
+
+| 飾品 | 輸出檔 | 來源檔（`飾品圖片/`） | 原始尺寸 | 輸出尺寸 |
+|---|---|---|---|---|
+| 暖砂沙漏 | `hourglass.webp` | `01_暖砂沙漏_待驗收.png` | 1448×1086 | 417×640 |
+| 森林星光陶杯 | `forest-mug.webp` | `08_森林星光陶杯_V1.png` | 1254×1254 | 640×526 |
+| 星紋手帳 | `star-notebook.webp` | `09_星紋手帳_V1.png` | 1254×1254 | 393×640 |
+| 星途羅盤 | `compass.webp` | `10_星途羅盤_V1.png` | 1254×1254 | 520×640 |
+| 星夜月燈（8 號） | `moon-lamp.webp` | `14_星夜月燈_8號_單件_V1.png` | 1254×1254 | 483×640 |
+| 月舟燈（9 號，保留淡光暈） | `moon-boat-lamp.webp` | `15_月舟燈_9號_單件_V1.png` | 1254×1254 | 573×640 |
+| 森林青綠貝雷帽 | `green-beret.webp` | `05_森林青綠貝雷帽_V2_待修邊.png` | 1536×1024 | 640×408 |
+| 酒紅貝雷帽 | `wine-beret.webp` | `06_酒紅貝雷帽_V2_待修邊.png` | 1536×1024 | 640×404 |
+| 暖橘圍巾（單件） | `scarf.webp` | `11_暖橘圍巾_V1.png` | 1254×1254 | 568×640 |
+| 暖橘圍巾（穿在狐狸上） | `fox-scarf.webp` | `穿戴與陳列預覽/04_暖橘圍巾_狐狸穿戴示意_V1.png` | 1333×1180 | 1024×1024 |
+| 旅人小背包（單件） | `backpack.webp` | `12_旅人小背包_V1.png` | 1254×1254 | 544×640 |
+| 旅人小背包（穿在狐狸上） | `fox-backpack.webp` | `穿戴與陳列預覽/05_旅人小背包_狐狸穿戴示意_V1.png` | 1333×1180 | 1024×1024 |
+| 紫色地毯 | `rug-purple.webp` | `rug-purple.png` | 1024×1024 | 922×384 |
+| 深藍地毯 | `rug-navy.webp` | `rug-navy.png` | 1024×1024 | 922×384 |
+| 星夜小屋背景 | `room-starry.webp` | `room-starry-empty.png` | 1585×992 | 1585×992 |
+
+- 狐狸穿戴圖和 `fox-base.webp` 用同一個裁切框（x 137、y 41、1067×1067），可直接替換。
+- 帽子疊在狐狸圖上（相對正方形狐狸框）：
+  - 青綠帽：left 37.0%、top 12.0%、width 39.9%
+  - 酒紅帽：left 35.3%、top 9.8%、width 41.9%
+- 已看圖確認：15 張在深色底上的樣子、兩頂帽子疊在圍巾與背包狐狸上。尚未在網站畫面中驗證。
+
+## 2026-12-07 16 件收藏接上小屋顯示
+
+收藏 id 由整合窗口提供。`foxRoom()` 只看 id，不看資料裡的 `slot`。
+
+| id | 圖檔（`img/journey/`） | 小屋位置 |
+|---|---|---|
+| `observation-plant`、`star-lamp` | 沿用 | 櫃子第 1 層左、右 |
+| `starnight-lamp`、`moonboat-lamp` | `moon-lamp`、`moon-boat-lamp` | 第 2 層左、右 |
+| `sand-hourglass`、`forest-star-mug` | `hourglass`、`forest-mug` | 第 3 層左、右（杯子高度 13.7%） |
+| `star-notebook`、`star-compass` | `star-notebook`、`compass` | 第 4 層左、右 |
+| `blue-cape`、`orange-scarf`、`traveler-pack` | `fox-cape`、`fox-scarf`、`fox-backpack` | 狐狸本體，一次一件 |
+| `forest-beret`、`wine-beret` | `green-beret`、`wine-beret` | 疊在狐狸上 |
+| `rug-purple`、`rug-navy` | 同名 | left 18.9%、top 74.5%、width 68.9%、height 25% |
+| `bg-starnight-house` | `room-starry` | 取代背景 |
+
+- 同一類同時有兩件「使用中」時，只顯示收藏清單中排在前面的一件；互斥規則要由整合窗口處理。
+- 收藏卡：新飾品圖用 `.jl-sprite.item`，四邊留 7%。
+- 檢查方式：整合分支還沒有新飾品，所以在內建瀏覽器用臨時資料呼叫 `myResultsView()`（桌面 1280×900、手機 375×812），另確認真實的空小屋畫面。25 項測試通過。
+- 未驗證：用真正的扭蛋與穿脫按鈕操作新飾品、抽取彈窗、實體手機、Safari。

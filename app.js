@@ -9,6 +9,7 @@ import "./pages/gacha.js";
 import "./pages/missions.js";
 import "./pages/wallet.js";
 import "./pages/results.js";
+import "./pages/journey.js";
 import "./effects.js";
 
 // 跨頁面共用的動作
