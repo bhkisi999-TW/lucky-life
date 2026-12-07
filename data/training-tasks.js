@@ -12,19 +12,12 @@ export const SKILL_ROWS = [
   { id: "m06", code: "M06", name: "規劃單變因 A/B 測試" },
 ];
 
-const AI_RECORD = "附一組使用過的提示或指令、AI 輸出摘錄及人工查核結果。指出對照的素材 ID、資料列或欄位；若採用原輸出，寫明核對結果。";
 const ONET_SEARCH = {
   label: "O*NET OnLine｜Search Marketing Strategists（13-1161.01）",
   note: "Tasks｜結合關鍵字研究與其他資料理解意圖、規劃數位內容、追蹤與報告、分析網路指標及進行 A/B 優化。",
   url: "https://www.onetonline.org/link/summary/13-1161.01",
 };
 
-// 每個任務共用的「AI 協作記錄」欄位（每個版本都要附）
-const aiFields = step => [
-  { key: "prompt", label: "使用過的提示或指令", kind: "area", step, rows: 4, min: 8, max: 600, ph: "把你實際貼給 AI 的提示貼在這裡" },
-  { key: "aiOut", label: "AI 輸出摘錄", kind: "area", step, rows: 4, min: 8, max: 600, ph: "貼上 AI 回覆中和作答有關的部分" },
-  { key: "human", label: "人工查核結果", kind: "area", step, rows: 4, min: 8, max: 600, ph: "寫出你對照了哪個素材 ID、資料列或欄位；若採用原輸出，寫明核對結果" },
-];
 // AI 實戰工作台的固定四步（15 分鐘版：2／4／5／4 分鐘）
 export const WB_STEPS = [{ id: "situation", title: "理解情境" }, { id: "prompt", title: "組裝指令" }, { id: "run", title: "執行與驗證" }, { id: "save", title: "儲存 Skill" }];
 export const WB_OPTIONS = {
@@ -32,18 +25,19 @@ export const WB_OPTIONS = {
   focus: ["降低轉換成本（CPA）", "比較點擊率（CTR）"],
   format: ["重點摘要＋表格", "主管決策建議＋表格"],
   verified: ["NT$200", "NT$250", "NT$400"],
+  vtotal: ["TWD 257.14", "TWD 300.00", "TWD 219.44"],
+};
+// M04（UTM 追蹤連結）工作台的點選選項；正確答案取自試算表素材（C01、X01）
+export const WB_UTM = {
+  pain: ["手動拼網址", "核對參數有沒有漏", "渠道命名不一致"],
+  focus: ["以渠道字典為準（source／medium／content）", "以原網址保留為準（lang 等既有參數）"],
+  format: ["連結＋參數表", "追蹤表（含查核狀態）"],
+  vurl: ["lang=zh-tw 被漏掉", "utm_source 大小寫：Instagram 應為 instagram", "utm_medium 應為 social"],
+  x01: ["只有 source 大小寫不對", "source 大小寫、campaign 值，以及缺少 utm_content", "只有缺少 utm_content"],
 };
 const AI_STEP = { id: "ai", title: "記錄 AI 協作與查核" };
 const REVIEW_STEP = { id: "review", title: "核對驗收清單並提交" };
 
-const C01 = "https://example.com/workshop?lang=zh-tw&utm_source=instagram&utm_medium=organic_social&utm_campaign=ai_workshop&utm_content=bio";
-const C02 = "https://example.com/workshop?lang=zh-tw&utm_source=line&utm_medium=messaging&utm_campaign=ai_workshop&utm_content=broadcast";
-const C03 = "https://example.com/workshop?lang=zh-tw&utm_source=newsletter&utm_medium=email&utm_campaign=ai_workshop&utm_content=hero";
-const AI_DEMO = {
-  prompt: "請依素材一的活動值與渠道對照，為指定渠道產生追蹤連結，保留原網址的 lang 參數，並分列每個參數與可能的錯誤。（示範資料）",
-  aiOut: "AI 回覆了完整連結與參數表，並提醒 source 要用小寫。（示範資料）",
-  human: "對照素材一的活動值與渠道對照逐欄核對，lang 與各 UTM 值都和素材一致，採用 AI 輸出。（示範資料）",
-};
 
 export const TASK_DATA = {
   m04: {
@@ -63,47 +57,45 @@ export const TASK_DATA = {
     flow: "確認網址與命名 → 逐筆加參數 → 解析核對 → 交付追蹤表。",
     versions: {
       15: {
-        code: "M04-15", title: "產生一條可解析的追蹤連結", brief: "為 C01 建立連結，保留原參數 lang。",
-        aiSteps: "3 分拆解命名 → 5 分請 AI 依 C01 起草網址並分列參數 → 5 分用網址解析器或逐欄比對 → 2 分記錄結果。",
-        deliverable: "一列 C01，含三個必填 UTM、標記後網址與檢查結果。",
+        code: "M04-15", title: "建立 AI 輔助 UTM 追蹤連結工作流程", brief: "在平台內請 AI 教練帶你組指令、產生 C01 連結、逐欄查錯，並把做法存成可重複使用的 Skill。",
+        workbench: true,
+        aiSteps: "3 分理解情境 → 5 分組裝指令 → 5 分平台內執行與驗證 → 2 分儲存與重用。",
+        deliverable: "一份可重用的 UTM 連結 Skill（指令、查核規則、輸出格式）＋ C01 的查錯紀錄。",
         checklist: [
-          { text: "網址基底與原網址一致，lang=zh-tw 恰一次，三個必填 UTM 各一次並匹配素材；content 可省略，若出現須正確。", auto: "m04_15_url" },
-          { text: "提交者能對照每個參數的用途與值，並指出如何確認原查詢參數仍存在。", auto: "m04_15_check" },
-          { text: AI_RECORD, auto: "ai_record" },
+          { text: "C01 連結已逐欄解析：utm_source 修正為小寫 instagram，lang=zh-tw 保留，並重新執行。", auto: "m04_wb_verify" },
+          { text: "每個參數的用途與值都和素材一致，並能說明如何確認原網址的 lang 仍在。", auto: null },
+          { text: "參數重點與輸出格式已保存，新增渠道時可重新使用。", auto: "m04_wb_skill" },
         ],
       },
       30: {
-        code: "M04-30", title: "製作跨渠道追蹤表並修正錯例", brief: "完成 C01–C03，保留既有參數並驗證素材區分；修正 X01。",
-        aiSteps: "5 分鎖定命名 → 8 分請 AI 起草三列並診斷 X01 → 10 分逐列解析與查錯 → 7 分交付修正紀錄。",
-        deliverable: "三列追蹤表（含 utm_content）＋X01 錯因與修正紀錄。",
+        code: "M04-30", title: "建立跨渠道 UTM 追蹤表工作流程", brief: "在平台內請 AI 教練完成 C01–C03 追蹤表，逐欄查錯，並診斷 X01 錯誤網址。",
+        workbench: true,
+        aiSteps: "5 分理解情境 → 8 分組裝指令 → 10 分平台內執行與驗證 → 7 分儲存與重用。",
+        deliverable: "一份可重用的跨渠道 UTM Skill（指令、查核規則、追蹤表格式）＋ C01 查錯與 X01 錯因紀錄。",
         checklist: [
-          { text: "C01–C03 各一次；每列原網址及 lang 保留，四個 UTM 各一次，值符合渠道字典。X01 修正版與 C01 解析結果一致。", auto: "m04_30_url" },
-          { text: "錯因完整指出 source 大小寫、campaign 值與本任務要求的 content 缺漏，並記錄修正依據。", auto: "m04_30_cause" },
-          { text: AI_RECORD, auto: "ai_record" },
+          { text: "C01–C03 追蹤表已逐列解析，utm_source 大小寫錯誤已修正並重新執行，原網址 lang 保留。", auto: "m04_wb_verify" },
+          { text: "X01 錯因完整指出 source 大小寫、campaign 值與缺少 utm_content。", auto: "m04_wb_x01" },
+          { text: "參數重點與輸出格式已保存，新增渠道時可重新使用。", auto: "m04_wb_skill" },
         ],
       },
     },
     steps: [{ id: "work", title: "完成追蹤連結" }, AI_STEP, REVIEW_STEP],
     fields: [
-      { key: "c01_url", label: "C01 標記後網址", kind: "area", step: 0, rows: 3, min: 20, max: 400, ph: "貼上完整網址" },
-      { key: "c01_check", label: "檢查結果：你怎麼確認每個參數都對、原本的 lang 還在？", kind: "area", step: 0, when: 15, rows: 3, min: 8, max: 300 },
-      { key: "c02_url", label: "C02 標記後網址", kind: "area", step: 0, when: 30, rows: 3, min: 20, max: 400, ph: "貼上完整網址" },
-      { key: "c03_url", label: "C03 標記後網址", kind: "area", step: 0, when: 30, rows: 3, min: 20, max: 400, ph: "貼上完整網址" },
-      { key: "table_status", label: "各列查核狀態：C01–C03 逐列解析的結果", kind: "area", step: 0, when: 30, rows: 3, min: 8, max: 300 },
-      { key: "x01_fix", label: "X01 修正版網址", kind: "area", step: 0, when: 30, rows: 3, min: 20, max: 400, ph: "貼上修正後的完整網址" },
-      { key: "x01_cause", label: "X01 錯因與修正紀錄", kind: "area", step: 0, when: 30, rows: 4, min: 8, max: 400, ph: "說明哪裡錯了、為什麼要這樣修" },
-      ...aiFields(1),
+      { key: "pain", label: "這次要改善的環節", kind: "choice", options: WB_UTM.pain, step: 0, max: 30 },
+      { key: "before", label: "原本完成這份追蹤連結需要幾分鐘", kind: "text", step: 0, max: 4 },
+      { key: "focus", label: "指令重點", kind: "choice", options: WB_UTM.focus, step: 1, max: 40 },
+      { key: "format", label: "輸出格式", kind: "choice", options: WB_UTM.format, step: 1, max: 30 },
+      { key: "executed", label: "已在平台內執行 UTM 連結產生", kind: "choice", options: ["是"], step: 2, max: 4 },
+      { key: "vurl", label: "C01 連結的錯誤", kind: "choice", options: WB_UTM.vurl, step: 2, max: 60 },
+      { key: "x01", label: "X01 的錯因", kind: "choice", options: WB_UTM.x01, step: 2, when: 30, max: 60 },
+      { key: "fixed", label: "已加入人工查核規則並重新執行", kind: "choice", options: ["是"], step: 2, max: 4 },
+      { key: "after", label: "AI 協作後（含查核）預估分鐘", kind: "text", step: 3, max: 4 },
     ],
     demo: {
-      c01_url: C01,
-      c01_check: "用網址解析逐欄比對：lang=zh-tw 仍在且只出現一次；utm_source、utm_medium、utm_campaign 各一次，值和素材一致。（示範答案）",
-      c02_url: C02, c03_url: C03,
-      table_status: "C01–C03 已逐列解析：lang 保留、四個 UTM 各一次、值符合渠道字典。（示範答案）",
-      x01_fix: C01,
-      x01_cause: "X01 的 source 寫成 Instagram，大小寫不符，應為 instagram；campaign 寫成 workshop，應為 ai_workshop；缺少 utm_content=bio，無法和其他素材區分。修正後與 C01 解析結果一致。（示範答案）",
-      ...AI_DEMO,
+      pain: "手動拼網址", before: "30", focus: WB_UTM.focus[0], format: WB_UTM.format[1], executed: "是",
+      vurl: WB_UTM.vurl[1], x01: WB_UTM.x01[1], fixed: "是", after: "20",
     },
-    summary: f => f.c01_url,
+    summary: f => (f.focus ? `UTM Skill：${f.format}` : ""),
   },
 
   m05: {
@@ -136,54 +128,33 @@ export const TASK_DATA = {
         ],
       },
       30: {
-        code: "M05-30", title: "製作週對週成效摘要", brief: "納入 D01–D04，比對渠道與整體並提出下週驗證建議。",
-        aiSteps: "5 分確認兩期口徑 → 8 分請 AI 生成表格和可能解釋 → 10 分用總分子分母重算 → 7 分寫趨勢及驗證行動。",
-        deliverable: "四列渠道週報＋兩列整體指標＋兩條附資料 ID 的變動與一項後續驗證。",
+        code: "M05-30", title: "建立週對週 AI 週報工作流程", brief: "在平台內請 AI 教練比對兩週四列渠道與整體指標，驗算整體 CPA，並把做法存成可重複使用的 Skill。",
+        workbench: true,
+        aiSteps: "5 分理解兩期情境 → 8 分組裝指令 → 10 分平台內執行與驗證 → 7 分儲存與重用。",
+        deliverable: "一份可重用的週對週 AI 週報 Skill（指令、整體指標驗算規則、輸出格式）＋ 本週整體 CPA 的驗算紀錄。",
         checklist: [
-          { text: "D01 5.00%／200.00；D02 2.00%／400.00；D03 4.00%／200.00；D04 2.50%／250.00。本週整體 3.00%／257.14，前週 3.00%／219.44。", auto: "m05_30_calc" },
-          { text: "至少兩項變動可回算且標對期間；分清整體取自合計，建議列出可查驗的資料或指標，不宣稱因果。", auto: "m05_30_changes" },
-          { text: AI_RECORD, auto: "ai_record" },
+          { text: "本週整體 CPA 已用總花費÷總轉換驗算為 TWD 257.14，並修正 AI 平均各渠道 CPA 的錯誤後重新執行。", auto: "m05_wb30_verify" },
+          { text: "報告觀察寫明兩期期間與渠道、附有效資料 ID（D01–D04），沒有把差異寫成因果。", auto: null },
+          { text: "分析目標與輸出格式已保存，下週可換新資料重新使用。", auto: "m05_wb_skill" },
         ],
       },
     },
     steps: [{ id: "calc", title: "重算渠道指標" }, { id: "write", title: "寫出變動與下一步" }, AI_STEP, REVIEW_STEP],
     fields: [
-      { key: "d01_ctr", when: 30, label: "D01 CTR（含單位）", kind: "text", step: 0, max: 20, ph: "例如 12.34%" },
-      { key: "d01_cpa", when: 30, label: "D01 CPA（含單位）", kind: "text", step: 0, max: 20, ph: "例如 TWD 123.45" },
-      { key: "d02_ctr", when: 30, label: "D02 CTR（含單位）", kind: "text", step: 0, max: 20, ph: "例如 12.34%" },
-      { key: "d02_cpa", when: 30, label: "D02 CPA（含單位）", kind: "text", step: 0, max: 20, ph: "例如 TWD 123.45" },
-      { key: "d03_ctr", label: "D03 CTR（含單位）", kind: "text", step: 0, when: 30, max: 20, ph: "例如 12.34%" },
-      { key: "d03_cpa", label: "D03 CPA（含單位）", kind: "text", step: 0, when: 30, max: 20, ph: "例如 TWD 123.45" },
-      { key: "d04_ctr", label: "D04 CTR（含單位）", kind: "text", step: 0, when: 30, max: 20, ph: "例如 12.34%" },
-      { key: "d04_cpa", label: "D04 CPA（含單位）", kind: "text", step: 0, when: 30, max: 20, ph: "例如 TWD 123.45" },
-      { key: "now_ctr", label: "本週整體 CTR（用總點擊÷總曝光）", kind: "text", step: 1, when: 30, max: 20 },
-      { key: "now_cpa", label: "本週整體 CPA（用總花費÷總轉換）", kind: "text", step: 1, when: 30, max: 20 },
-      { key: "prev_ctr", label: "前週整體 CTR", kind: "text", step: 1, when: 30, max: 20 },
-      { key: "prev_cpa", label: "前週整體 CPA", kind: "text", step: 1, when: 30, max: 20 },
-      { key: "change1", label: "變動一（寫出期間、資料 ID 與數字）", kind: "area", step: 1, when: 30, rows: 3, min: 10, max: 250 },
-      { key: "change2", label: "變動二（寫出期間、資料 ID 與數字）", kind: "area", step: 1, when: 30, rows: 3, min: 10, max: 250 },
-      { key: "verify", label: "一項後續驗證（要查哪些資料或指標）", kind: "area", step: 1, when: 30, rows: 3, min: 10, max: 250 },
-      { key: "pain", label: "這次要改善的環節", kind: "choice", options: WB_OPTIONS.pain, step: 0, when: 15, max: 20 },
-      { key: "before", label: "原本完成週報需要幾分鐘", kind: "text", step: 0, when: 15, max: 4 },
-      { key: "focus", label: "分析目標", kind: "choice", options: WB_OPTIONS.focus, step: 1, when: 15, max: 30 },
-      { key: "format", label: "輸出格式", kind: "choice", options: WB_OPTIONS.format, step: 1, when: 15, max: 30 },
-      { key: "executed", label: "已在平台內執行週報分析", kind: "choice", options: ["是"], step: 2, when: 15, max: 4 },
+      { key: "pain", label: "這次要改善的環節", kind: "choice", options: WB_OPTIONS.pain, step: 0, max: 20 },
+      { key: "before", label: "原本完成週報需要幾分鐘", kind: "text", step: 0, max: 4 },
+      { key: "focus", label: "分析目標", kind: "choice", options: WB_OPTIONS.focus, step: 1, max: 30 },
+      { key: "format", label: "輸出格式", kind: "choice", options: WB_OPTIONS.format, step: 1, max: 30 },
+      { key: "executed", label: "已在平台內執行週報分析", kind: "choice", options: ["是"], step: 2, max: 4 },
       { key: "verified", label: "D01 的 CPA 驗算結果", kind: "choice", options: WB_OPTIONS.verified, step: 2, when: 15, max: 10 },
-      { key: "fixed", label: "已加入人工驗算規則並重新執行", kind: "choice", options: ["是"], step: 2, when: 15, max: 4 },
-      { key: "after", label: "AI 協作後（含查核）預估分鐘", kind: "text", step: 3, when: 15, max: 4 },
-      ...aiFields(2).map(f => ({ ...f, when: 30 })),
+      { key: "vtotal", label: "本週整體 CPA 驗算結果", kind: "choice", options: WB_OPTIONS.vtotal, step: 2, when: 30, max: 12 },
+      { key: "fixed", label: "已加入人工驗算規則並重新執行", kind: "choice", options: ["是"], step: 2, max: 4 },
+      { key: "after", label: "AI 協作後（含查核）預估分鐘", kind: "text", step: 3, max: 4 },
     ],
     demo: {
-      pain: "重複計算指標", before: "60", focus: "降低轉換成本（CPA）", format: "重點摘要＋表格", executed: "是", verified: "NT$200", fixed: "是", after: "40",
-      d01_ctr: "5.00%", d01_cpa: "TWD 200.00", d02_ctr: "2.00%", d02_cpa: "TWD 400.00",
-      d03_ctr: "4.00%", d03_cpa: "TWD 200.00", d04_ctr: "2.50%", d04_cpa: "TWD 250.00",
-      now_ctr: "3.00%", now_cpa: "TWD 257.14", prev_ctr: "3.00%", prev_cpa: "TWD 219.44",
-      change1: "搜尋：D03（11-16 至 11-22）CTR 4.00% → D01（11-23 至 11-29）5.00%，CPA 維持 TWD 200.00。（示範答案）",
-      change2: "社群：D04（11-16 至 11-22）CTR 2.50% → D02（11-23 至 11-29）2.00%，CPA 由 TWD 250.00 升到 TWD 400.00；整體 CPA 由 219.44 升到 257.14，整體取自合計。（示範答案）",
-      verify: "下週先查社群渠道 D02 的轉換追蹤與曝光、點擊、轉換口徑，再決定是否調整；不把差異寫成因果。（示範答案）",
-      ...AI_DEMO,
+      pain: "重複計算指標", before: "60", focus: "降低轉換成本（CPA）", format: "重點摘要＋表格", executed: "是", verified: "NT$200", vtotal: "TWD 257.14", fixed: "是", after: "40",
     },
-    summary: f => f.change1 || (f.focus ? `AI Skill：${f.focus}，${f.format}` : ""),
+    summary: f => (f.focus ? `AI Skill：${f.focus}，${f.format}` : ""),
   },
 };
 

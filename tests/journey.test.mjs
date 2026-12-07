@@ -39,36 +39,33 @@ test("開放的任務都有 15、30 分鐘版，各有編號、驗收清單三�
       assert.ok(v.aiSteps.includes("→") && v.deliverable, v.code);
       for (const c of v.checklist) assert.ok(c.auto === null || CHECKS[c.auto], `${v.code} 檢查 ${c.auto} 要存在`);
     }
-    // 每個版本都有 AI 協作記錄三欄
-    for (const m of [15, 30]) for (const k of ["prompt", "aiOut", "human"]) assert.ok(t.versions[m].workbench || t.fields.some(d => d.key === k && (!d.when || d.when === m)));
+    // 四個版本都走 AI 實戰工作台：固定四步
+    for (const m of [15, 30]) { assert.equal(t.versions[m].workbench, true); assert.equal(stepsOf(t, m).length, 4); }
   }
-  assert.equal(stepsOf(TASKS.m04, 15).length, 3);
-  assert.equal(stepsOf(TASKS.m05, 15).length, 4);
 });
 
 test("草稿保留步驟與欄位；步驟不會超出該版本的步數；沒開放的技能不能開始", () => {
   const s = newState();
-  J(s, "save-draft", { taskId: "m05", minutes: 15, step: 1, fields: { d01_ctr: "5.00%" } });
+  J(s, "save-draft", { taskId: "m05", minutes: 15, step: 1, fields: { pain: "重複計算指標" } });
   assert.equal(selectStudentHome(s).currentTaskId, "m05", "有草稿的技能優先");
   assert.equal(selectStudentHome(s).practice.status, "in-progress");
-  J(s, "save-draft", { taskId: "m05", step: 2, fields: { d01_cpa: "TWD 200.00" } });
-  assert.equal(s.journey.flows.m05.fields.d01_ctr, "5.00%", "後存的草稿不能洗掉先前欄位");
+  J(s, "save-draft", { taskId: "m05", step: 2, fields: { focus: "降低轉換成本（CPA）" } });
+  assert.equal(s.journey.flows.m05.fields.pain, "重複計算指標", "後存的草稿不能洗掉先前欄位");
   J(s, "save-draft", { taskId: "m04", minutes: 15, step: 9, fields: {} });
-  assert.equal(s.journey.flows.m04.step, 2);
+  assert.equal(s.journey.flows.m04.step, 3);
   assert.throws(() => J(s, "save-draft", { taskId: "m01", fields: {} }), /找不到|還沒開放/);
 });
 
 test("提交：必填、15 分鐘版不要求 30 分鐘欄位、要勾選確認、驗證失敗不留資料", () => {
   const s = newState();
   J(s, "save-draft", { taskId: "m04", minutes: 15, fields: {} });
-  assert.throws(() => J(s, "submit", { taskId: "m04", fields: { ...demo("m04", 15), c01_url: "" } }), /請填寫/);
+  assert.throws(() => J(s, "submit", { taskId: "m04", fields: { ...demo("m04", 15), focus: "" } }), /請選擇/);
   assert.throws(() => J(s, "submit", { taskId: "m04", fields: demo("m04", 15, false) }), /勾選/);
-  assert.throws(() => J(s, "submit", { taskId: "m04", fields: { ...demo("m04", 15), prompt: "短" } }), /至少/);
   assert.equal(s.journey.submissions.length, 0);
   const sub = J(s, "submit", { taskId: "m04", fields: demo("m04", 15) });
   assert.equal(sub.code, "M04-15");
-  assert.equal(sub.title, "產生一條可解析的追蹤連結");
-  assert.equal(sub.fields.c02_url, "", "15 分鐘版沒有 30 分鐘的欄位");
+  assert.equal(sub.title, "建立 AI 輔助 UTM 追蹤連結工作流程");
+  assert.equal(sub.fields.x01, "", "15 分鐘版沒有 30 分鐘的欄位");
   assert.deepEqual(s.journey.done, ["m04"]);
   assert.equal(skillDetail(s, "m04").lit, true);
 });
@@ -76,45 +73,36 @@ test("提交：必填、15 分鐘版不要求 30 分鐘欄位、要勾選確認�
 test("示範答案：四個版本的自動檢查全部通過", () => {
   for (const id of ["m04", "m05"]) for (const m of [15, 30]) {
     const items = checklistOf(TASKS[id], m, demo(id, m));
-    const want = TASKS[id].versions[m].workbench ? ["pass", "self", "pass"] : ["pass", "pass", "pass"]; // 工作台版本的第 2 項要學員自己核對
+    const want = TASKS[id].versions[m].checklist.map(c => c.auto === null ? "self" : "pass"); // 沒有自動檢查的項目要學員自己核對
     assert.deepEqual(items.map(i => i.status), want, `${id}-${m} ${JSON.stringify(items.flatMap(i => i.problems))}`);
   }
 });
 
-test("M04 自動檢查：source 大小寫、lang 重複、缺少 content、X01 與 C01 不一致都抓得到", () => {
+test("M04 自動檢查：source 大小寫要查出、要重新執行、X01 錯因要完整", () => {
   const f = demo("m04", 30);
-  const bad = (patch) => CHECKS.m04_30_url({ ...f, ...patch });
-  assert.ok(bad({ c01_url: f.c01_url.replace("instagram", "Instagram") }).some(x => x.includes("utm_source")));
-  assert.ok(bad({ c02_url: f.c02_url + "&lang=en" }).some(x => x.includes("lang")));
-  assert.ok(bad({ c03_url: f.c03_url.replace("&utm_content=hero", "") }).some(x => x.includes("utm_content")));
-  assert.ok(bad({ x01_fix: "https://example.com/workshop?lang=zh-tw&utm_source=Instagram" }).some(x => x.includes("X01")));
-  assert.ok(bad({ c01_url: "不是網址" }).some(x => x.includes("C01")));
-  // 15 分鐘版 content 可省略，但出現就要對
-  const g = demo("m04", 15);
-  assert.deepEqual(CHECKS.m04_15_url({ c01_url: g.c01_url.replace("&utm_content=bio", "") }), []);
-  assert.ok(CHECKS.m04_15_url({ c01_url: g.c01_url.replace("bio", "x") }).length > 0);
-  assert.ok(CHECKS.m04_30_cause({ x01_cause: "寫錯了" }).length === 3);
+  assert.deepEqual(CHECKS.m04_wb_verify(f), []);
+  assert.equal(CHECKS.m04_wb_verify({ ...f, vurl: "lang=zh-tw 被漏掉" }).length, 1);
+  assert.equal(CHECKS.m04_wb_verify({ ...f, fixed: "" }).length, 1);
+  assert.deepEqual(CHECKS.m04_wb_x01(f), []);
+  assert.equal(CHECKS.m04_wb_x01({ ...f, x01: "只有缺少 utm_content" }).length, 1);
+  assert.equal(CHECKS.m04_wb_skill({ ...f, format: "" }).length, 1);
 });
 
-test("M05 自動檢查：數字重算、單位、資料 ID、期間", () => {
-  const f = demo("m05", 30);
-  assert.deepEqual(CHECKS.m05_30_calc(f), []);
-  assert.ok(CHECKS.m05_30_calc({ ...f, d01_ctr: "5.00" }).some(x => x.includes("單位")));
-  assert.ok(CHECKS.m05_30_calc({ ...f, d02_cpa: "TWD 410.00" }).some(x => x.includes("D02")));
-  assert.ok(CHECKS.m05_30_calc({ ...f, now_cpa: "TWD 258.00" }).some(x => x.includes("本週整體")));
-  assert.ok(CHECKS.m05_30_calc({ ...f, prev_cpa: "TWD 219.44" }).length === 0);
-  assert.ok(CHECKS.m05_30_changes({ change1: "搜尋變好了", change2: f.change2 }).length === 2);
-  // M05-15 AI 工作台：D01 的 CPA 要驗算為 200 並修正，且要保存目標與格式
+test("M05 自動檢查：D01 與整體 CPA 要驗算並修正，且要保存目標與格式", () => {
   const w = demo("m05", 15);
   assert.deepEqual(CHECKS.m05_wb_verify(w), []);
   assert.ok(CHECKS.m05_wb_verify({ ...w, verified: "NT$250" }).length === 1);
   assert.ok(CHECKS.m05_wb_verify({ ...w, fixed: "" }).length === 1);
   assert.ok(CHECKS.m05_wb_skill({ ...w, focus: "" }).length === 1);
+  const t = demo("m05", 30);
+  assert.deepEqual(CHECKS.m05_wb30_verify(t), []);
+  assert.equal(CHECKS.m05_wb30_verify({ ...t, vtotal: "TWD 300.00" }).length, 1);
+  assert.equal(CHECKS.m05_wb30_verify({ ...t, fixed: "" }).length, 1);
 });
 
 test("自動檢查有問題仍可提交，結果隨作品保留", () => {
   const s = newState();
-  const sub = submit(s, "m04", 15, { c01_url: "https://example.com/workshop?lang=zh-tw&utm_source=Instagram&utm_medium=organic_social&utm_campaign=ai_workshop" });
+  const sub = submit(s, "m04", 15, { vurl: "lang=zh-tw 被漏掉" });
   assert.equal(sub.checks[0].status, "warn");
   assert.ok(sub.checks[0].problems.length > 0);
   assert.equal(workDetail(s, sub.id).checks[0].status, "warn");
@@ -225,10 +213,10 @@ test("填入示範答案：停在確認頁、不替學員勾選、不提交；30
   const flow = s.journey.flows.m05;
   assert.equal(flow.step, stepsOf(TASKS.m05, 30).length - 1);
   assert.equal(flow.fields.checked, false);
-  assert.equal(flow.fields.d04_cpa, "TWD 250.00");
+  assert.equal(flow.fields.vtotal, "TWD 257.14");
   assert.equal(s.journey.submissions.length, 0);
   J(s, "fill-demo", { taskId: "m05", minutes: 15 });
-  assert.equal(s.journey.flows.m05.fields.d04_cpa, "", "15 分鐘版不填 30 分鐘欄位");
+  assert.equal(s.journey.flows.m05.fields.vtotal, "", "15 分鐘版不填 30 分鐘欄位");
   assert.throws(() => J(s, "submit", { taskId: "m05", fields: {} }), /勾選/);
   assert.equal(J(s, "submit", { taskId: "m05", fields: { checked: true } }).minutes, 15);
 });
@@ -238,7 +226,7 @@ test("技能詳情：下一步、未開放、已完成", () => {
   assert.equal(skillDetail(s, "m01").next.state, "closed");
   assert.equal(skillDetail(s, "m01").status, "soon");
   assert.equal(skillDetail(s, "m04").next.state, "start");
-  J(s, "save-draft", { taskId: "m04", minutes: 15, step: 1, fields: { c01_url: "x" } });
+  J(s, "save-draft", { taskId: "m04", minutes: 15, step: 1, fields: { pain: "手動拼網址" } });
   assert.equal(skillDetail(s, "m04").next.state, "continue");
   submit(s, "m04", 30);
   const d = skillDetail(s, "m04");
@@ -256,7 +244,7 @@ test("我的成果：最近作品在前、摘要取自學員回答、六個技�
   assert.deepEqual(r.tree.nodes.filter(n => n.lit).map(n => n.skillId), ["m04", "m05"]);
   assert.equal(r.submissions[0].title, "建立 AI 輔助廣告週報工作流程");
   assert.ok(r.submissions[0].summary.includes("降低轉換成本"));
-  assert.ok(r.submissions[1].summary.startsWith("https://example.com/workshop"));
+  assert.ok(r.submissions[1].summary.includes("UTM Skill"));
   assert.equal(r.progress.skills.total, 6);
 });
 
@@ -277,7 +265,7 @@ test("培訓端讀到與學員同一筆提交，總覽以開放的技能計算",
   const mine = selectMyResults(s).submissions.find(x => x.code === "M05-30");
   const theirs = selectTrainerWorks(s).works.find(x => x.code === "M05-30");
   assert.equal(theirs.studentName, "學員 01");
-  assert.equal(workDetail(s, mine.id).fields.d03_ctr, "4.00%");
+  assert.equal(workDetail(s, mine.id).fields.vtotal, "TWD 257.14");
   const o = selectTrainerOverview(s);
   assert.equal(o.track.total, 2);
   assert.equal(o.students[0].percent, 100);
@@ -306,26 +294,36 @@ test("完整測試者環境：2 份作品、3 次抽取都未使用，可抽齊�
   assert.equal(new Set(got).size, 3);
 });
 
-test("AI 工作台規則模擬：第一次輸出的 D01 CPA 故意多 50，修正後是 200；指令含目標與期間", async () => {
-  const { wbRows, wbPrompt, wbObservation } = await import("../workbench.js");
-  assert.equal(wbRows(true)[0].cpa, "250.00");
-  assert.equal(wbRows(false)[0].cpa, "200.00");
-  assert.equal(wbRows(true)[1].cpa, "400.00");
+test("AI 工作台規則模擬：M05 第一次輸出故意錯、修正後正確；M04 的 C01 source 先錯後對", async () => {
+  const { wbTable, wbPrompt, wbObservation, wbQuestions } = await import("../workbench.js");
   const f = { focus: "比較點擊率（CTR）", format: "主管決策建議＋表格" };
-  assert.ok(wbPrompt(f).includes("比較點擊率（CTR）") && wbPrompt(f).includes("11-23 至 11-29"));
-  assert.ok(!wbPrompt(f).includes("驗算規則") && wbPrompt(f, true).includes("驗算規則"));
-  const o = wbObservation(f, wbRows());
+  assert.equal(wbTable("m05", 15, true).rows[0][3], "250.00");
+  assert.equal(wbTable("m05", 15, false).rows[0][3], "200.00");
+  assert.equal(wbTable("m05", 15, true).rows[1][3], "400.00");
+  const bad = wbTable("m05", 30, true), good = wbTable("m05", 30, false);
+  assert.equal(bad.rows.length, 6);
+  assert.equal(bad.rows[4][4], "300.00", "錯誤輸出把各渠道 CPA 平均");
+  assert.deepEqual([good.rows[4][4], good.rows[5][4], good.rows[4][3]], ["257.14", "219.44", "3.00%"]);
+  assert.ok(wbPrompt("m05", 15, f).includes("比較點擊率（CTR）") && wbPrompt("m05", 15, f).includes("11-23 至 11-29"));
+  assert.ok(wbPrompt("m05", 30, f).includes("11-16 至 11-22") && wbPrompt("m05", 30, f).includes("總分子÷總分母"));
+  assert.ok(!wbPrompt("m05", 15, f).includes("驗算規則") && wbPrompt("m05", 15, f, true).includes("驗算規則"));
+  const o = wbObservation("m05", 15, f);
   assert.ok(o.includes("D01") && o.includes("11-23 至 11-29") && o.includes("不能直接推論因果"));
+  assert.ok(wbTable("m04", 15, true).rows[0][1].includes("utm_source=Instagram"));
+  assert.ok(wbTable("m04", 15, false).rows[0][1].includes("utm_source=instagram") && wbTable("m04", 15, false).rows[0][1].includes("lang=zh-tw"));
+  assert.equal(wbTable("m04", 30, false).rows.length, 3);
+  assert.deepEqual([wbQuestions("m04", 15).length, wbQuestions("m04", 30).length, wbQuestions("m05", 30)[0].correct], [1, 2, "TWD 257.14"]);
 });
 
-test("M05-15 走工作台：固定四步、送出後技能亮起", () => {
+test("四個版本都走工作台：固定四步、送出後技能亮起", () => {
+  for (const [id, m] of [["m04", 15], ["m04", 30], ["m05", 15], ["m05", 30]]) {
+    assert.equal(stepsOf(TASKS[id], m).length, 4, `${id}-${m}`);
+    assert.equal(entryOf(id, m), "workbench", `${id}-${m}`);
+  }
   const s = newState();
-  assert.equal(stepsOf(TASKS.m05, 15).length, 4);
-  assert.equal(entryOf("m05", 15), "workbench");
-  assert.equal(entryOf("m05", 30), "flow");
-  assert.equal(entryOf("m04", 15), "flow");
   const sub = submit(s, "m05", 15);
   assert.equal(sub.code, "M05-15");
   assert.deepEqual(sub.checks.map(c => c.status), ["pass", "self", "pass"]);
   assert.ok(s.journey.done.includes("m05"));
+  assert.deepEqual(submit(s, "m04", 30).checks.map(c => c.status), ["pass", "pass", "pass"]);
 });
