@@ -188,3 +188,9 @@ body:has(.jl-student) #app:focus, body:has(.jl-student) #app:focus-visible { out
 .mr-card-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
 .mr-card { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid #e6dff0; border-radius: 12px; background: #fff; }
 .mr-card strong { flex: 1 1 160px; }
+
+/* 金色「到我的小屋」按鈕：厚底邊，按下時下沉 */
+.btn.gold { background: linear-gradient(180deg,#ffe08a,#f2b13d); color: #4a2c06; border: 0; box-shadow: 0 3px 0 #b97a12, 0 8px 22px #f2b13d55; font-weight: 800; }
+.btn.gold:hover { background: linear-gradient(180deg,#ffe99f,#f6bb4f); }
+.btn.gold:not(:disabled):active { transform: translateY(3px) scale(.96); box-shadow: 0 0 0 #b97a12, 0 4px 14px #f2b13d55; }
+.btn.gold svg { width: 20px; height: 20px; margin-right: .4em; vertical-align: -.2em; flex: none; }

@@ -69,7 +69,7 @@ function resultModal(collectibleId) {
   const c = COLLECTIBLES[collectibleId];
   modal(`抽到「${c.name}」`, tag("收藏", "gold", "sparkles"), c.slot === "fox" ? "已讓狐狸穿上。" : "已擺放到狐狸的小屋。",
     `<div class="jr-prize" data-collectible="${c.id}"><span class="jr-prize-halo" aria-hidden="true">${art(c.id)}</span><strong>${c.name}</strong></div>
-     <div class="actions">${link("my-results", "到我的成果看成果樹", "primary")}</div>`);
+     <div class="actions">${button("journey-see-room", "到我的小屋看新飾品", "gold", { glyph: "home" })}</div>`);
 }
 
 function skillModal(id) {
@@ -105,7 +105,24 @@ async function draw(id) {
   resultModal(result.collectibleId);
 }
 
+// 關閉抽取結果後，前往（或停留在）我的成果，並平滑捲動到「狐狸的小屋」
+function seeRoom() {
+  if (dialog.open) dialog.close();
+  if (location.hash.slice(1) !== "my-results") go("my-results");
+  let tries = 0;
+  const tick = () => {
+    const h = document.querySelector("#mr-house-title");
+    if (!h) { if (tries++ < 60) requestAnimationFrame(tick); return; }
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    h.closest("section")?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    h.setAttribute("tabindex", "-1");
+    h.focus({ preventScroll: true });
+  };
+  requestAnimationFrame(tick);
+}
+
 registerActions({
+  "journey-see-room": seeRoom,
   "journey-continue": id => go(`flow-${id}`),
   "journey-start": id => go(`scenario-${id}`),
   "journey-view-work": id => workModal(id),
