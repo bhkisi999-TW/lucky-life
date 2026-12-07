@@ -35,6 +35,16 @@ export const CHECKS = {
     ...(f.fixed === "是" ? [] : ["還沒有加入驗算規則並重新執行。"]),
   ],
   m02_wb_skill: f => (f.focus && f.format ? [] : ["還沒有選改寫目標或輸出格式。"]),
+  // AI 實戰工作台（M03）：依 I01→I02→I03 逐列判定，修正被分錯的那一列
+  m03_wb_verify: f => [
+    ...(f.vcomp === "比較型" ? [] : ["K02 含「比較」且不含交易型字詞，依 I02 是比較型。"]),
+    ...(f.fixed === "是" ? [] : ["還沒有加入驗算規則並重新執行。"]),
+  ],
+  m03_wb30_verify: f => [
+    ...(f.vtrans === "交易型" ? [] : ["K03 含「哪裡買」，依 I01 是交易型。"]),
+    ...(f.fixed === "是" ? [] : ["還沒有加入驗算規則並重新執行。"]),
+  ],
+  m03_wb_skill: f => (f.focus && f.format ? [] : ["還沒有選分析目標或輸出格式。"]),
   // AI 實戰工作台（M04）：逐欄查出 C01 的 source 大小寫錯誤；30 分鐘版另診斷 X01
   m04_wb_verify: f => [
     ...(f.vurl === "utm_source 大小寫：Instagram 應為 instagram" ? [] : ["C01 連結的錯誤是 utm_source 大小寫（Instagram 應為 instagram）。"]),

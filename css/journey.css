@@ -228,6 +228,9 @@ body:has(.jl-student) #app:focus, body:has(.jl-student) #app:focus-visible { out
 .wb-table { overflow-x: auto; margin: 8px 0; }
 .wb-table table { width: 100%; border-collapse: collapse; font-size: var(--fs-14); }
 .wb-table th, .wb-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--jl-line); }
+.wb-table th, .wb-table td { min-width: 5.5em; }
+.wb-table table.wide { min-width: 640px; }
+.wb-table th { white-space: nowrap; }
 .wb-feedback { margin: 8px 0; padding: 8px 12px; border-radius: 10px; font-weight: 600; }
 .wb-feedback.ok { background: #e7f5ee; color: #1f6a47; }
 .wb-feedback.bad { background: #fdecef; color: #9b2c3f; }

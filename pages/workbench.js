@@ -9,7 +9,7 @@ import { guard, contextBar, materialTableHTML } from "./journey-shared.js";
 const marks = { pass: ["pass", "自動檢查通過"], warn: ["warn", "需要檢查"], self: ["self", "請自行核對"] };
 
 const pick = (f, key, options) => `<div class="wb-choice" role="group" aria-label="${escape(key)}">${options.map(o => `<button type="button" class="btn ${f[key] === o ? "primary" : "secondary"}" data-action="wb-pick" data-id="${escape(key)}|${escape(o)}" aria-pressed="${f[key] === o}">${escape(o)}</button>`).join("")}</div>`;
-const table = t => `<div class="wb-table"><table><thead><tr>${t.head.map(h => `<th>${escape(h)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map((c, i) => `<td${t.code && i === 1 ? ' class="wb-url"' : ""}>${escape(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const table = t => `<div class="wb-table"><table${t.head.length > 3 ? ' class="wide"' : ""}><thead><tr>${t.head.map(h => `<th>${escape(h)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map((c, i) => `<td${t.code && i === 1 ? ' class="wb-url"' : ""}>${escape(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 const allOk = (qs, f) => qs.every(q => f[q.key] === q.correct);
 
 function workbench() {

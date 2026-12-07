@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { newState, apply } from "../model.js";
 import { selectStudentHome, selectMyResults, selectTrainerOverview, selectTrainerWorks, workDetail, skillDetail, stepsOf, entryOf, demoOf, checklistOf, normalizeJourney, SKILLS, COLLECTIBLES, TASKS, TRACK, CARD_FIELDS } from "../journey.js";
 import { CHECKS } from "../checks.js";
-import { wbTable } from "../workbench.js";
+import { wbTable, intentOf, INTENT_KW } from "../workbench.js";
 
 const T0 = Date.parse("2026-12-06T10:00:00Z");
 const J = (s, type, extra = {}, now = T0) => apply(s, { type: `journey:${type}`, ...extra }, now);
@@ -13,14 +13,14 @@ const submit = (s, id, minutes, patch = {}, now = T0) => { J(s, "save-draft", { 
 const ELIG = n => `ms:minutes:${n}`;
 const cardFields = () => Object.fromEntries(CARD_FIELDS.map(d => [d.key, d.example]));
 
-test("第一次使用的學員從 0／6 開始：六個技能、四個開放、沒有進度與收藏", () => {
+test("第一次使用的學員從 0／6 開始：六個技能、五個開放、沒有進度與收藏", () => {
   const s = newState();
   const home = selectStudentHome(s);
   assert.equal(home.track.total, 6);
   assert.equal(home.track.doneCount, 0);
-  assert.deepEqual(home.track.units.map(u => u.status), ["current", "current", "locked", "current", "current", "locked"]);
+  assert.deepEqual(home.track.units.map(u => u.status), ["current", "current", "current", "current", "current", "locked"]);
   assert.deepEqual(home.skills.map(k => k.code), ["M01", "M02", "M03", "M04", "M05", "M06"]);
-  assert.deepEqual(home.skills.map(k => k.status), ["unlit", "unlit", "soon", "unlit", "unlit", "soon"]);
+  assert.deepEqual(home.skills.map(k => k.status), ["unlit", "unlit", "unlit", "unlit", "unlit", "soon"]);
   assert.equal(home.currentTaskId, "m01");
   assert.equal(home.eligibility.available, 0);
   assert.equal(home.collection.ownedCount, 0);
@@ -54,7 +54,7 @@ test("草稿保留步驟與欄位；步驟不會超出該版本的步數；沒�
   assert.equal(s.journey.flows.m05.fields.pain, "重複計算指標", "後存的草稿不能洗掉先前欄位");
   J(s, "save-draft", { taskId: "m04", minutes: 15, step: 9, fields: {} });
   assert.equal(s.journey.flows.m04.step, 3);
-  assert.throws(() => J(s, "save-draft", { taskId: "m03", fields: {} }), /找不到|還沒開放/);
+  assert.throws(() => J(s, "save-draft", { taskId: "m06", fields: {} }), /找不到|還沒開放/);
 });
 
 test("提交：必填、15 分鐘版不要求 30 分鐘欄位、要勾選確認、驗證失敗不留資料", () => {
@@ -125,7 +125,11 @@ test("練習時間累積：每滿 30 分鐘解鎖 1 次抽取，15 分鐘版算 
   submit(s, "m02", 15);
   m = selectMyResults(s).milestone;
   assert.equal(m.totalMinutes, 60);
-  assert.equal(m.canEarnMore, false, "這一輪只開放四個技能，不能再累積");
+  assert.equal(m.canEarnMore, true);
+  submit(s, "m03", 15);
+  m = selectMyResults(s).milestone;
+  assert.equal(m.totalMinutes, 75);
+  assert.equal(m.canEarnMore, false, "這一輪只開放五個技能，不能再累積");
 });
 
 test("兩個開放技能都做 30 分鐘版：累計 60 分鐘，2 次抽取", () => {
@@ -232,8 +236,8 @@ test("填入示範答案：停在確認頁、不替學員勾選、不提交；30
 
 test("技能詳情：下一步、未開放、已完成", () => {
   const s = newState();
-  assert.equal(skillDetail(s, "m03").next.state, "closed");
-  assert.equal(skillDetail(s, "m03").status, "soon");
+  assert.equal(skillDetail(s, "m06").next.state, "closed");
+  assert.equal(skillDetail(s, "m06").status, "soon");
   assert.equal(skillDetail(s, "m04").next.state, "start");
   J(s, "save-draft", { taskId: "m04", minutes: 15, step: 1, fields: { pain: "手動拼網址" } });
   assert.equal(skillDetail(s, "m04").next.state, "continue");
@@ -276,8 +280,8 @@ test("培訓端讀到與學員同一筆提交，總覽以開放的技能計算",
   assert.equal(theirs.studentName, "學員 01");
   assert.equal(workDetail(s, mine.id).fields.vtotal, "TWD 257.14");
   const o = selectTrainerOverview(s);
-  assert.equal(o.track.total, 4);
-  assert.equal(o.students[0].percent, 50, "完成 2／4 個開放技能");
+  assert.equal(o.track.total, 5);
+  assert.equal(o.students[0].percent, 40, "完成 2／5 個開放技能");
   assert.equal(o.className, "AI 行銷實戰班");
 });
 
@@ -384,4 +388,19 @@ test("M02 工作台：第一次輸出只有一處違規，修正後全部符合�
   assert.deepEqual(CHECKS.m02_wb30_verify({ ...demo("m02", 30) }), []);
   assert.equal(CHECKS.m02_wb30_verify({ ...demo("m02", 30), vcta: "G02：使用禁用的驚嘆號" }).length, 1);
   assert.equal(CHECKS.m02_wb_verify({ ...demo("m02", 15), fixed: "" }).length, 1);
+});
+
+test("M03 工作台：正確表的意圖與 I01→I02→I03 規則一致，第一次輸出只錯一列", () => {
+  for (const m of [15, 30]) {
+    const ok = wbTable("m03", m, false), bad = wbTable("m03", m, true);
+    assert.equal(ok.rows.length, m === 30 ? 6 : 2);
+    ok.rows.forEach(r => assert.equal(r[2], intentOf(INTENT_KW.find(k => k[0] === r[0])[1]), r[0]));
+    const diff = ok.rows.flatMap((r, i) => r.map((c, j) => c !== bad.rows[i][j] ? [r[0], j] : [])).filter(x => x.length);
+    assert.deepEqual(diff, [[m === 30 ? "K03" : "K02", 2]]);
+  }
+  assert.equal(wbTable("m03", 15, false, { format: "意圖在前：搜尋意圖／ID／關鍵字／建議標題／內容重點" }).head[0], "搜尋意圖");
+  assert.equal(intentOf("沒有關鍵詞"), "待人工判讀");
+  assert.equal(submit(newState(), "m03", 15).minutes, 15);
+  assert.equal(submit(newState(), "m03", 30).minutes, 30);
+  assert.equal(CHECKS.m03_wb30_verify({ ...demo("m03", 30), vtrans: "比較型" }).length, 1);
 });

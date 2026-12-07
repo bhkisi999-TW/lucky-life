@@ -57,6 +57,15 @@ export const WB_COPY = {
   vcta: ["G03：結尾沒有固定行動句", "G02：使用禁用的驚嘆號", "G01：新增素材沒有的商品資訊"],
 };
 
+// M03（搜尋意圖內容簡報）工作台的點選選項；正確答案依 I01→I02→I03 的字詞規則逐列判定
+export const WB_INTENT = {
+  pain: ["判斷搜尋需求", "規劃內容重點", "檢查意圖分類"],
+  focus: ["依搜尋意圖規劃內容", "把關鍵字整理成簡報"],
+  format: ["編號在前：ID／關鍵字／搜尋意圖／建議標題／內容重點", "意圖在前：搜尋意圖／ID／關鍵字／建議標題／內容重點"],
+  vcomp: ["資訊型", "比較型", "交易型"],
+  vtrans: ["資訊型", "比較型", "交易型"],
+};
+
 export const TASK_DATA = {
   m01: {
     open: true,
@@ -206,6 +215,83 @@ export const TASK_DATA = {
     },
     demo30: { before: "40", vcta: WB_COPY.vcta[0], after: "25" },
     summary: f => (f.focus ? `文案 Skill：${f.focus}` : ""),
+  },
+
+  m03: {
+    open: true,
+    skillId: "m03",
+    title: "把搜尋意圖轉成內容簡報",
+    workContext: "主管要為某生活用品品牌 A 規劃內容，希望先看懂搜尋者想解決什麼，再決定文章要回答哪些問題。",
+    materials: [
+      { title: "搜尋關鍵字與內容簡報素材（模擬資料）", lines: [
+        "每列為 ID／關鍵字",
+        "K01／保溫杯怎麼清洗",
+        "K02／玻璃杯與保溫杯比較",
+        "K03／保溫杯哪裡買",
+        "K04／保溫杯材質差異",
+        "K05／保溫杯如何除味",
+        "K06／保溫杯線上購買"] },
+      { title: "意圖分類規則", lines: [
+        "每列為 規則 ID／意圖／本練習判斷標準",
+        "I01／交易型／包含「哪裡買」或「購買」，想找購買入口。",
+        "I02／比較型／不符合 I01，且包含「比較」或「差異」，想了解選項不同之處。",
+        "I03／資訊型／不符合 I01、I02，且包含「怎麼」或「如何」，想知道做法。"] },
+      { title: "口徑與規則", lines: [
+        "品牌與需求皆為虛構；保溫杯、玻璃杯為通用商品類別，不是品牌商品名稱。關鍵字不是實際搜尋量報表。",
+        "依 I01 → I02 → I03 的優先順序判定；符合前一條就停止，因此每個關鍵字只有一個分類。",
+        "本組素材每列均符合規則；不要依個人猜測改分類。新資料完全不符合時須標記「待人工判讀」。",
+        "依 ID 由小到大排列，每列產出意圖、建議標題與內容重點；重點只是規劃方向，不是已查證的商品知識。",
+        "資訊型重點放在做法；比較型重點放在比較條件；交易型重點放在購買入口與下單前確認事項。",
+        "本練習的字詞規則是為了讓新手練習查核；真實搜尋意圖仍需研究搜尋結果與受眾，不能只靠關鍵字判定。",
+        "不捏造搜尋量、排名、銷售或商品規格，不推論成效。"] },
+    ],
+    sourceNote: "內容應幫助目標讀者完成需求；本練習的意圖分類、字詞規則與範例均為原創教學設計，不是該來源的官方分類表。",
+    sources: [
+      { label: "Google Search Central｜Creating helpful, reliable, people-first content", note: "參考內容應幫助目標讀者完成需求的原則。", url: "https://developers.google.com/search/docs/fundamentals/creating-helpful-content" },
+    ],
+    flow: "讀取關鍵字 → 依定義判斷搜尋意圖 → 組成標題與內容重點 → 對照規則查核並儲存簡報流程。",
+    versions: {
+      15: {
+        code: "M03-15", title: "建立 AI 輔助搜尋意圖簡報流程", brief: "用少量關鍵字練習意圖分類，並規劃對應的內容方向。",
+        workbench: true,
+        rows: ["K01", "K02"],
+        aiSteps: "2 分理解情境 → 4 分組裝指令 → 5 分平台內執行與驗證 → 4 分儲存與重用。",
+        deliverable: "修正後的搜尋意圖與內容簡報表、一句附 ID 的觀察，以及可重用的 Skill。",
+        checklist: [
+          { text: "已依 I01 至 I03 對照關鍵字，把 K02 修正為比較型並重新執行，2 個 ID 各出現一次。", auto: "m03_wb_verify" },
+          { text: "標題與內容重點符合該意圖，觀察附 ID，且沒有把規劃方向寫成已查證事實或成效。", auto: null },
+          { text: "目標與格式已保存，下次換關鍵字可重新使用。", auto: "m03_wb_skill" },
+        ],
+      },
+      30: {
+        code: "M03-30", title: "建立 AI 輔助多意圖內容簡報流程", brief: "整理完整關鍵字，區分做法、比較與購買需求，再形成內容簡報。",
+        workbench: true,
+        aiSteps: "5 分理解情境 → 8 分組裝指令 → 10 分平台內執行與驗證 → 7 分儲存與重用。",
+        deliverable: "修正後的搜尋意圖與內容簡報表、一句附 ID 的觀察，以及可重用的 Skill。",
+        checklist: [
+          { text: "已依 I01 至 I03 對照關鍵字，把 K03 修正為交易型並重新執行，6 個 ID 各出現一次。", auto: "m03_wb30_verify" },
+          { text: "標題與內容重點符合該意圖，觀察附 ID，且沒有把規劃方向寫成已查證事實或成效。", auto: null },
+          { text: "目標與格式已保存，下次換關鍵字可重新使用。", auto: "m03_wb_skill" },
+        ],
+      },
+    },
+    steps: [{ id: "work", title: "完成意圖簡報" }, AI_STEP, REVIEW_STEP],
+    fields: [
+      { key: "pain", label: "這次要改善的環節", kind: "choice", options: WB_INTENT.pain, step: 0, max: 20 },
+      { key: "before", label: "原本完成這份內容簡報需要幾分鐘", kind: "text", step: 0, max: 4 },
+      { key: "focus", label: "分析目標", kind: "choice", options: WB_INTENT.focus, step: 1, max: 30 },
+      { key: "format", label: "輸出格式", kind: "choice", options: WB_INTENT.format, step: 1, max: 60 },
+      { key: "executed", label: "已在平台內執行意圖分類", kind: "choice", options: ["是"], step: 2, max: 4 },
+      { key: "vcomp", label: "K02 的搜尋意圖", kind: "choice", options: WB_INTENT.vcomp, step: 2, when: 15, max: 10 },
+      { key: "vtrans", label: "K03 的搜尋意圖", kind: "choice", options: WB_INTENT.vtrans, step: 2, when: 30, max: 10 },
+      { key: "fixed", label: "已加入驗算規則並重新執行", kind: "choice", options: ["是"], step: 2, max: 4 },
+      { key: "after", label: "AI 協作後（含查核）預估分鐘", kind: "text", step: 3, max: 4 },
+    ],
+    demo: {
+      pain: "檢查意圖分類", before: "20", focus: WB_INTENT.focus[0], format: WB_INTENT.format[0], executed: "是", vcomp: "比較型", fixed: "是", after: "12",
+    },
+    demo30: { before: "40", vtrans: "交易型", after: "25" },
+    summary: f => (f.focus ? `搜尋意圖 Skill：${f.focus}` : ""),
   },
 
   m04: {

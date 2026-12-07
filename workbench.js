@@ -1,6 +1,6 @@
 // AI 實戰工作台的規則模擬（純函式，可在 node 直接測試）。
 // 這裡的「AI」是寫死的規則，不是即時模型；畫面上必須標示。數字與網址取自培訓單位試算表的素材（M04、M05）。
-import { WB_OPTIONS, WB_UTM, WB_FEEDBACK, WB_COPY } from "./data/training-tasks.js";
+import { WB_OPTIONS, WB_UTM, WB_FEEDBACK, WB_COPY, WB_INTENT } from "./data/training-tasks.js";
 
 const NOW = "11-23 至 11-29", PREV = "11-16 至 11-22";
 export const WB_PERIOD = NOW;
@@ -157,7 +157,87 @@ G04／語氣親切、平實，不使用催促、貶低或誇大功效的文字�
     "把品牌規則一起保存，下次換商品也能接著用。",
   ],
 };
-const SIMS = { m01: SIM_M01, m02: SIM_M02 };
+
+// ---- M03：搜尋意圖。依 I01→I02→I03 的字詞規則逐列判定；第一次輸出只有一列分錯
+export const INTENT_KW = [["K01", "保溫杯怎麼清洗"], ["K02", "玻璃杯與保溫杯比較"], ["K03", "保溫杯哪裡買"], ["K04", "保溫杯材質差異"], ["K05", "保溫杯如何除味"], ["K06", "保溫杯線上購買"]];
+export const intentOf = kw => /哪裡買|購買/.test(kw) ? "交易型" : /比較|差異/.test(kw) ? "比較型" : /怎麼|如何/.test(kw) ? "資訊型" : "待人工判讀";
+const INTENT_PLAN = {
+  K01: ["保溫杯清洗前要確認什麼", "確認產品清潔說明；整理清洗步驟；標示需查證事項"],
+  K02: ["玻璃杯與保溫杯的選擇比較", "列出使用情境；比較保溫需求與清潔需求；整理選擇條件"],
+  K03: ["保溫杯購買入口與下單前確認事項", "整理可查證的購買入口；確認規格與庫存；查看配送及退換貨說明"],
+  K04: ["保溫杯材質的比較方式", "列出待比較材質；整理比較欄位；查證產品資料來源"],
+  K05: ["保溫杯除味前的檢查與做法", "確認產品清潔說明；整理適用做法；標示使用限制"],
+  K06: ["保溫杯線上購買前的確認清單", "整理可查證的購買頁面；確認規格與費用；查看配送及退換貨說明"],
+};
+const SIM_M03 = {
+  table(minutes, fault, f) {
+    const swap = String(f?.format || "").startsWith("意圖在前");
+    const wrongId = minutes === 30 ? "K03" : "K02", wrongTo = minutes === 30 ? "比較型" : "資訊型";
+    const rows = INTENT_KW.slice(0, minutes === 30 ? 6 : 2).map(([id, kw]) => {
+      const intent = fault && id === wrongId ? wrongTo : intentOf(kw);
+      const [title, points] = INTENT_PLAN[id];
+      return swap ? [intent, id, kw, title, points] : [id, kw, intent, title, points];
+    });
+    return { head: swap ? ["搜尋意圖", "ID", "關鍵字", "建議標題", "內容重點"] : ["ID", "關鍵字", "搜尋意圖", "建議標題", "內容重點"], rows };
+  },
+  prompt(minutes, f, fixed) {
+    const focus = f.focus || WB_INTENT.focus[0], format = f.format || WB_INTENT.format[0];
+    const rows = minutes === 30 ? "K01、K02、K03、K04、K05、K06" : "K01、K02";
+    return `你是行銷工作流程助手。以下資料都是模擬資料。
+本次目標：${focus}
+輸出格式：${format}
+本次只使用以下指定資料列：${rows}；I01、I02、I03。其他列即使列於素材庫，也不可納入本次輸出或統計。
+
+素材庫：
+搜尋關鍵字與內容簡報素材（模擬資料）
+${INTENT_KW.map(([id, kw]) => `${id}／${kw}`).join("\n")}
+
+意圖分類規則：
+I01／交易型／包含「哪裡買」或「購買」，想找購買入口。
+I02／比較型／不符合 I01，且包含「比較」或「差異」，想了解選項不同之處。
+I03／資訊型／不符合 I01、I02，且包含「怎麼」或「如何」，想知道做法。
+
+完整規則：
+- 依 I01 → I02 → I03 的優先順序判定；符合前一條就停止，因此每個關鍵字只有一個分類。
+- 依 ID 由小到大排列，每列產出意圖、建議標題與內容重點；重點只是規劃方向，不是已查證的商品知識。
+- 資訊型重點放在做法；比較型重點放在比較條件；交易型重點放在購買入口與下單前確認事項。
+- 不捏造搜尋量、排名、銷售或商品規格，不推論成效。
+
+工作要求：
+依上述規則，按 I01、I02、I03 的順序分類，再為每列提出建議標題及內容重點。依 ID 排列。標題與重點只是內容規劃，不得補寫未查證的商品知識、搜尋量或排名。
+依選定格式輸出表格，並附一句包含資料 ID 的觀察。${fixed ? "\n驗算規則：逐列核對原始關鍵字與 I01 至 I03；先判斷交易型，再判斷比較型，最後判斷資訊型；每列只保留一個符合規則的意圖。" : ""}`;
+  },
+  observation(minutes, f, fixed) {
+    if (!fixed) return "觀察：簡報表已產生。請逐列對照關鍵字與 I01 至 I03，不要只憑感覺。";
+    return minutes === 30
+      ? "K01、K05 是資訊型，K02、K04 是比較型，K03、K06 是交易型；內容重點分別對應做法、比較條件與購買前確認事項。"
+      : "K01 是資訊型、K02 是比較型；內容重點分別規劃清洗做法與選擇條件。";
+  },
+  questions(minutes) {
+    return minutes === 30
+      ? [{ key: "vtrans", text: "依素材的意圖定義，K03「保溫杯哪裡買」應歸為哪一型？", options: WB_INTENT.vtrans, correct: "交易型",
+          ok: "答對了！K03 的交易型觸發詞「哪裡買」命中 1 個，「購買」命中 0 個：1＋0＝1 個交易型命中，依 I01 歸為交易型，不再往後分類。請按「加入驗算規則並重新執行」，再核對修正表。", bad: "請從 I01 開始逐條比對 K03 的原始關鍵字；符合前面的規則就停止。" }]
+      : [{ key: "vcomp", text: "依素材的意圖定義，K02「玻璃杯與保溫杯比較」應歸為哪一型？", options: WB_INTENT.vcomp, correct: "比較型",
+          ok: "答對了！K02 的交易型觸發詞命中 0 個，比較型觸發詞「比較」命中 1 個：0＋1＝1 個有效命中，依 I02 歸為比較型。請按「加入驗算規則並重新執行」，再核對修正表。", bad: "請先排除 I01，再查看 K02 是否包含 I02 指定的字詞，不要用文章標題代替判斷。" }];
+  },
+  fixLabel: "加入驗算規則並重新執行",
+  fixedNote: minutes => minutes === 30 ? "已重新執行，K03 的搜尋意圖現在是交易型。" : "已重新執行，K02 的搜尋意圖現在是比較型。",
+  meta(minutes) {
+    return { skill: "搜尋意圖分類與內容簡報", runLabel: "執行意圖分類（模擬 AI）",
+      situation: [minutes === 30 ? "六個搜尋關鍵字的內容簡報" : "兩個搜尋關鍵字的內容簡報", "主管要為某生活用品品牌 A 規劃內容，希望先看懂搜尋者想解決什麼，再決定文章要回答哪些問題。請先確認你的工作目標。"],
+      focusTitle: "分析目標", formatTitle: "輸出格式",
+      pain: WB_INTENT.pain, focus: WB_INTENT.focus, format: WB_INTENT.format,
+      rule: "固定人工查核：對照關鍵字與意圖規則，確認標題和重點能回答需求，待查證資訊有保留。",
+      check: "對照 I01 至 I03，找出並修正分錯的搜尋意圖", runTitle: "在平台內執行與驗證", runIntro: "按下執行，不需要開其他 AI 網站。第一次執行故意留了一個錯，請你依意圖規則逐列核對。" };
+  },
+  coach: [
+    "先看搜尋者想知道做法、比較選項，還是找購買入口。",
+    "把意圖定義放進指令，再決定標題和內容重點。",
+    "分類看起來合理也要對照規則，不要只憑感覺。",
+    "把分類規則和簡報格式存起來，換關鍵字時重新判讀。",
+  ],
+};
+const SIMS = { m01: SIM_M01, m02: SIM_M02, m03: SIM_M03 };
 
 // 回傳 { head, rows, note }：fault＝true 是模擬 AI 第一次的錯誤輸出，讓學員練習查核
 export function wbTable(taskId, minutes, fault = false, f = {}) {
