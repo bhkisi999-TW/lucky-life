@@ -26,11 +26,10 @@
 .mr-room.is-broken .mr-room-fallback .bk { display: block; }
 .jl-sprite { display: block; aspect-ratio: 1; position: relative; overflow: hidden; }
 .jl-sprite img { display: block; position: absolute; width: 200%; height: 200%; max-width: none; object-fit: fill; pointer-events: none; }
-.jl-sprite.fox img { left: 0; top: 0; }
 .jl-sprite.lamp img { right: 0; top: 0; }
 .jl-sprite.svg { overflow: visible; }
 .jl-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.jl-sprite.fox-cape img, .jl-sprite.cape img { left: 0; top: 0; width: 100%; height: 100%; }
+.jl-sprite.fox-base img, .jl-sprite.fox-cape img, .jl-sprite.cape img { left: 0; top: 0; width: 100%; height: 100%; }
 .mr-room .mr-room-fox { position: absolute; width: 55%; left: 7%; bottom: 7%; z-index: 2; filter: drop-shadow(0 5px 4px #3b243c26); }
 /* 空屋沒有地毯，狐狸腳下加一片接觸陰影，避免看起來飄著（在背景之上、狐狸之下） */
 .mr-room::before { content: ""; position: absolute; z-index: 1; left: 16.4%; width: 41.8%; bottom: 5.3%; height: 9.9%; background: radial-gradient(closest-side, rgba(40,18,48,.55), rgba(40,18,48,0)); pointer-events: none; }
