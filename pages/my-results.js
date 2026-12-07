@@ -7,7 +7,6 @@ import { skillListView } from "./student-home.js";
 const FILTERS = [["all", "全部"], ["room", "小屋擺設"], ["fox", "狐狸穿戴"], ["rug", "地毯"], ["bg", "特殊背景"]];
 const SLOT_NAMES = { room: "小屋擺設", fox: "狐狸穿戴", rug: "地毯", bg: "特殊背景" };
 // 已經有圖的收藏；其餘還在美術窗口製作，先顯示「圖片製作中」，也不放進小屋
-const HAS_ART = new Set(["observation-plant", "star-lamp", "blue-cape"]);
 let filter = "all";
 let treeOpen = false; // 「其餘技能」展開狀態，重畫畫面時保留
 document.addEventListener("toggle", e => { if (e.target.matches?.(".mr-tree-more")) treeOpen = e.target.open; }, true);
@@ -35,34 +34,53 @@ document.addEventListener("error", event => {
 }, true);
 
 const ROOM_BG = "img/journey/room-background.webp";
+const ROOM_BG_STARRY = "img/journey/room-starry.webp";
 const CABINET = "img/journey/cabinet.webp";
 
 // 收藏的實物圖：收藏卡、小屋、抽到的彈窗都用這一個，新增飾品只要在這裡加一筆
+const ITEM_ART = {
+  "sand-hourglass": ["hourglass.webp", 417, 640], "forest-star-mug": ["forest-mug.webp", 640, 526], "star-notebook": ["star-notebook.webp", 393, 640],
+  "star-compass": ["compass.webp", 520, 640], "starnight-lamp": ["moon-lamp.webp", 483, 640], "moonboat-lamp": ["moon-boat-lamp.webp", 573, 640],
+  "forest-beret": ["green-beret.webp", 640, 408], "wine-beret": ["wine-beret.webp", 640, 404], "orange-scarf": ["scarf.webp", 568, 640],
+  "traveler-pack": ["backpack.webp", 544, 640], "rug-purple": ["rug-purple.webp", 922, 384], "rug-navy": ["rug-navy.webp", 922, 384],
+  "bg-starnight-house": ["room-starry.webp", 1585, 992],
+};
 export function art(id, extra = "") {
   if (id === "fox") return `<span class="jl-sprite fox-base ${extra}" aria-hidden="true"><img src="img/journey/fox-base.webp" alt="" width="1024" height="1024"></span>`;
   if (id === "star-lamp") return `<span class="jl-sprite star-lamp ${extra}" aria-hidden="true"><img src="img/journey/star-lamp.webp" alt="" width="623" height="689"></span>`;
   if (id === "blue-cape") return `<span class="jl-sprite cape ${extra}" aria-hidden="true"><img src="img/journey/blue-cape.png" alt="" width="512" height="512"></span>`;
   if (id === "observation-plant") return `<span class="jl-sprite plant ${extra}" aria-hidden="true"><img src="img/journey/observation-plant.png" alt="" width="640" height="658"></span>`;
+  const a = ITEM_ART[id];
+  if (a) return `<span class="jl-sprite item item-${id} ${extra}" aria-hidden="true"><img src="img/journey/${a[0]}" alt="" width="${a[1]}" height="${a[2]}"></span>`;
   return `<span class="mr-art-wip ${extra}" aria-hidden="true">圖片製作中</span>`;
 }
 
-// 小屋：初始狐狸沒有披風；取得藍色披風並穿上後，換成穿著深藍短披肩的狐狸。
-// 取得第一件小屋擺設後，左側出現直立收藏櫃（2 欄 4 層），使用中的擺設各有固定格子。
+// 狐狸身上同一時間只穿一件「身體配件」（披風／圍巾／背包，各是一張完整的狐狸圖），帽子另外疊在上面；
+// 同一組的收藏一次只會有一件使用中（規則在 journey.js 的 EQUIP_GROUPS）。
+const FOX_BODY = { "blue-cape": "fox-cape.webp", "orange-scarf": "fox-scarf.webp", "traveler-pack": "fox-backpack.webp" };
+const FOX_HAT = { "forest-beret": ["green-beret.webp", 640, 408, "left:37%;top:12%;width:39.9%"], "wine-beret": ["wine-beret.webp", 640, 404, "left:35.3%;top:9.8%;width:41.9%"] };
+const RUGS = ["rug-purple", "rug-navy"];
+// 收藏櫃 2 欄 4 層，每件擺設有固定格子：[欄中心, 層板 bottom]
+const CELLS = { "observation-plant": [27.5, 74.35], "star-lamp": [72.5, 74.35], "sand-hourglass": [27.5, 52.2], "forest-star-mug": [72.5, 52.2],
+  "star-notebook": [27.5, 30.9], "star-compass": [72.5, 30.9], "starnight-lamp": [27.5, 8.2], "moonboat-lamp": [72.5, 8.2] };
+
+// 小屋：初始狐狸沒有配件；取得第一件小屋擺設後，左側出現直立收藏櫃（2 欄 4 層）。
 function foxRoom(decorations) {
   const equipped = decorations.filter(d => d.equipped);
-  const cape = equipped.some(d => d.collectibleId === "blue-cape");
-  const props = equipped.filter(d => d.slot === "room" && HAS_ART.has(d.collectibleId)); // 還沒有圖的擺設先不放進櫃子
+  const has = id => equipped.some(d => d.collectibleId === id);
+  const bodyId = Object.keys(FOX_BODY).find(has), hatId = Object.keys(FOX_HAT).find(has), rugId = RUGS.find(has), starry = has("bg-starnight-house");
+  const props = equipped.filter(d => d.slot === "room" && CELLS[d.collectibleId]);
   const cabinet = decorations.some(d => d.slot === "room");
   const names = equipped.map(d => escape(d.name)).join("、");
-  const fox = cape
-    ? `<span class="jl-sprite fox-cape mr-room-fox" aria-hidden="true"><img src="img/journey/fox-cape.webp" alt="" width="1024" height="1024"></span>`
-    : art("fox", "mr-room-fox");
-  return `<div class="mr-room" data-cape="${cape}" role="img" aria-label="狐狸的小屋${equipped.length ? `，已使用${names}${cape ? "，狐狸穿著藍色披風" : ""}` : "，尚未擺放收藏"}">
+  const hat = hatId ? FOX_HAT[hatId] : null;
+  const fox = `<span class="mr-room-fox mr-fox-box" aria-hidden="true"><img class="mr-fox-img" src="img/journey/${bodyId ? FOX_BODY[bodyId] : "fox-base.webp"}" alt="" width="1024" height="1024">${hat ? `<img class="mr-hat" src="img/journey/${hat[0]}" alt="" width="${hat[1]}" height="${hat[2]}" style="${hat[3]}">` : ""}</span>`;
+  return `<div class="mr-room" data-body="${bodyId ?? ""}" data-hat="${hatId ?? ""}" data-rug="${rugId ?? ""}" data-bg="${starry ? "starry" : "default"}" role="img" aria-label="狐狸的小屋${equipped.length ? `，已使用${names}` : "，尚未擺放收藏"}">
     <p class="mr-room-fallback"><span class="ld">小屋圖片載入中…</span><span class="bk">小屋圖片暫時載入不了。請重新整理頁面；你的收藏仍保留在下方，可照常擺放。</span></p>
-    <img class="mr-room-bg" src="${ROOM_BG}" alt="" width="1586" height="992">
+    <img class="mr-room-bg" src="${starry ? ROOM_BG_STARRY : ROOM_BG}" alt="" width="1586" height="992">
+    ${rugId ? `<img class="mr-room-rug" src="img/journey/${rugId}.webp" alt="" width="922" height="384">` : ""}
     ${fox}
     ${cabinet ? `<div class="mr-room-cabinet"><img src="${CABINET}" alt="" width="600" height="1077">
-      ${props.map(d => `<span class="mr-room-prop prop-${escape(d.collectibleId)}">${art(d.collectibleId)}</span>`).join("")}
+      ${props.map(d => { const [x, y] = CELLS[d.collectibleId]; return `<span class="mr-room-prop prop-${escape(d.collectibleId)}" style="left:${x}%;bottom:${y}%">${art(d.collectibleId)}</span>`; }).join("")}
     </div>` : ""}
   </div>`;
 }
@@ -86,7 +104,7 @@ export function myResultsView(vm) {
   const items = sorted.map(i => `<li class="mr-item ${i.owned ? "owned" : "unowned"}" data-collectible="${escape(i.id)}"${filter !== "all" && i.slot !== filter ? " hidden" : ""}>
     <div class="mr-item-art">${art(i.id)}${!i.owned ? `<span class="mr-item-lock">${icon("lock")}尚未取得</span>` : ""}</div>
     <div class="mr-item-copy"><h3>${escape(i.name)}</h3><p>${SLOT_NAMES[i.slot] ?? "小屋擺設"}</p><span class="jl-item-state">${i.owned ? i.equipped ? (i.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用" : i.source === "unlock" ? `完成 ${i.unlockSkills} 個技能後解鎖` : "用扭蛋抽取"}</span></div>
-    ${i.owned ? button("journey-equip", i.slot === "fox" ? (i.equipped ? "脫下披風" : "讓狐狸穿上") : (i.equipped ? "從小屋收起" : "擺放到小屋"), i.equipped ? "secondary" : "primary", { id: escape(i.id) }) : `<span class="mr-locked-label">${icon("lock")}未收藏</span>`}</li>`).join("");
+    ${i.owned ? button("journey-equip", i.slot === "fox" ? (i.equipped ? "脫下" : "讓狐狸穿上") : (i.equipped ? "從小屋收起" : "擺放到小屋"), i.equipped ? "secondary" : "primary", { id: escape(i.id) }) : `<span class="mr-locked-label">${icon("lock")}未收藏</span>`}</li>`).join("");
   // 里程碑扭蛋：抽取入口只在這裡。每格 15 分鐘，兩格一顆，三顆對應三件收藏
   const status = milestone.allOwned ? "扭蛋已全部抽完"
     : draw ? `可抽取 ${eligibility.available} 次`

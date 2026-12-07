@@ -229,7 +229,12 @@ test("驗收用示範狀態：zero／one／two／submitted／full", () => {
   J(s, "preset", { name: "full" });
   const r = selectMyResults(s);
   assert.equal(r.collection.ownedCount, 16);
-  assert.equal(r.tree.decorations.every(d => d.equipped), true);
+  const on = r.tree.decorations.filter(d => d.equipped).map(d => d.collectibleId);
+  assert.equal(on.length, 16 - 4, "同組只使用一件：身體配件 3 選 1、帽子 2 選 1、地毯 2 選 1");
+  for (const g of [["blue-cape", "orange-scarf", "traveler-pack"], ["forest-beret", "wine-beret"], ["rug-purple", "rug-navy"]]) assert.equal(g.filter(id => on.includes(id)).length, 1);
+  J(s, "equip", { id: "orange-scarf" });
+  assert.equal(selectMyResults(s).tree.decorations.find(d => d.collectibleId === "orange-scarf").equipped, true);
+  assert.equal(selectMyResults(s).tree.decorations.find(d => d.collectibleId === "blue-cape").equipped, false, "穿圍巾時披風自動脫下");
   assert.equal(r.eligibility.available, 0);
   J(s, "preset", { name: "zero" });
   assert.equal(selectStudentHome(s).track.doneCount, 0);

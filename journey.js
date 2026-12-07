@@ -40,7 +40,11 @@ export const COLLECTIBLES = Object.fromEntries([
   ["rug-purple", "紫色地毯", "rug", { source: "unlock", unlock: { skills: 2 } }],
   ["rug-navy", "深藍色地毯", "rug", { source: "unlock", unlock: { skills: 4 } }],
   ["bg-starnight-house", "星夜小屋", "bg", { source: "unlock", unlock: { skills: 6 } }],
-].map(([id, name, slot, o]) => [id, { id, name, slot, art: false, ...o }]));
+].map(([id, name, slot, o]) => [id, { id, name, slot, art: true, ...o }]));
+// 同一組的收藏一次只能使用一件（狐狸身上只有一套「身體配件」、一頂帽子；地毯只鋪一張）
+export const EQUIP_GROUPS = [["blue-cape", "orange-scarf", "traveler-pack"], ["forest-beret", "wine-beret"], ["rug-purple", "rug-navy"]];
+// 使用某件收藏時，把同一組的其他件收起來
+const equipExclusive = (j, id) => { const g = EQUIP_GROUPS.find(x => x.includes(id)); if (g) for (const o of j.collection) if (o.id !== id && g.includes(o.id)) o.equipped = false; };
 export const SLOT_NAMES = { room: "小屋擺設", fox: "狐狸穿戴", rug: "地毯", bg: "特殊背景" };
 
 // 扭蛋規則：練習時間累積，每滿 15 分鐘解鎖 1 次抽取；每個技能最多算 30 分鐘，六個技能最多 180 分鐘＝12 次抽取。
@@ -163,7 +167,7 @@ function unlockMilestones(j, now) {
     }
   }
   for (const c of Object.values(COLLECTIBLES)) {
-    if (c.source === "unlock" && j.done.length >= c.unlock.skills && !j.collection.some(o => o.id === c.id)) j.collection.push({ id: c.id, at: now, equipped: true });
+    if (c.source === "unlock" && j.done.length >= c.unlock.skills && !j.collection.some(o => o.id === c.id)) { j.collection.push({ id: c.id, at: now, equipped: true }); equipExclusive(j, c.id); }
   }
 }
 
@@ -197,7 +201,7 @@ function preset(j, name, now) {
       j.eligibilities.push({ id: `ms:minutes:${n}`, milestoneId: `ms:minutes:${n}`, label: "驗收示範資格", unlockedAt: now - 1800e3, usedAt: null, resultId: null });
     }
     j.eligibilities.forEach((e, i) => { e.usedAt = now - 1800e3 + i; e.resultId = drawIds[i]; });
-    j.collection = Object.keys(COLLECTIBLES).map(id => ({ id, at: now - 1800e3, equipped: true }));
+    j.collection = Object.keys(COLLECTIBLES).map(id => ({ id, at: now - 1800e3, equipped: !EQUIP_GROUPS.some(g => g.includes(id) && g[0] !== id) }));
   }
 }
 
@@ -303,6 +307,7 @@ export function applyJourney(state, input, now = Date.now()) {
       e.usedAt = now;
       e.resultId = result;
       j.collection.push({ id: result, at: now, equipped: true });
+      equipExclusive(j, result);
       return { eligibilityId: e.id, collectibleId: result };
     }
     case "journey:next-prize": {
@@ -315,6 +320,7 @@ export function applyJourney(state, input, now = Date.now()) {
       const item = j.collection.find(c => c.id === input.id);
       if (!item) throw new Error("尚未收藏這件物品。");
       item.equipped = !item.equipped;
+      if (item.equipped) equipExclusive(j, item.id);
       return item;
     }
     default:
