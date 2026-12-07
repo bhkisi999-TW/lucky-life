@@ -182,13 +182,8 @@ function preset(j, name, now) {
   if (name === "one") seed(j, now, [["m04", 15]]);
   if (name === "two") seed(j, now, [["m04", 30]]);
   if (name === "submitted" || name === "full") seed(j, now, [["m04", 30], ["m05", 30]]);
-  if (name === "tester") seed(j, now, [["m04", 30], ["m05", 15]]); // 預期成果：M05 用新版 AI 工作台（15 分鐘）
-  if (name === "tester") {
-    // 完整測試者：兩份作品已提交；累計只有 45 分鐘，所以補足示範資格到 12 次，可以抽齊全部抽取池
-    for (let n = j.eligibilities.length + 1; n <= GACHA.draws; n++) {
-      j.eligibilities.push({ id: `ms:minutes:${n}`, milestoneId: `ms:minutes:${n}`, label: "驗收示範資格", unlockedAt: now - 1800e3, usedAt: null, resultId: null });
-    }
-  }
+  // 預期成果（完全品）：六個技能都做了 30 分鐘版＝180 分鐘，12 次抽取都還沒抽，4 件固定解鎖已拿到
+  if (name === "tester") seed(j, now, ["m01", "m02", "m03", "m04", "m05", "m06"].map(id => [id, 30]));
   if (name === "full") {
     // 這一輪的練習最多 60 分鐘，為了驗收收藏，補足示範資格到 12 次，抽取池全抽完，並加上固定解鎖的收藏
     const drawIds = Object.values(COLLECTIBLES).filter(c => c.source === "draw").map(c => c.id);

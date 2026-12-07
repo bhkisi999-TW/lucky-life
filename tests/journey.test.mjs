@@ -317,9 +317,10 @@ test("身分只接受學員／培訓單位；舊版存檔會補上預設值，�
   assert.deepEqual(legacy.journey.collection, []);
 });
 
-test("完整測試者環境：2 份作品、12 次抽取都未使用，可抽齊抽取池 12 件", () => {
+test("完整測試者環境：6 份作品、12 次抽取都未使用，可抽齊抽取池 12 件", () => {
   const s = newState(); J(s, "preset", { name: "tester" });
-  assert.equal(s.journey.submissions.length, 2);
+  assert.equal(s.journey.submissions.length, 6);
+  assert.equal(selectMyResults(s).collection.ownedCount, 4, "固定解鎖 4 件");
   assert.equal(s.journey.eligibilities.filter(e => !e.usedAt).length, 12);
   const got = Array.from({ length: 12 }, (_, i) => J(s, "draw", { id: ELIG(i + 1), roll: (i * 7 % 12) / 12 }).collectibleId);
   assert.equal(new Set(got).size, 12);
@@ -367,9 +368,9 @@ test("我的成果：導入前後只用自填數字、徽章依真實紀錄、�
   assert.deepEqual(r.records, []);
   J(s, "preset", { name: "tester" });
   r = selectMyResults(s);
-  assert.deepEqual([r.impact.workflows, r.impact.counted, r.impact.savedMinutes, r.impact.avgBefore, r.impact.avgAfter], [2, 2, 30, 45, 30]);
+  assert.deepEqual([r.impact.workflows, r.impact.counted, r.impact.savedMinutes, r.impact.avgBefore, r.impact.avgAfter], [6, 6, 90, 42, 27]);
   assert.equal(r.badges.filter(b => b.earned).length, 4);
-  assert.equal(r.records.length, 2);
+  assert.equal(r.records.length, 6);
   assert.ok(r.records[0].text.startsWith("提交 Skill："));
   const s2 = newState(); submit(s2, "m04", 15, { after: "50" }); // 協作後比原本久：不能出現負數
   assert.equal(selectMyResults(s2).impact.savedMinutes, 0);
