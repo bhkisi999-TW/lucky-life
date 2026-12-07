@@ -21,7 +21,7 @@ function scenario() {
         <h3>原始流程</h3><p>${escape(task.flow)}</p>
         <h3>練習素材（模擬）</h3>${materialTableHTML(task, minutes)}</section>
       <section class="jl-panel" aria-labelledby="sc-time"><h2 id="sc-time">選擇練習時間</h2>
-        ${p.status === "submitted" ? "" : `<div class="sc-times" role="radiogroup" aria-label="選擇練習版本" id="minutes-group">${rows}</div>`}
+        ${p.status === "submitted" ? "" : `<div class="sc-times" role="radiogroup" aria-label="選擇練習版本" id="minutes-group">${rows}</div><p class="jl-muted">每個技能只能提交一次，15 分鐘版與 30 分鐘版擇一。</p>`}
         ${task.minutes.map(goal).join("")}
         <div class="actions">${action}${link("student-home", "回學員首頁", "ghost")}</div></section>
     </div>

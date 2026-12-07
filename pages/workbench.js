@@ -48,7 +48,7 @@ function workbench() {
       <p class="jl-muted">${escape(meta.rule)}</p>`;
   } else if (step === 2) {
     body = `<h2>${escape(meta.runTitle)}</h2><p>${escape(meta.runIntro)}</p>
-      ${f.executed === "是" ? `<div class="wb-result"><strong>執行結果・${fixed ? "已修正" : "待人工查核"}</strong>${table(wbTable(task.id, minutes, !fixed))}<p>${escape(wbObservation(task.id, minutes, f, fixed))}</p></div>
+      ${f.executed === "是" ? `<div class="wb-result"><strong>執行結果・${fixed ? "已修正" : "待人工查核"}</strong> <span class="jl-pill">規則模擬 AI・非即時模型</span>${table(wbTable(task.id, minutes, !fixed))}<p>${escape(wbObservation(task.id, minutes, f, fixed))}</p></div>
         ${qs.map(q => `<h3>${escape(q.text)}</h3>${pick(f, q.key, q.options)}${f[q.key] ? `<p class="wb-feedback ${f[q.key] === q.correct ? "ok" : "bad"}" role="status">${escape(f[q.key] === q.correct ? q.ok : q.bad)}</p>` : ""}`).join("")}
         ${allOk(qs, f) && !fixed ? button("wb-fix", wbFixLabel(task.id), "primary") : ""}
         ${fixed ? `<p class="wb-feedback ok" role="status">${escape(wbFixedNote(task.id, minutes))}</p>` : ""}`

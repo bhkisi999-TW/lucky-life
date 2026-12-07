@@ -28,11 +28,17 @@ registerPage("my-results", guard("student", () => myResultsView(selectMyResults(
 const NAV = {
   student: () => {
     const cur = currentTaskId(state.journey);
+    // 「工作流程卡」：有草稿先回草稿；沒有就看最近提交的 Skill；都沒有才去目前建議的練習
+    const j = state.journey;
+    const draft = Object.keys(j.flows).find(id => !j.submissions.some(s => s.taskId === id));
+    const last = [...j.submissions].sort((a, b) => b.submittedAt - a.submittedAt)[0]?.taskId;
+    const tgt = draft ?? last ?? cur;
+    const tgtEntry = entryOf(tgt, j.flows[tgt]?.minutes ?? j.submissions.find(s => s.taskId === tgt)?.minutes);
     return [
       ["student-home", "學員首頁", "sparkles", "student-home"],
       [`scenario-${cur}`, "工作情境", "calendar", "scenario"],
       ["my-results", "我的成果", "book", "my-results"],
-      [`${entryOf(cur, state.journey.flows[cur]?.minutes)}-${cur}`, "工作流程卡", "list", entryOf(cur, state.journey.flows[cur]?.minutes)],
+      [`${tgtEntry}-${tgt}`, "工作流程卡", "list", tgtEntry],
     ];
   },
   trainer: () => [["trainer-overview", "班級總覽", "users", "trainer-overview"], ["trainer-works", "學員作品", "book", "trainer-works"]],
@@ -146,9 +152,9 @@ const PRESET_INFO = {
 const hasProgress = j => Boolean(j.done.length || j.submissions.length || j.collection.length || j.eligibilities.length || Object.keys(j.flows).length);
 
 function confirmPreset(name) {
-  modal("載入示範資料？", tag("驗收工具"), PRESET_INFO[name][0],
+  modal(name === "zero" ? "清除示範資料？" : "載入示範資料？", tag("驗收工具"), PRESET_INFO[name][0],
     `<p>${PRESET_INFO[name][1]}</p><p class="hint">會取代這台裝置目前的示範進度（點亮 ${state.journey.done.length}／${TRACK.units.length} 個技能、作品 ${state.journey.submissions.length} 份、收藏 ${state.journey.collection.length} 件）。</p>
-     <div class="actions">${button("journey-preset-confirm", "確定載入", "primary", { id: name })}${button("close", "取消", "ghost")}</div>`);
+     <div class="actions">${button("journey-preset-confirm", name === "zero" ? "確認清除" : "確定載入", "primary", { id: name })}${button("close", "取消", "ghost")}</div>`);
 }
 async function applyPreset(name) {
   await mutate({ type: "journey:preset", name });
