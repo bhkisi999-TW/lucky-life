@@ -368,7 +368,7 @@ export function selectMyResults(state) {
   const reachable = total + TRACK.units.filter(u => u.open && !j.done.includes(u.id)).length * 30;
   const slots = Array.from({ length: GACHA.draws }, (_, k) => {
     const e = j.eligibilities.find(x => x.id === `ms:minutes:${k + 1}`);
-    return { index: k + 1, minutes: (k + 1) * GACHA.drawMinutes, cells: Math.max(0, Math.min(2, cells - 2 * k)), state: e ? (e.usedAt ? "drawn" : "ready") : "locked", collectibleId: e?.resultId ?? null, collectibleName: e?.resultId ? COLLECTIBLES[e.resultId]?.name ?? "" : "" };
+    return { index: k + 1, minutes: (k + 1) * GACHA.drawMinutes, cells: e ? 2 : Math.max(0, Math.min(2, cells - 2 * k)), state: e ? (e.usedAt ? "drawn" : "ready") : "locked", collectibleId: e?.resultId ?? null, collectibleName: e?.resultId ? COLLECTIBLES[e.resultId]?.name ?? "" : "" };
   });
   return {
     className: CLASS_NAME,
