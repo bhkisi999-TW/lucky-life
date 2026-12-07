@@ -27,11 +27,13 @@ export function studentHomeView(vm) {
   const description = submitted ? "可以回頭看自己的 Skill、作品和飾品，新的練習開放後會出現在這裡。"
     : underway ? `第 ${Math.min(practice.step + 1, practice.totalSteps)} 步／共 ${practice.totalSteps} 步${practice.hasDraft ? "，草稿已保留" : ""}`
     : practice.minutes.length > 1 ? `一個工作情境・${practice.minutes.join(" 或 ")} 分鐘・產出可重複使用的工作流。` : `一個工作情境・${practice.minutes[0]} 分鐘・產出可重複使用的工作流。`;
-  const units = track.units.map((u, i) => `<li class="sh-unit ${escape(u.status)}">
-    <span class="sh-unit-no" aria-hidden="true">${u.status === "done" ? icon("check") : u.status === "locked" ? icon("lock") : i + 1}</span>
-    <span class="sh-unit-name">${escape(u.title)}<small>${u.status === "done" ? "已完成" : u.status === "current" ? "可以練習" : "這一輪還沒開放"}</small></span>
-    <span class="sh-unit-state">${u.status === "done" ? "已完成" : u.status === "current" ? "待完成" : "即將開放"}</span>
-  </li>`).join("");
+  const units = track.units.map((u, i) => {
+    const go = u.status === "current" && u.taskId;
+    const inner = `<span class="sh-unit-no" aria-hidden="true">${u.status === "done" ? icon("check") : u.status === "locked" ? icon("lock") : i + 1}</span>
+    <span class="sh-unit-name">${escape(u.title)}<small>${u.status === "done" ? "已完成" : u.status === "current" ? (u.draft ? "草稿已保留，可以繼續" : "可以練習") : "這一輪還沒開放"}</small></span>
+    <span class="sh-unit-state">${u.status === "done" ? "已完成" : u.status === "current" ? (u.draft ? "繼續練習" : "開始練習") : "即將開放"}</span>`;
+    return go ? `<li class="sh-unit ${escape(u.status)} go"><a href="#scenario-${escape(u.taskId)}" class="sh-unit-link">${inner}</a></li>` : `<li class="sh-unit ${escape(u.status)}">${inner}</li>`;
+  }).join("");
   return `<div class="student-home jl-student jl-side jl-aurora">
     <div class="jl-context"><span>${escape(vm.className)}</span><span class="jl-demo">示範學習空間 · ${escape(student.name)}</span></div>
     <header class="sh-welcome"><div><h1>今天，練習一件工作。</h1><p>每次練習，留下一份自己的成果。</p></div>

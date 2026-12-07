@@ -347,7 +347,7 @@ export function practiceOf(j, taskId = currentTaskId(j)) {
 
 export function selectStudentHome(state) {
   const j = normalizeJourney(state);
-  const units = TRACK.units.map(u => ({ id: u.id, title: u.title, status: unitStatus(j, u) }));
+  const units = TRACK.units.map(u => ({ id: u.id, taskId: u.taskId, title: u.title, status: unitStatus(j, u), draft: Boolean(j.flows[u.taskId]) }));
   const doneCount = j.done.length;
   return {
     student: { ...STUDENT },
