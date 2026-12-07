@@ -32,7 +32,7 @@ const NAV = {
       ["student-home", "學員首頁", "sparkles", "student-home"],
       [`scenario-${cur}`, "工作情境", "calendar", "scenario"],
       ["my-results", "我的成果", "book", "my-results"],
-      [`${entryOf(cur, state.journey.flows[cur]?.minutes)}-${cur}`, "AI 實戰工作台", "list", entryOf(cur, state.journey.flows[cur]?.minutes)],
+      [`${entryOf(cur, state.journey.flows[cur]?.minutes)}-${cur}`, "工作流程卡", "list", entryOf(cur, state.journey.flows[cur]?.minutes)],
     ];
   },
   trainer: () => [["trainer-overview", "班級總覽", "users", "trainer-overview"], ["trainer-works", "學員作品", "book", "trainer-works"]],
