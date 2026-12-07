@@ -71,3 +71,15 @@
 - 檢查過：內建瀏覽器桌面 1280×900（全新狀態、2 件擺設）、手機 375×812（2 件擺設）、收藏卡。
 - 未驗證：實體手機、Safari、抽到星星燈的彈窗。
 - 發現（本次未改）：收藏卡的觀察盆栽底部被裁掉一些。
+
+## 2026-12-07 成就徽章（尚未接入頁面）
+
+來源：`飾品圖片/成就徽章/` 同名檔案，原始與輸出尺寸皆 512×512 透明 PNG。
+處理：只清除透明度低於 6 的雜點，其餘像素不變；原檔的附加資訊（metadata）沒有帶過來。
+
+| 徽章 | 已達成 | 未達成（灰階） | 圖案 |
+|---|---|---|---|
+| 第一份 Skill | `img/badges/badge-first-skill.png` | `img/badges/badge-first-skill-locked.png` | 嫩芽 |
+| 查錯高手 | `img/badges/badge-bug-hunter.png` | `img/badges/badge-bug-hunter-locked.png` | 放大鏡與勾 |
+| M04 完成 | `img/badges/badge-m04-done.png` | `img/badges/badge-m04-done-locked.png` | 串接的方塊與星星 |
+| M05 完成 | `img/badges/badge-m05-done.png` | `img/badges/badge-m05-done-locked.png` | 長條圖與箭頭 |
