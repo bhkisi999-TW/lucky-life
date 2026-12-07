@@ -48,7 +48,7 @@ function workbench() {
       <p class="jl-muted">${escape(meta.rule)}</p>`;
   } else if (step === 2) {
     body = `<h2>${escape(meta.runTitle)}</h2><p>${escape(meta.runIntro)}</p>
-      ${f.executed === "是" ? `<div class="wb-result"><strong>執行結果・${fixed ? "已修正" : "待人工查核"}</strong> <span class="jl-pill">規則模擬 AI・非即時模型</span>${table(wbTable(task.id, minutes, !fixed))}<p>${escape(wbObservation(task.id, minutes, f, fixed))}</p></div>
+      ${f.executed === "是" ? `<div class="wb-result"><strong>執行結果・${fixed ? "已修正" : "待人工查核"}</strong> <span class="jl-pill">規則模擬 AI・非即時模型</span>${table(wbTable(task.id, minutes, !fixed, f))}<p>${escape(wbObservation(task.id, minutes, f, fixed))}</p></div>
         ${qs.map(q => `<h3>${escape(q.text)}</h3>${pick(f, q.key, q.options)}${f[q.key] ? `<p class="wb-feedback ${f[q.key] === q.correct ? "ok" : "bad"}" role="status">${escape(f[q.key] === q.correct ? q.ok : q.bad)}</p>` : ""}`).join("")}
         ${allOk(qs, f) && !fixed ? button("wb-fix", wbFixLabel(task.id), "primary") : ""}
         ${fixed ? `<p class="wb-feedback ok" role="status">${escape(wbFixedNote(task.id, minutes))}</p>` : ""}`
@@ -93,7 +93,7 @@ async function next() {
   const qs = wbQuestions(id, cur.minutes);
   const typed = { before: app.querySelector('[name="before"]')?.value ?? f.before };
   if (cur.step === 0 && (!f.pain || !(Number(typed.before) > 0))) { await patch({}, cur.step); return fail("請選一個要改善的環節，並填原本需要的分鐘數。"); }
-  if (cur.step === 1 && (!f.focus || !f.format)) return fail(id === "m05" ? "請選分析目標和輸出格式。" : "請選指令重點和輸出格式。");
+  if (cur.step === 1 && (!f.focus || !f.format)) return fail(`請選${wbMeta(id, cur.minutes).focusTitle}和${wbMeta(id, cur.minutes).formatTitle}。`);
   if (cur.step === 2 && !(allOk(qs, f) && f.fixed === "是")) return fail("請先執行、答對驗證題，再加入規則重新執行。");
   await patch({}, cur.step + 1);
 }

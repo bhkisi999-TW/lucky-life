@@ -2,25 +2,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newState, apply } from "../model.js";
-import { selectStudentHome, selectMyResults, selectTrainerOverview, selectTrainerWorks, workDetail, skillDetail, stepsOf, entryOf, checklistOf, normalizeJourney, SKILLS, COLLECTIBLES, TASKS, TRACK, CARD_FIELDS } from "../journey.js";
+import { selectStudentHome, selectMyResults, selectTrainerOverview, selectTrainerWorks, workDetail, skillDetail, stepsOf, entryOf, demoOf, checklistOf, normalizeJourney, SKILLS, COLLECTIBLES, TASKS, TRACK, CARD_FIELDS } from "../journey.js";
 import { CHECKS } from "../checks.js";
+import { wbTable } from "../workbench.js";
 
 const T0 = Date.parse("2026-12-06T10:00:00Z");
 const J = (s, type, extra = {}, now = T0) => apply(s, { type: `journey:${type}`, ...extra }, now);
-const demo = (id, minutes, checked = true) => ({ ...Object.fromEntries(TASKS[id].fields.filter(d => !d.when || d.when === minutes).map(d => [d.key, TASKS[id].demo[d.key]])), checked });
+const demo = (id, minutes, checked = true) => { const dm = demoOf(TASKS[id], minutes); return { ...Object.fromEntries(TASKS[id].fields.filter(d => !d.when || d.when === minutes).map(d => [d.key, dm[d.key]])), checked }; };
 const submit = (s, id, minutes, patch = {}, now = T0) => { J(s, "save-draft", { taskId: id, minutes, step: 0, fields: {} }, now); return J(s, "submit", { taskId: id, fields: { ...demo(id, minutes), ...patch } }, now); };
 const ELIG = n => `ms:minutes:${n}`;
 const cardFields = () => Object.fromEntries(CARD_FIELDS.map(d => [d.key, d.example]));
 
-test("第一次使用的學員從 0／6 開始：六個技能、兩個開放、沒有進度與收藏", () => {
+test("第一次使用的學員從 0／6 開始：六個技能、三個開放、沒有進度與收藏", () => {
   const s = newState();
   const home = selectStudentHome(s);
   assert.equal(home.track.total, 6);
   assert.equal(home.track.doneCount, 0);
-  assert.deepEqual(home.track.units.map(u => u.status), ["locked", "locked", "locked", "current", "current", "locked"]);
+  assert.deepEqual(home.track.units.map(u => u.status), ["current", "locked", "locked", "current", "current", "locked"]);
   assert.deepEqual(home.skills.map(k => k.code), ["M01", "M02", "M03", "M04", "M05", "M06"]);
-  assert.deepEqual(home.skills.map(k => k.status), ["soon", "soon", "soon", "unlit", "unlit", "soon"]);
-  assert.equal(home.currentTaskId, "m04");
+  assert.deepEqual(home.skills.map(k => k.status), ["unlit", "soon", "soon", "unlit", "unlit", "soon"]);
+  assert.equal(home.currentTaskId, "m01");
   assert.equal(home.eligibility.available, 0);
   assert.equal(home.collection.ownedCount, 0);
 });
@@ -53,7 +54,7 @@ test("草稿保留步驟與欄位；步驟不會超出該版本的步數；沒�
   assert.equal(s.journey.flows.m05.fields.pain, "重複計算指標", "後存的草稿不能洗掉先前欄位");
   J(s, "save-draft", { taskId: "m04", minutes: 15, step: 9, fields: {} });
   assert.equal(s.journey.flows.m04.step, 3);
-  assert.throws(() => J(s, "save-draft", { taskId: "m01", fields: {} }), /找不到|還沒開放/);
+  assert.throws(() => J(s, "save-draft", { taskId: "m02", fields: {} }), /找不到|還沒開放/);
 });
 
 test("提交：必填、15 分鐘版不要求 30 分鐘欄位、要勾選確認、驗證失敗不留資料", () => {
@@ -116,7 +117,11 @@ test("練習時間累積：每滿 30 分鐘解鎖 1 次抽取，15 分鐘版算 
   submit(s, "m05", 15);
   m = selectMyResults(s).milestone;
   assert.equal(m.totalMinutes, 30); assert.equal(m.available, 1);
-  assert.equal(m.canEarnMore, false, "這一輪只開放兩個技能，不能再累積");
+  assert.equal(m.canEarnMore, true, "還有開放的技能可做");
+  submit(s, "m01", 15);
+  m = selectMyResults(s).milestone;
+  assert.equal(m.totalMinutes, 45);
+  assert.equal(m.canEarnMore, false, "這一輪只開放三個技能，不能再累積");
 });
 
 test("兩個開放技能都做 30 分鐘版：累計 60 分鐘，2 次抽取", () => {
@@ -191,7 +196,7 @@ test("驗收用示範狀態：zero／one／two／submitted／full", () => {
   J(s, "preset", { name: "two" });
   assert.equal(selectMyResults(s).milestone.totalMinutes, 30);
   assert.equal(selectStudentHome(s).eligibility.available, 1);
-  assert.equal(selectStudentHome(s).currentTaskId, "m05");
+  assert.equal(selectStudentHome(s).currentTaskId, "m01");
   J(s, "preset", { name: "submitted" });
   assert.equal(selectStudentHome(s).eligibility.available, 2);
   assert.equal(selectStudentHome(s).collection.ownedCount, 0);
@@ -223,8 +228,8 @@ test("填入示範答案：停在確認頁、不替學員勾選、不提交；30
 
 test("技能詳情：下一步、未開放、已完成", () => {
   const s = newState();
-  assert.equal(skillDetail(s, "m01").next.state, "closed");
-  assert.equal(skillDetail(s, "m01").status, "soon");
+  assert.equal(skillDetail(s, "m02").next.state, "closed");
+  assert.equal(skillDetail(s, "m02").status, "soon");
   assert.equal(skillDetail(s, "m04").next.state, "start");
   J(s, "save-draft", { taskId: "m04", minutes: 15, step: 1, fields: { pain: "手動拼網址" } });
   assert.equal(skillDetail(s, "m04").next.state, "continue");
@@ -267,8 +272,8 @@ test("培訓端讀到與學員同一筆提交，總覽以開放的技能計算",
   assert.equal(theirs.studentName, "學員 01");
   assert.equal(workDetail(s, mine.id).fields.vtotal, "TWD 257.14");
   const o = selectTrainerOverview(s);
-  assert.equal(o.track.total, 2);
-  assert.equal(o.students[0].percent, 100);
+  assert.equal(o.track.total, 3);
+  assert.equal(o.students[0].percent, 67, "完成 2／3 個開放技能");
   assert.equal(o.className, "AI 行銷實戰班");
 });
 
@@ -343,4 +348,19 @@ test("我的成果：導入前後只用自填數字、徽章依真實紀錄、�
   const s2 = newState(); submit(s2, "m04", 15, { after: "50" }); // 協作後比原本久：不能出現負數
   assert.equal(selectMyResults(s2).impact.savedMinutes, 0);
   assert.deepEqual(selectMyResults(s2).badges.map(b => b.earned), [true, true, true, false]);
+});
+
+test("M01 工作台：驗算題答案、錯誤與修正都由規則決定，欄位順序可換", () => {
+  const t15 = wbTable("m01", 15, false, { format: "次數在前：出現次數／主題／證據 ID" });
+  assert.equal(JSON.stringify(t15).includes("配送進度"), true);
+  const bad = JSON.stringify(wbTable("m01", 30, true, {}));
+  const good = JSON.stringify(wbTable("m01", 30, false, {}));
+  assert.notEqual(bad, good, "有錯誤與修正後表格不同");
+  const s = newState();
+  const a = submit(s, "m01", 15);
+  assert.equal(a.minutes, 15);
+  assert.equal(submit(newState(), "m01", 30).minutes, 30);
+  assert.equal(demoOf(TASKS.m01, 30).vproduct, "3 次");
+  const s2 = newState(); J(s2, "save-draft", { taskId: "m01", minutes: 15, step: 0, fields: {} });
+  assert.throws(() => J(s2, "submit", { taskId: "m01", fields: { ...demo("m01", 15), fixed: "否" } }), /./);
 });

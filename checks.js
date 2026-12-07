@@ -15,6 +15,16 @@ export const CHECKS = {
     ...(f.vtotal === "TWD 257.14" ? [] : ["本週整體 CPA 驗算結果不是 TWD 257.14（9,000 ÷ 35）。"]),
     ...(f.fixed === "是" ? [] : ["還沒有加入人工驗算規則並重新執行。"]),
   ],
+  // AI 實戰工作台（M01）：回查原文，把被數錯的主題次數修正並重新執行
+  m01_wb_verify: f => [
+    ...(f.vcount === "2 次" ? [] : ["配送進度的出現次數是 2（R01、R03）。"]),
+    ...(f.fixed === "是" ? [] : ["還沒有加入驗算規則並重新執行。"]),
+  ],
+  m01_wb30_verify: f => [
+    ...(f.vproduct === "3 次" ? [] : ["商品資訊的出現次數是 3（R02、R06、R07）。"]),
+    ...(f.fixed === "是" ? [] : ["還沒有加入驗算規則並重新執行。"]),
+  ],
+  m01_wb_skill: f => (f.focus && f.format ? [] : ["還沒有選分析目標或輸出格式。"]),
   // AI 實戰工作台（M04）：逐欄查出 C01 的 source 大小寫錯誤；30 分鐘版另診斷 X01
   m04_wb_verify: f => [
     ...(f.vurl === "utm_source 大小寫：Instagram 應為 instagram" ? [] : ["C01 連結的錯誤是 utm_source 大小寫（Instagram 應為 instagram）。"]),

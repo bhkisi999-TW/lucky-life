@@ -37,10 +37,12 @@ const CLIENT = "練習用模擬資料";
 // 把資料檔轉成任務：欄位定義 key、label、kind（text／area／choice）、step、min／max（字數）、limit、when（只在該分鐘版出現）
 export const TASKS = Object.fromEntries(Object.entries(TASK_DATA).filter(([, d]) => d.open).map(([id, d]) => [id, {
   id, trackId: TRACK.id, unitId: id, title: d.title, skillId: d.skillId, minutes: [15, 30], open: true,
-  steps: d.steps, fields: d.fields, demo: d.demo, versions: d.versions, materials: d.materials, brandNote: d.brandNote ?? "", sources: d.sources, sourceNote: d.sourceNote, flow: d.flow,
+  steps: d.steps, fields: d.fields, demo: d.demo, demo30: d.demo30 ?? {}, versions: d.versions, materials: d.materials, brandNote: d.brandNote ?? "", sources: d.sources, sourceNote: d.sourceNote, flow: d.flow,
   scenario: { client: CLIENT, background: d.workContext },
   summary: d.summary,
 }]));
+// 示範答案：各版本共用 demo，30 分鐘版另有差異時用 demo30 覆蓋
+export const demoOf = (task, minutes) => ({ ...task.demo, ...(minutes === 30 ? task.demo30 : {}) });
 export const versionOf = (task, minutes) => task.versions[minutes] ?? task.versions[task.minutes[0]];
 export const unitOfTask = task => TRACK.units.find(u => u.id === task.unitId);
 // 這個版本實際會走的步驟：沒有欄位要填的步驟會跳過；最後一步一定是核對並提交
@@ -142,7 +144,7 @@ export const PRESETS = ["zero", "one", "two", "submitted", "full", "tester"];
 function seed(j, now, plan) {
   plan.forEach(([unitId, minutes], i) => {
     const task = TASKS[unitId];
-    const fields = Object.fromEntries(task.fields.filter(d => visible(d, minutes)).map(d => [d.key, task.demo[d.key]]));
+    const fields = Object.fromEntries(task.fields.filter(d => visible(d, minutes)).map(d => [d.key, demoOf(task, minutes)[d.key]]));
     j.submissions.push(makeSubmission(task, clean(task, { ...fields, checked: true }), minutes, now - (plan.length - i + 1) * 3600e3));
     j.done.push(unitId);
   });
@@ -222,7 +224,7 @@ export function applyJourney(state, input, now = Date.now()) {
       if (!unlocked(j, task)) throw new Error(NOT_OPEN);
       const prev = j.flows[task.id] ?? {};
       const minutes = task.minutes.includes(Number(input.minutes)) ? Number(input.minutes) : prev.minutes ?? task.minutes[0];
-      const fields = Object.fromEntries(task.fields.filter(d => visible(d, minutes)).map(d => [d.key, task.demo[d.key]]));
+      const fields = Object.fromEntries(task.fields.filter(d => visible(d, minutes)).map(d => [d.key, demoOf(task, minutes)[d.key]]));
       j.flows[task.id] = { step: stepsOf(task, minutes).length - 1, minutes, fields: clean(task, fields), updatedAt: now };
       return j.flows[task.id];
     }

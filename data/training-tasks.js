@@ -39,7 +39,90 @@ const AI_STEP = { id: "ai", title: "記錄 AI 協作與查核" };
 const REVIEW_STEP = { id: "review", title: "核對驗收清單並提交" };
 
 
+// M01（顧客回饋洞察）工作台的點選選項；正確答案取自素材（R01–R08 逐筆分類計數）
+export const WB_FEEDBACK = {
+  pain: ["整理回饋", "統計次數", "回查證據", "提出待查問題"],
+  focus: ["整理各主題的回饋與次數", "找出重複出現的回饋主題", "整理完整回饋的主題分布", "找出可進一步查證的問題"],
+  format: ["主題在前：主題／證據 ID／出現次數", "次數在前：出現次數／主題／證據 ID"],
+  vcount: ["1 次", "2 次", "3 次"],
+  vproduct: ["2 次", "4 次", "3 次"],
+};
+
 export const TASK_DATA = {
+  m01: {
+    open: true,
+    skillId: "m01",
+    title: "從顧客回饋萃取洞察",
+    workContext: "主管要整理某品牌 A 的顧客回饋，希望知道哪些問題反覆出現，並能回到原始留言查證。",
+    materials: [
+      { title: "某品牌 A｜顧客回饋摘錄（模擬資料）", lines: [
+        "每列為 ID／期間／顧客代稱／回饋原文",
+        "R01／11-23 至 11-29／顧客 01／出貨後看不到配送進度，希望能查詢。",
+        "R02／11-23 至 11-29／顧客 02／商品頁沒有寫清楚尺寸，希望補上。",
+        "R03／11-23 至 11-29／顧客 03／配送進度一直沒有更新，不知道商品送到哪裡。",
+        "R04／11-23 至 11-29／顧客 04／客服回覆等了很久，希望能早點收到答覆。",
+        "R05／11-23 至 11-29／顧客 05／找不到配送進度的查詢入口。",
+        "R06／11-23 至 11-29／顧客 06／商品頁沒有說明材質，希望補上。",
+        "R07／11-23 至 11-29／顧客 07／商品頁缺少清潔方式，希望補充。",
+        "R08／11-23 至 11-29／顧客 08／客服回覆只有制式文字，沒有回答我的問題。"] },
+      { title: "口徑與規則", lines: [
+        "品牌、顧客與回饋皆為虛構，僅供練習。",
+        "固定分類：原文包含「配送進度」歸為配送進度；包含「商品頁」歸為商品資訊；包含「客服回覆」歸為客服回覆。",
+        "本組素材每則回饋只符合一個主題，每個 ID 只計一次。",
+        "出現次數是該主題下不重複的回饋 ID 數量，不是關鍵字出現幾次。",
+        "證據 ID 由小到大排列；主題固定依配送進度、商品資訊、客服回覆排列。",
+        "觀察須附期間或資料 ID；不推論原因，不把回饋則數當成全體顧客比例。",
+        "未來換入新資料，若同時符合多個主題或完全不符合，先標記「待人工分類」，不要硬套本練習答案。"] },
+    ],
+    sourceNote: "整理原始資料、標記分類及回查證據的做法；本練習的回饋、固定分類與計數規則為原創教學設計。",
+    sources: [
+      { label: "Nielsen Norman Group｜Analyze Qualitative Data: Thematic Analysis", note: "參考其整理原始資料、標記分類及回查證據的做法。", url: "https://www.nngroup.com/articles/thematic-analysis/" },
+    ],
+    flow: "讀取原始回饋 → 依規則分類 → 列出證據 ID 並重算次數 → 寫出觀察與待查問題。",
+    versions: {
+      15: {
+        code: "M01-15", title: "建立 AI 輔助回饋分類與驗算工作流程", brief: "用少量回饋練習分類，再用原始 ID 檢查 AI 是否數錯。",
+        workbench: true,
+        rows: ["R01", "R02", "R03", "R04"],
+        aiSteps: "2 分理解情境 → 4 分組裝指令 → 5 分平台內執行與驗證 → 4 分儲存與重用。",
+        deliverable: "一份修正後的回饋主題統計表、一句附證據的觀察，以及可重用的 Skill。",
+        checklist: [
+          { text: "已回查原文，配送進度的次數修正為 2 並重新執行，各主題次數加總等於 4 則。", auto: "m01_wb_verify" },
+          { text: "觀察附期間或資料 ID、符合原文，不推論原因，也不泛指全體顧客。", auto: null },
+          { text: "分析目標與輸出格式已保存，下次換新回饋可重新使用。", auto: "m01_wb_skill" },
+        ],
+      },
+      30: {
+        code: "M01-30", title: "建立 AI 輔助多則回饋洞察與查核工作流程", brief: "整理完整回饋，核對各主題次數與總則數，練習把觀察和後續待查問題分開。",
+        workbench: true,
+        aiSteps: "5 分理解情境 → 8 分組裝指令 → 10 分平台內執行與驗證 → 7 分儲存與重用。",
+        deliverable: "一份修正後的完整主題統計表、一句附證據的觀察、一個待查問題，以及可重用的 Skill。",
+        checklist: [
+          { text: "已回查原文，商品資訊的次數修正為 3 並重新執行，各主題次數加總等於 8 則，R01 至 R08 各計一次。", auto: "m01_wb30_verify" },
+          { text: "觀察附期間或資料 ID、符合原文；待查問題是問句，沒有寫成已確認的原因，也沒有泛指全體顧客。", auto: null },
+          { text: "分析目標與輸出格式已保存，下次換新回饋可重新使用。", auto: "m01_wb_skill" },
+        ],
+      },
+    },
+    steps: [{ id: "work", title: "完成回饋分類" }, AI_STEP, REVIEW_STEP],
+    fields: [
+      { key: "pain", label: "這次要改善的環節", kind: "choice", options: WB_FEEDBACK.pain, step: 0, max: 20 },
+      { key: "before", label: "原本完成這份回饋整理需要幾分鐘", kind: "text", step: 0, max: 4 },
+      { key: "focus", label: "分析目標", kind: "choice", options: WB_FEEDBACK.focus, step: 1, max: 30 },
+      { key: "format", label: "輸出格式", kind: "choice", options: WB_FEEDBACK.format, step: 1, max: 40 },
+      { key: "executed", label: "已在平台內執行回饋分類", kind: "choice", options: ["是"], step: 2, max: 4 },
+      { key: "vcount", label: "配送進度的出現次數", kind: "choice", options: WB_FEEDBACK.vcount, step: 2, when: 15, max: 6 },
+      { key: "vproduct", label: "商品資訊的出現次數", kind: "choice", options: WB_FEEDBACK.vproduct, step: 2, when: 30, max: 6 },
+      { key: "fixed", label: "已加入驗算規則並重新執行", kind: "choice", options: ["是"], step: 2, max: 4 },
+      { key: "after", label: "AI 協作後（含查核）預估分鐘", kind: "text", step: 3, max: 4 },
+    ],
+    demo: {
+      pain: "統計次數", before: "30", focus: WB_FEEDBACK.focus[0], format: WB_FEEDBACK.format[0], executed: "是", vcount: "2 次", fixed: "是", after: "20",
+    },
+    demo30: { pain: "提出待查問題", before: "60", focus: WB_FEEDBACK.focus[3], vproduct: "3 次", after: "40" },
+    summary: f => (f.focus ? `回饋 Skill：${f.focus}` : ""),
+  },
+
   m04: {
     open: true,
     skillId: "m04",
