@@ -30,7 +30,7 @@ const prismStreams = `<svg class="prism-streams" viewBox="0 0 300 300" preserveA
 
 // 打字機標題（T2 循環）：先只有游標 → 一個字一個字打出來 → 停 3 秒 → 刪掉 → 重打
 // 第一次打字比較快；首頁重新畫面時，會接著目前的進度，不會從頭開始
-const TITLE = "今天，抽一顆人生扭蛋。";
+const TITLE = "今天，練習一份工作。";
 const titleChars = [...TITLE];
 const tw = { shown: 0, holding: false, first: true, timer: null };
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -87,9 +87,9 @@ function prefFields(pref, scenario = "") {
 function loginPage() {
   return `<section class="entry-screen login-screen" aria-labelledby="login-title">
     <div class="login-card">
-      <div class="entry-brand"><img src="logo-icon.webp" alt="" width="40" height="40"><span><b>Lucky Life</b><small>人生扭蛋</small></span></div>
+      <div class="entry-brand"><img src="logo-icon.webp" alt="" width="40" height="40"><span><b>Lucky Life</b></span></div>
       <img class="login-machine" src="gacha-machine.webp" alt="透明水晶扭蛋機">
-      <h1 id="login-title" class="login-title">今天，抽一顆人生扭蛋。</h1>
+      <h1 id="login-title" class="login-title">今天，練習一份工作。</h1>
       <p class="login-sub">每天一個小任務，累積幸運幣。</p>
       <div class="login-actions">
         <button type="button" class="btn primary crystal-cta entry-start" data-action="line-login">進入 Lucky Life 試玩</button>
@@ -101,7 +101,7 @@ function loginPage() {
 
 function prefPage() {
   return `<section class="entry-screen pref-screen" aria-labelledby="pref-title">
-    <div class="entry-brand"><img src="logo-icon.webp" alt="" width="40" height="40"><span><b>Lucky Life</b><small>人生扭蛋</small></span></div>
+    <div class="entry-brand"><img src="logo-icon.webp" alt="" width="40" height="40"><span><b>Lucky Life</b></span></div>
     <span class="pref-step">步驟 2／2・興趣偏好</span>
     <h1 id="pref-title" class="pref-title">你想從哪裡開始？</h1>
     <form data-form="preference" class="pref-form">

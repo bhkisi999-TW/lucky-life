@@ -4,7 +4,7 @@ import { state, mutate, go, button, registerPage, registerActions } from "../cor
 function identity() {
   const current = state.journey?.role;
   return `<section class="entry-screen identity">
-    <div class="entry-brand"><img src="lucky-fox-logo.png" alt="" width="40" height="40"><div><b>Lucky Life</b><small>人生扭蛋</small></div></div>
+    <div class="entry-brand"><img src="lucky-fox-logo.png" alt="" width="40" height="40"><div><b>Lucky Life</b></div></div>
     <h1 class="pref-title">選擇你的身分</h1>
     <p class="pref-help">示範用身分，不需要登入。展示時隨時可以從頁首切換。</p>
     <div class="id-choices">

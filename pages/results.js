@@ -37,7 +37,7 @@ function feedback() {
   const f = state.feedback;
   modal("這次試玩感覺如何？", tag("試玩回饋"), "約 15 秒。可把回饋複製給小組。",
     `<form data-form="feedback">
-      <fieldset><legend>看到「人生扭蛋」，你知道要做什麼嗎？</legend>${radio("clarity", clarityChoices, f?.clarity)}</fieldset>
+      <fieldset><legend>看到首頁「今天，練習一份工作。」，你知道要做什麼嗎？</legend>${radio("clarity", clarityChoices, f?.clarity)}</fieldset>
       <fieldset><legend>你覺得任務推薦的資源有幫助嗎？</legend>${radio("relevance", relevanceChoices, f?.relevance)}</fieldset>
       <label>哪個步驟最卡？（選填）<textarea name="note" maxlength="180" rows="2">${escape(f?.note)}</textarea></label>
       <div class="actions"><button class="btn primary" type="submit">儲存回饋</button>${f ? button("copy-feedback", "複製已存回饋", "secondary") : ""}</div>
@@ -52,7 +52,7 @@ registerActions({
     const f = state.feedback;
     const reports = state.runs.filter(run => run.status === "completed");
     return copy([
-      "Lucky Life 人生扭蛋｜試玩回饋",
+      "Lucky Life｜試玩回饋",
       `完成 ${reports.length} 件（示範 ${reports.filter(run => run.report.sample).length} 件）｜兌換 ${state.vouchers.length} 件`,
       `名稱理解度｜${clarityChoices[f.clarity - 1]}`,
       `推薦資源｜${relevanceChoices[f.relevance - 1]}`,
