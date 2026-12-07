@@ -70,7 +70,7 @@ function workbench() {
     <div class="wb-grid"><section class="jl-panel wb-main" data-task="${task.id}">${body}<p id="wb-err" class="wb-error" role="alert"></p>
       <div class="actions">${step > 0 ? button("wb-prev", "上一步", "secondary") : link("scenario-" + task.id, "回工作情境", "secondary")}${last ? button("wb-submit", "儲存 Skill 並提交", "primary") : button("wb-next", "下一步", "primary")}</div></section>
     <aside class="wb-side"><section class="jl-panel"><span class="jl-pill">AI 教練・規則式引導</span><h2>現在要做什麼？</h2><p class="wb-coach">${wbCoach(task.id)[step]}</p><p class="jl-muted">每一步都有明確的操作與完成條件，不用複製外部 AI 的結果。</p></section>
-    <section class="jl-panel"><h3>練習素材</h3>${materialTableHTML(task, minutes)}</section></aside></div>`);
+    <section class="jl-panel"><h3>練習素材</h3>${materialTableHTML(task, minutes)}${task.brandNote ? `<p class="jl-muted">${escape(task.brandNote)}</p>` : ""}</section></aside></div>`);
 }
 
 const taskId = () => app.querySelector(".wb-main")?.dataset.task;

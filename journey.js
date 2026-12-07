@@ -37,7 +37,7 @@ const CLIENT = "練習用模擬資料";
 // 把資料檔轉成任務：欄位定義 key、label、kind（text／area／choice）、step、min／max（字數）、limit、when（只在該分鐘版出現）
 export const TASKS = Object.fromEntries(Object.entries(TASK_DATA).filter(([, d]) => d.open).map(([id, d]) => [id, {
   id, trackId: TRACK.id, unitId: id, title: d.title, skillId: d.skillId, minutes: [15, 30], open: true,
-  steps: d.steps, fields: d.fields, demo: d.demo, versions: d.versions, materials: d.materials, sources: d.sources, sourceNote: d.sourceNote, flow: d.flow,
+  steps: d.steps, fields: d.fields, demo: d.demo, versions: d.versions, materials: d.materials, brandNote: d.brandNote ?? "", sources: d.sources, sourceNote: d.sourceNote, flow: d.flow,
   scenario: { client: CLIENT, background: d.workContext },
   summary: d.summary,
 }]));

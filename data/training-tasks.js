@@ -50,6 +50,7 @@ export const TASK_DATA = {
       { title: "錯誤樣本", lines: ["X01 = https://example.com/workshop?lang=zh-tw&utm_source=Instagram&utm_medium=organic_social&utm_campaign=workshop 。", "預期對應 C01。", "全部是供解析的練習網址。"] },
     ],
     sourceNote: "追蹤與報告屬數位行銷職責；UTM 欄位及組法依 Google Analytics 說明。",
+    brandNote: "素材中的平台名稱（Instagram、LINE 等）只是練習用的常見渠道名稱，課堂練習・非官方合作。",
     sources: [
       ONET_SEARCH,
       { label: "Google Analytics 說明｜網址產生器：透過自訂網址收集廣告活動資料", note: "「在網址中加入 UTM 參數」及「最佳做法」｜source、medium、campaign 及素材區分的 content。", url: "https://support.google.com/analytics/answer/10917952?hl=zh-Hant" },
