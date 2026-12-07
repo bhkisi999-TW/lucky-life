@@ -22,7 +22,17 @@ function workbench() {
   const wrap = inner => `<div class="jl-student jl-side flow-page wb-page">${contextBar()}${inner}</div>`;
   if (!task) return wrap(`<section class="jl-panel"><h2>找不到這個練習</h2><div class="actions">${link("student-home", "回學員首頁")}</div></section>`);
   const j = state.journey;
-  if (j.submissions.some(s => s.taskId === task.id)) return wrap(`<section class="jl-panel"><h2>這份練習已提交</h2><p class="jl-muted">同一份練習只能提交一次，成果在「我的成果」。</p><div class="actions">${link("my-results", "到我的成果查看", "primary")}</div></section>`);
+  const done = j.submissions.find(s => s.taskId === task.id);
+  if (done) {
+    const sf = done.fields ?? {};
+    const sm = done.minutes ?? 15;
+    const items = checklistOf(task, sm, sf).map(c => { const [cls, label] = marks[c.status]; return `<li class="fl-cl ${cls}"><span class="fl-cl-mark">${label}</span><span>${escape(c.text)}</span></li>`; }).join("");
+    return wrap(`<section class="jl-panel"><h2>這份練習已提交</h2><p class="jl-muted">同一份練習只能提交一次，下面是你儲存的 Skill。</p>
+      <div class="wb-result"><strong>廣告成效週報 Skill</strong><p>目標：${escape(sf.focus ?? "")}<br>輸出：${escape(sf.format ?? "")}<br>人工查核：D01 的 CPA 用原始資料驗算為 NT$200</p></div>
+      <h3>指令內容</h3><pre class="wb-prompt">${escape(wbPrompt(sf, true))}</pre>
+      <h3>驗收清單</h3><ul class="fl-checklist">${items}</ul>
+      <div class="actions">${link("my-results", "到我的成果查看", "primary")}${link("card-" + task.id, "整理成工作流程卡", "secondary")}</div></section>`);
+  }
   const f0 = j.flows[task.id] ?? { step: 0, minutes: 15, fields: {} };
   const f = f0.fields ?? {};
   const steps = stepsOf(task, f0.minutes);

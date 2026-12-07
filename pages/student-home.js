@@ -19,13 +19,12 @@ export function studentHomeView(vm) {
   const { student, track, practice, skills, submissions } = vm;
   const submitted = practice.status === "submitted";
   const underway = practice.status === "in-progress";
-  const work = submissions.find(s => s.taskId === practice.taskId) ?? submissions[0];
   const ready = practice.available !== false;
   const action = !ready ? button("journey-start", "這一輪還沒開放", "secondary", { disabled: true })
-    : submitted ? button("journey-view-work", "查看作品", "primary", { id: escape(work?.id), disabled: !work })
+    : submitted ? link("my-results", "到我的成果", "primary")
     : button(underway ? "journey-continue" : "journey-start", underway ? "繼續練習" : "開始練習", "primary", { id: escape(practice.taskId) });
-  const status = submitted ? "已提交作品" : underway ? "繼續上次練習" : ready ? "你的下一個練習" : "尚未開放";
-  const description = submitted ? "作品已保留在「我的成果」，隨時可以回看。"
+  const status = submitted ? "目前開放的練習都完成了" : underway ? "繼續上次練習" : ready ? "你的下一個練習" : "尚未開放";
+  const description = submitted ? "可以回頭看自己的 Skill、作品和飾品，新的練習開放後會出現在這裡。"
     : underway ? `第 ${Math.min(practice.step + 1, practice.totalSteps)} 步／共 ${practice.totalSteps} 步${practice.hasDraft ? "，草稿已保留" : ""}`
     : practice.minutes.length > 1 ? `一個工作情境・${practice.minutes.join(" 或 ")} 分鐘・產出可重複使用的工作流。` : `一個工作情境・${practice.minutes[0]} 分鐘・產出可重複使用的工作流。`;
   const units = track.units.map((u, i) => `<li class="sh-unit ${escape(u.status)}">
@@ -39,7 +38,7 @@ export function studentHomeView(vm) {
       <div class="sh-welcome-art" aria-hidden="true"><img class="sh-capsule" src="img/gacha/ball-star.webp" width="110" height="110" alt=""><span class="sh-fox"><img src="img/mascot/lucky-fox-draw.png" alt="" width="740" height="400"></span></div>
     </header>
     <section class="sh-resume jl-panel" aria-labelledby="sh-practice-title"><span class="jl-icon-box" aria-hidden="true">${icon(submitted ? "check" : "list")}</span>
-      <div class="sh-resume-copy"><p class="jl-overline">${status}</p><h2 id="sh-practice-title">${escape(practice.title)}</h2><p>${description}</p></div>${action}
+      <div class="sh-resume-copy"><p class="jl-overline">${status}</p><h2 id="sh-practice-title">${submitted ? "做得好，作品都留在「我的成果」" : escape(practice.title)}</h2><p>${description}</p></div>${action}
     </section>
     <div class="sh-dashboard"><section class="jl-panel sh-learning" aria-labelledby="sh-units-title">
       <div class="jl-section-title"><h2 id="sh-units-title">我的學習單元</h2><span class="jl-pill">${escape(track.title)}</span></div>
