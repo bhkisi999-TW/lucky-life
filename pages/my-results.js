@@ -18,7 +18,7 @@ function treeView(nodes) {
 }
 export const setCollectionFilter = value => { filter = FILTERS.some(f => f[0] === value) ? value : "all"; };
 
-// 小屋狐狸用 img/journey/fox-base.webp、fox-cape.webp；藍色披風單品取自首頁狐狸圖 img/mascot/lucky-fox-draw.png。
+// 小屋狐狸用 img/journey/fox-*.webp；藍色披風單品取自首頁狐狸圖 img/mascot/lucky-fox-draw.png。
 // 觀察盆栽取自驗收參考圖（正式素材：img/journey/observation-plant.png，已裁到盆底貼齊圖片底緣）。
 
 // 小屋圖片載入失敗時，改顯示可讀的說明（事件不冒泡，所以用捕獲階段監聽）
@@ -34,29 +34,51 @@ document.addEventListener("error", event => {
 const ROOM_BG = "img/journey/room-background.webp";
 const CABINET = "img/journey/cabinet.webp";
 
+// 其餘收藏的單件圖：id → [檔名, 寬, 高]（都在 img/journey/）
+const ITEM_ART = {
+  "sand-hourglass": ["hourglass", 417, 640], "forest-star-mug": ["forest-mug", 640, 526],
+  "star-notebook": ["star-notebook", 393, 640], "star-compass": ["compass", 520, 640],
+  "starnight-lamp": ["moon-lamp", 483, 640], "moonboat-lamp": ["moon-boat-lamp", 573, 640],
+  "forest-beret": ["green-beret", 640, 408], "wine-beret": ["wine-beret", 640, 404],
+  "orange-scarf": ["scarf", 568, 640], "traveler-pack": ["backpack", 544, 640],
+  "rug-purple": ["rug-purple", 922, 384], "rug-navy": ["rug-navy", 922, 384],
+  "bg-starnight-house": ["room-starry", 1585, 992],
+};
+
+// 小屋裡各 id 的用途：只看 id，不依賴資料的分類欄位
+const CABINET_ITEMS = ["observation-plant", "star-lamp", "starnight-lamp", "moonboat-lamp", "sand-hourglass", "forest-star-mug", "star-notebook", "star-compass"];
+const BODY_FOX = { "blue-cape": "fox-cape", "orange-scarf": "fox-scarf", "traveler-pack": "fox-backpack" };
+const HATS = ["forest-beret", "wine-beret"];
+const RUGS = ["rug-purple", "rug-navy"];
+const BACKGROUNDS = { "bg-starnight-house": "img/journey/room-starry.webp" };
+
 // 收藏的實物圖：收藏卡、小屋、抽到的彈窗都用這一個，新增飾品只要在這裡加一筆
 export function art(id, extra = "") {
   if (id === "fox") return `<span class="jl-sprite fox-base ${extra}" aria-hidden="true"><img src="img/journey/fox-base.webp" alt="" width="1024" height="1024"></span>`;
   if (id === "star-lamp") return `<span class="jl-sprite star-lamp ${extra}" aria-hidden="true"><img src="img/journey/star-lamp.webp" alt="" width="623" height="689"></span>`;
   if (id === "blue-cape") return `<span class="jl-sprite cape ${extra}" aria-hidden="true"><img src="img/journey/blue-cape.png" alt="" width="512" height="512"></span>`;
+  if (Object.hasOwn(ITEM_ART, id)) {
+    const [file, width, height] = ITEM_ART[id];
+    return `<span class="jl-sprite item ${extra}" aria-hidden="true"><img src="img/journey/${file}.webp" alt="" width="${width}" height="${height}"></span>`;
+  }
   return `<span class="jl-sprite plant ${extra}" aria-hidden="true"><img src="img/journey/observation-plant.png" alt="" width="640" height="658"></span>`;
 }
 
-// 小屋：初始狐狸沒有披風；取得藍色披風並穿上後，換成穿著深藍短披肩的狐狸。
+// 小屋：狐狸身上（披風、圍巾、背包）一次一件，帽子可以同時戴；地毯與特殊背景各一個。
 // 取得第一件小屋擺設後，左側出現直立收藏櫃（2 欄 4 層），使用中的擺設各有固定格子。
 function foxRoom(decorations) {
   const equipped = decorations.filter(d => d.equipped);
-  const cape = equipped.some(d => d.collectibleId === "blue-cape");
-  const props = equipped.filter(d => d.slot === "room");
-  const cabinet = decorations.some(d => d.slot === "room");
+  const using = ids => equipped.find(d => ids.includes(d.collectibleId))?.collectibleId;
+  const body = using(Object.keys(BODY_FOX)), hat = using(HATS), rug = using(RUGS), scene = using(Object.keys(BACKGROUNDS));
+  const props = equipped.filter(d => CABINET_ITEMS.includes(d.collectibleId));
+  const cabinet = decorations.some(d => CABINET_ITEMS.includes(d.collectibleId));
   const names = equipped.map(d => escape(d.name)).join("、");
-  const fox = cape
-    ? `<span class="jl-sprite fox-cape mr-room-fox" aria-hidden="true"><img src="img/journey/fox-cape.webp" alt="" width="1024" height="1024"></span>`
-    : art("fox", "mr-room-fox");
-  return `<div class="mr-room" data-cape="${cape}" role="img" aria-label="狐狸的小屋${equipped.length ? `，已使用${names}${cape ? "，狐狸穿著藍色披風" : ""}` : "，尚未擺放收藏"}">
+  const worn = equipped.filter(d => d.collectibleId === body || d.collectibleId === hat).map(d => escape(d.name)).join("與");
+  return `<div class="mr-room" data-cape="${body === "blue-cape"}" role="img" aria-label="狐狸的小屋${equipped.length ? `，已使用${names}${worn ? `，狐狸穿戴著${worn}` : ""}` : "，尚未擺放收藏"}">
     <p class="mr-room-fallback"><span class="ld">小屋圖片載入中…</span><span class="bk">小屋圖片暫時載入不了。請重新整理頁面；你的收藏仍保留在下方，可照常擺放。</span></p>
-    <img class="mr-room-bg" src="${ROOM_BG}" alt="" width="1586" height="992">
-    ${fox}
+    <img class="mr-room-bg" src="${scene ? BACKGROUNDS[scene] : ROOM_BG}" alt="" width="1586" height="992">
+    ${rug ? `<img class="mr-room-rug" src="img/journey/${rug}.webp" alt="" width="922" height="384">` : ""}
+    <span class="jl-sprite fox-look mr-room-fox" aria-hidden="true"><img src="img/journey/${body ? BODY_FOX[body] : "fox-base"}.webp" alt="" width="1024" height="1024">${hat ? `<img class="mr-room-hat hat-${hat}" src="img/journey/${ITEM_ART[hat][0]}.webp" alt="" width="${ITEM_ART[hat][1]}" height="${ITEM_ART[hat][2]}">` : ""}</span>
     ${cabinet ? `<div class="mr-room-cabinet"><img src="${CABINET}" alt="" width="600" height="1077">
       ${props.map(d => `<span class="mr-room-prop prop-${escape(d.collectibleId)}">${art(d.collectibleId)}</span>`).join("")}
     </div>` : ""}

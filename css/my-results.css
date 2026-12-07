@@ -28,10 +28,17 @@
 .jl-sprite img { display: block; position: absolute; width: 200%; height: 200%; max-width: none; object-fit: fill; pointer-events: none; }
 .jl-sprite.svg { overflow: visible; }
 .jl-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.jl-sprite.fox-base img, .jl-sprite.fox-cape img, .jl-sprite.cape img { left: 0; top: 0; width: 100%; height: 100%; }
+.jl-sprite.fox-base img, .jl-sprite.fox-look img, .jl-sprite.cape img { left: 0; top: 0; width: 100%; height: 100%; }
 .jl-sprite.star-lamp img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.jl-sprite.item img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; }
+/* 帽子疊在狐狸圖上，數值相對正方形的狐狸框 */
+.jl-sprite.fox-look img.mr-room-hat { height: auto; }
+.jl-sprite.fox-look img.hat-forest-beret { left: 37%; top: 12%; width: 39.9%; }
+.jl-sprite.fox-look img.hat-wine-beret { left: 35.3%; top: 9.8%; width: 41.9%; }
+.mr-room-rug { position: absolute; z-index: 0; left: 18.9%; top: 74.5%; width: 68.9%; height: 25%; }
+.mr-room-rug.failed, .mr-room-hat.failed { visibility: hidden; }
 .mr-room .mr-room-fox { position: absolute; width: 47.2%; left: 29.8%; bottom: 5.2%; z-index: 2; filter: drop-shadow(0 5px 4px #3b243c26); }
-/* 空屋沒有地毯，狐狸腳下加一片接觸陰影，避免看起來飄著（在背景之上、狐狸之下） */
+/* 狐狸腳下加一片接觸陰影，避免看起來飄著（在背景之上、狐狸之下） */
 .mr-room::before { content: ""; position: absolute; z-index: 1; left: 37.8%; width: 35.9%; bottom: 4.4%; height: 7.8%; background: radial-gradient(closest-side, rgba(40,18,48,.55), rgba(40,18,48,0)); pointer-events: none; }
 /* 直立收藏櫃：高度由寬度與圖片比例決定；格子內的擺設以櫃子本身為座標，底部貼齊層板 */
 .mr-room-cabinet { position: absolute; left: .9%; top: 5.7%; width: 30.3%; aspect-ratio: 600 / 1077; z-index: 1; }
@@ -43,6 +50,12 @@
 .mr-room-prop .jl-sprite img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
 .mr-room-prop.prop-observation-plant { left: 27.5%; bottom: 74.35%; }
 .mr-room-prop.prop-star-lamp { left: 72.5%; bottom: 74.35%; filter: drop-shadow(0 0 8px #ffd77866); }
+.mr-room-prop.prop-starnight-lamp { left: 27.5%; bottom: 52.2%; }
+.mr-room-prop.prop-moonboat-lamp { left: 72.5%; bottom: 52.2%; }
+.mr-room-prop.prop-sand-hourglass { left: 27.5%; bottom: 30.9%; }
+.mr-room-prop.prop-forest-star-mug { left: 72.5%; bottom: 30.9%; height: 13.7%; }
+.mr-room-prop.prop-star-notebook { left: 27.5%; bottom: 8.2%; }
+.mr-room-prop.prop-star-compass { left: 72.5%; bottom: 8.2%; }
 .jl-sprite.plant { aspect-ratio: 640 / 658; overflow: visible; }
 .jl-sprite.plant img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
 .mr-draw-strip-unused { display: flex; align-items: center; gap: 12px; margin-top: 15px; padding: 12px 14px; background: #f0ebf5; border-radius: 10px; min-height: 100px; }
@@ -118,6 +131,7 @@
 /* 盆栽縮圖：四周留白，葉尖與盆底不貼到容器邊 */
 .mr-item-art .jl-sprite.plant { width: 80%; margin: 6% auto 0; }
 .mr-item-art .jl-sprite.star-lamp { width: 64%; margin: 5% auto 0; }
+.mr-item-art .jl-sprite.item { position: absolute; inset: 7%; width: auto; margin: 0; aspect-ratio: auto; }
 
 
 /* 首屏：成果樹＋最近作品 */
