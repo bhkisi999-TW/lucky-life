@@ -1,7 +1,7 @@
 // 我的成果。數量、點亮及配備狀態均來自 vm；不變更收藏規則。
 import { fmtDate, escape, button, link } from "../core.js";
 import { icon } from "../icons.js";
-import { skillTreeView } from "./student-home.js";
+import { skillListView } from "./student-home.js";
 
 // 透明素材圖的象限（狐狸、星星燈）；藍色披風與穿披風的狐狸取自首頁狐狸圖 img/mascot/lucky-fox-draw.png。
 // 觀察盆栽取自驗收參考圖（正式素材：img/journey/observation-plant.png，已裁到盆底貼齊圖片底緣）。
@@ -54,7 +54,7 @@ export function myResultsView(vm) {
   const draw = eligibility.items.find(e => !e.used);
   const equipped = tree.decorations.filter(d => d.equipped);
   const recent = submissions.slice(0, 3), older = submissions.slice(3);
-  const go = button(practice.status === "in-progress" ? "journey-continue" : "journey-start", "開始第一個練習", "primary", { id: escape(practice.taskId) });
+  const go = button(practice.status === "in-progress" ? "journey-continue" : "journey-start", practice.status === "in-progress" ? "繼續練習" : "開始練習", "primary", { id: escape(practice.taskId) });
   const works = submissions.length
     ? `<ul class="mr-works">${recent.map(workCard).join("")}</ul>${older.length ? `<details class="mr-more"><summary>查看全部作品（${submissions.length} 份）</summary><ul class="mr-works">${older.map(workCard).join("")}</ul></details>` : ""}`
     : `<div class="mr-empty"><span class="jl-icon-box" aria-hidden="true">${icon("list")}</span><div><h3>完成並提交第一份練習後，作品會出現在這裡</h3><p>從一個工作情境開始，留下你的第一份成果。</p></div>${go}</div>`;
@@ -66,7 +66,7 @@ export function myResultsView(vm) {
   const status = milestone.allOwned ? "收藏已全部集齊"
     : draw ? `可抽取 ${eligibility.available} 次`
     : milestone.canEarnMore ? `再 ${milestone.needMinutes} 分鐘可抽下一顆`
-    : "三個單元都完成了，這次沒有更多抽取";
+    : "這一輪開放的技能都完成了，沒有更多抽取";
   const mAction = draw && !milestone.allOwned ? button("journey-draw", "抽取收藏", "primary", { id: escape(draw.id) })
     : milestone.canEarnMore && practice.available ? button(practice.status === "in-progress" ? "journey-continue" : "journey-start", `還差 ${milestone.needMinutes} 分鐘・前往練習`, "secondary", { id: escape(practice.taskId) }) : "";
   const slotCard = sl => `<li class="mr-slot ${sl.state}" data-slot="${sl.index}" data-state="${sl.state}"><span class="mr-slot-item${sl.state === "drawn" ? "" : " q"}">${sl.state === "drawn" ? art(sl.collectibleId) : "？"}</span>
@@ -80,10 +80,10 @@ export function myResultsView(vm) {
     <header class="mr-heading"><div><h1>我的成果</h1><p>做過的練習，成為看得見的成長。</p></div>${link("student-home", "回學員首頁", "text")}</header>
     <div class="mr-top"><section class="jl-panel mr-tree-panel" aria-labelledby="mr-tree-title"><div class="jl-section-title"><h2 id="mr-tree-title">成果樹</h2></div>
       <ul class="mr-progress" aria-label="三種進度">
-        <li class="p-units"><strong>${progress.units.done}／${progress.units.total}</strong>已完成單元</li>
         <li class="p-skills"><strong>${progress.skills.lit}／${progress.skills.total}</strong>已點亮技能</li>
+        <li class="p-units"><strong>${progress.minutes.total}</strong>練習分鐘</li>
         <li class="p-items"><strong>${progress.collection.owned}／${progress.collection.total}</strong>已取得收藏</li></ul>
-      ${skillTreeView(tree.nodes)}
+      ${skillListView(tree.nodes)}
     </section>
     <section class="jl-panel mr-works-panel" aria-labelledby="mr-works-title"><div class="jl-section-title"><h2 id="mr-works-title">最近提交的作品</h2><span class="jl-muted">${submissions.length} 份作品</span></div>
       ${works}
@@ -94,6 +94,8 @@ export function myResultsView(vm) {
         <ol class="mr-slots" aria-label="扭蛋進度：每 15 分鐘 1 格，每 30 分鐘抽 1 顆">${milestone.slots.map(slotCard).join("")}</ol>
         <p class="mr-ms-meta">累計 ${milestone.totalMinutes}／${milestone.maxMinutes} 分鐘・已取得 ${progress.collection.owned}／${progress.collection.total} 件收藏<br>每 15 分鐘 1 格，每 30 分鐘抽 1 顆，三顆全抽到就集滿。</p>${mAction}</div>
     </section>
+    ${vm.cards.length ? `<section class="jl-panel mr-cards" aria-labelledby="mr-cards-title"><div class="jl-section-title"><h2 id="mr-cards-title">我的工作流程卡</h2><span class="jl-muted">${vm.cards.length} 張</span></div>
+      <ul class="mr-card-list">${vm.cards.map(c => `<li class="mr-card" data-card="${escape(c.taskId)}"><span class="jl-pill">${escape(c.code)}</span><strong>${escape(c.name)}</strong>${button("journey-card", "查看或修改", "secondary", { id: escape(c.taskId) })}</li>`).join("")}</ul></section>` : ""}
     <section class="mr-collection" aria-labelledby="mr-collection-title"><div class="jl-section-title"><div><h2 id="mr-collection-title">我的收藏 <span class="mr-count">${collection.ownedCount}／${collection.total}</span></h2><p class="jl-muted">在這裡查看、擺放或收起收藏；抽取請到上方「里程碑扭蛋」。</p></div></div><ul class="mr-items">${items}</ul>
     </section>
   </div>`;

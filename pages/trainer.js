@@ -11,14 +11,14 @@ function overview() {
   const rows = vm.students.map(s => `<li class="tr-student" data-student="${s.id}">
     <div class="tr-student-main"><div class="tr-student-top"><h3>${escape(s.name)}</h3><span class="jl-pill">${escape(s.status)}</span>${s.live ? "" : `<span class="jl-pill mute">示範名單</span>`}</div>
     ${bar(s.percent, `${s.name} 單元進度`)}
-    <p class="jl-muted">${escape(vm.track.title)}　${s.doneCount}／${s.total} 單元${s.live ? `　已提交作品 ${s.submitted} 份${s.lastSubmittedAt ? `（${fmtDate.format(new Date(s.lastSubmittedAt))}）` : ""}` : ""}</p></div>
+    <p class="jl-muted">${escape(vm.track.title)}　${s.doneCount}／${s.total} 個技能${s.live ? `　已提交作品 ${s.submitted} 份${s.lastSubmittedAt ? `（${fmtDate.format(new Date(s.lastSubmittedAt))}）` : ""}` : ""}</p></div>
     ${s.live && s.submitted ? link("trainer-works", "看作品", "secondary") : ""}</li>`).join("");
   return `<div class="jl-student trainer-page">
     <div class="jl-context"><span>${escape(vm.className)}</span><span class="jl-demo">培訓單位 · 示範資料</span></div>
     <header><h1>班級總覽</h1><p class="jl-muted">${escape(vm.track.title)}　只有「學員 01」是即時資料，其餘為示範名單。</p></header>
     <section class="tr-totals" aria-label="班級統計">
       <div class="jl-panel"><strong>${t.students}</strong><span>學員人數</span></div>
-      <div class="jl-panel"><strong>${t.finished}</strong><span>已完成 3 單元</span></div>
+      <div class="jl-panel"><strong>${t.finished}</strong><span>已完成 ${vm.track.open} 個開放技能</span></div>
       <div class="jl-panel"><strong>${t.submissions}</strong><span>已提交作品</span></div>
       <div class="jl-panel"><strong>${t.averagePercent}%</strong><span>平均進度</span></div>
     </section>

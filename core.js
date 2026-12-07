@@ -95,7 +95,7 @@ export function say(text, duration = 4800) {
 
 let defaultView = "home";
 export const setDefaultView = name => { defaultView = name; };
-// 網址格式：#頁面、#頁面-參數（例如 #scenario-post-draft），舊寫法 #頁面/參數 也可用
+// 網址格式：#頁面、#頁面-參數（例如 #scenario-m04），舊寫法 #頁面/參數 也可用
 function parseRoute() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (pages[h]) return [h, ""];

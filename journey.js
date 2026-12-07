@@ -1,29 +1,23 @@
-// 學習旅程：示範資料、規則與 view-model（純邏輯，不碰畫面，可在 node 直接測試）
+// 學習旅程：資料、規則與 view-model（純邏輯，不碰畫面，可在 node 直接測試）
 // 負責人：共用（整合窗）。另一窗的頁面只讀 selectStudentHome / selectMyResults 的輸出。
-// 本輪全部是「示範資料」：單元、技能、收藏名稱皆為示範用，之後由培訓單位提供正式內容。
+// 任務內容來自 data/training-tasks.js（培訓單位的訓練任務試算表快照）；收藏名稱仍是示範用。
+import { SKILL_ROWS, TASK_DATA, CARD_FIELDS } from "./data/training-tasks.js";
+import { evaluateChecklist } from "./checks.js";
 
 export const STUDENT = { id: "student-01", name: "學員 01" };
 export const CLASS_NAME = "AI 行銷實戰班"; // Demo 班級名稱
+export { CARD_FIELDS };
 
+// 六個技能各是一個單元，學員自己選要練哪一個（不用依序）；open＝這一輪有開放練習。
+// 每個技能做一次，可選 15 或 30 分鐘版；提交後技能點亮。
 export const TRACK = {
-  id: "content-planning",
-  title: "內容企劃",
-  units: [
-    { id: "u1", title: "認識目標受眾", skillId: "audience", minutes: [15, 30], taskId: "audience-brief" },
-    { id: "u2", title: "規劃貼文主題與角度", skillId: "content", minutes: [15, 30], taskId: "topic-angle" },
-    { id: "u3", title: "社群貼文初稿", skillId: "content", minutes: [15, 30], taskId: "post-draft" },
-  ],
+  id: "training-tasks",
+  title: "訓練任務",
+  units: SKILL_ROWS.map(s => ({ id: s.id, title: s.name, skillId: s.id, minutes: [15, 30], taskId: s.id, open: Boolean(TASK_DATA[s.id]?.open) })),
 };
 
-// 技能點亮規則：客群分析＝單元 1；內容企劃＝單元 2 完成時「進行中」、單元 3 提交後點亮；
-// 行銷提案在主流程維持未完成，只在「三件全配備」示範資料點亮。
-// 技能與收藏沒有對應關係：收藏只由里程碑扭蛋隨機取得。
-// 排列順序即成果樹的顯示順序。
-export const SKILLS = {
-  audience: { id: "audience", name: "客群分析" },
-  content: { id: "content", name: "內容企劃" },
-  proposal: { id: "proposal", name: "行銷提案" },
-};
+// 排列順序即成果樹的顯示順序。技能與收藏沒有對應關係：收藏只由里程碑扭蛋隨機取得。
+export const SKILLS = Object.fromEntries(SKILL_ROWS.map(s => [s.id, { id: s.id, name: s.name, code: s.code }]));
 
 // slot：room＝擺放在小屋；fox＝狐狸穿戴（初始狐狸沒有披風，取得並穿上後才會穿）
 export const COLLECTIBLES = {
@@ -37,80 +31,25 @@ export const COLLECTIBLES = {
 // 每次只從「還沒拿到」的收藏裡等機率隨機抽。
 export const GACHA = { cellMinutes: 15, drawMinutes: 30, cells: 6, draws: 3 };
 
-const CLIENT = "示範咖啡店（虛構）";
-const REVIEW_STEP = { id: "review", title: "檢查並提交" };
+const CLIENT = "練習用模擬資料";
 
-// 欄位定義：key、label、kind（text／area／choice）、step（第幾步顯示）、min／max（字數）、limit（驗證上限，預設同 max）、when（只在該分鐘版出現）
-export const TASKS = {
-  "audience-brief": {
-    id: "audience-brief", trackId: TRACK.id, unitId: "u1", title: "認識目標受眾", skillId: "audience", minutes: [15, 30],
-    steps: [{ id: "who", title: "寫下目標受眾" }, { id: "where", title: "他們在哪裡看到訊息" }, REVIEW_STEP],
-    fields: [
-      { key: "who", label: "這群人是誰？", kind: "text", step: 0, max: 60, ph: "例如：住在附近、喜歡咖啡的上班族" },
-      { key: "need", label: "他們來咖啡店最在意什麼？", kind: "area", step: 0, rows: 3, min: 8, max: 120, ph: "例如：想找安靜、不趕時間的地方放鬆" },
-      { key: "channel", label: "他們平常在哪裡看到活動訊息？", kind: "choice", step: 1, when: 30, options: ["Instagram", "Facebook", "LINE 群組", "朋友推薦"] },
-      { key: "summary", label: "用一句話說：他們為什麼會想來體驗？", kind: "area", step: 1, when: 30, rows: 2, min: 8, max: 100, ph: "例如：想在週末學會一件新的小事" },
-    ],
-    demo: { who: "住在附近、喜歡咖啡的上班族與學生", need: "想找安靜、不趕時間的地方，也想學會自己沖一杯好咖啡", channel: "Instagram", summary: "想在週末花一小時，學會一件有成就感的新小事" },
-    scenario: {
-      client: CLIENT,
-      background: "示範咖啡店想辦「週末咖啡體驗日」，但還沒想清楚要請誰來。這個練習先幫你釐清：這場活動最想邀請的是誰、他們在意什麼、會在哪裡看到訊息。這是課堂示範情境，店家與活動皆為虛構。",
-      deliverables: ["寫出目標受眾是誰、在意什麼", "（30 分鐘版）選出他們最常看到訊息的管道", "（30 分鐘版）用一句話說明他們為什麼會想來體驗"],
-      options: { 15: "快速版：寫出目標受眾是誰、在意什麼，並提交。", 30: "完整版：再多做一件事，選出他們在哪裡看到訊息，並用一句話總結。" },
-    },
-  },
-  "topic-angle": {
-    id: "topic-angle", trackId: TRACK.id, unitId: "u2", title: "規劃貼文主題與角度", skillId: "content", minutes: [15, 30],
-    steps: [{ id: "topic", title: "決定主題與角度" }, { id: "reason", title: "說明為什麼適合" }, REVIEW_STEP],
-    fields: [
-      { key: "topic", label: "貼文想談的主題", kind: "text", step: 0, max: 80, ph: "例如：週末咖啡體驗日" },
-      { key: "angle", label: "選一個切入角度", kind: "choice", step: 0, options: ["新手也能上手", "限量名額", "動手做的體驗", "店家小故事"] },
-      { key: "reason", label: "這個角度為什麼打動目標受眾？", kind: "area", step: 1, when: 30, rows: 3, min: 8, max: 150, ph: "例如：他們怕太難，所以先說明新手也能完成" },
-      { key: "hook", label: "貼文第一句想怎麼開頭？", kind: "area", step: 1, when: 30, rows: 2, min: 5, max: 80, ph: "例如：沒沖過咖啡也沒關係" },
-    ],
-    demo: { topic: "週末咖啡體驗日", angle: "新手也能上手", reason: "目標受眾多半沒沖過咖啡，先說明新手也能完成，比先講價格或設備更能降低顧慮", hook: "沒沖過咖啡也沒關係，這個週末我們陪你做" },
-    scenario: {
-      client: CLIENT,
-      background: "你已經知道這場活動要邀請誰。接下來要決定貼文想談什麼，以及用哪個角度切入，才能讓目標受眾願意看下去。這是課堂示範情境，店家與活動皆為虛構。",
-      deliverables: ["決定貼文主題", "從四種角度中選一個", "（30 分鐘版）說明這個角度為什麼適合目標受眾，並想好第一句開頭"],
-      options: { 15: "快速版：決定貼文主題，並從四種角度中選一個。", 30: "完整版：再多做一件事，說明這個角度為什麼適合目標受眾，並想好第一句開頭。" },
-    },
-  },
-  "post-draft": {
-    id: "post-draft", trackId: TRACK.id, unitId: "u3", title: "社群貼文初稿", skillId: "content", minutes: [15, 30],
-    steps: [{ id: "brief", title: "確認受眾與主題" }, { id: "write", title: "撰寫貼文初稿" }, REVIEW_STEP],
-    fields: [
-      { key: "audience", label: "這則貼文寫給誰？", kind: "text", step: 0, max: 60, ph: "例如：喜歡咖啡的上班族" },
-      { key: "topic", label: "想談的主題", kind: "text", step: 0, max: 80, ph: "例如：週末咖啡體驗日" },
-      { key: "draft", label: "貼文初稿（30～300 字）", kind: "area", step: 1, rows: 6, min: 30, max: 400, limit: 300, count: true },
-      { key: "cta", label: "行動呼籲（一句話）", kind: "text", step: 1, max: 60, ph: "例如：點連結報名" },
-      { key: "alt", label: "第二種開頭（完整版，請寫另一種開場）", kind: "area", step: 1, rows: 3, max: 400, when: 30 },
-    ],
-    demo: {
-      audience: "喜歡咖啡、想體驗手沖的上班族與學生",
-      topic: "週末咖啡體驗日",
-      draft: "這個週末，一起來手沖一杯屬於自己的咖啡。從選豆、研磨到沖煮，現場有人一步一步帶你做，完成後還能把成果帶回家。名額有限，歡迎揪朋友一起報名！",
-      cta: "點連結報名，週末一起來手沖咖啡",
-      alt: "沒沖過咖啡也沒關係。這個週末，我們陪你從第一顆咖啡豆開始，慢慢做出屬於自己的那一杯。",
-    },
-    scenario: {
-      client: CLIENT,
-      background: "示範咖啡店下週末要辦一場「週末咖啡體驗日」，想請你先寫一則社群貼文初稿，讓附近的朋友願意報名。這是課堂示範情境，店家與活動皆為虛構。",
-      deliverables: ["一則 30～300 字的社群貼文初稿", "一句清楚的行動呼籲（例如：點連結報名）", "寫清楚這則貼文是寫給誰、想談什麼"],
-      options: {
-        15: "快速版：確認受眾與主題，寫出一則貼文初稿並提交。",
-        30: "完整版：除了初稿，再寫第二種開頭做比較，挑出較好的一版。",
-      },
-    },
-  },
-};
+// 把資料檔轉成任務：欄位定義 key、label、kind（text／area／choice）、step、min／max（字數）、limit、when（只在該分鐘版出現）
+export const TASKS = Object.fromEntries(Object.entries(TASK_DATA).filter(([, d]) => d.open).map(([id, d]) => [id, {
+  id, trackId: TRACK.id, unitId: id, title: d.title, skillId: d.skillId, minutes: [15, 30], open: true,
+  steps: d.steps, fields: d.fields, demo: d.demo, versions: d.versions, materials: d.materials, sources: d.sources, sourceNote: d.sourceNote, flow: d.flow,
+  scenario: { client: CLIENT, background: d.workContext },
+  summary: d.summary,
+}]));
+export const versionOf = (task, minutes) => task.versions[minutes] ?? task.versions[task.minutes[0]];
 export const unitOfTask = task => TRACK.units.find(u => u.id === task.unitId);
-// 這個版本實際會走的步驟：沒有欄位要填的步驟（例如 15 分鐘版沒有的「加做」那一步）會跳過；最後一步一定是檢查並提交
+// 這個版本實際會走的步驟：沒有欄位要填的步驟會跳過；最後一步一定是核對並提交
 export const stepsOf = (task, minutes) => task.steps.filter((st, i) => i === task.steps.length - 1 || task.fields.some(d => d.step === i && (!d.when || d.when === minutes)));
+// 驗收清單的檢查結果（依目前答案）
+export const checklistOf = (task, minutes, fields) => evaluateChecklist(versionOf(task, minutes).checklist, fields);
 
 export const ROSTER = [
   { id: STUDENT.id, name: STUDENT.name, live: true },
-  { id: "student-02", name: "學員 02", live: false, doneCount: 3 },
+  { id: "student-02", name: "學員 02", live: false, doneCount: 2 },
   { id: "student-03", name: "學員 03", live: false, doneCount: 1 },
   { id: "student-04", name: "學員 04", live: false, doneCount: 0 },
 ];
@@ -119,8 +58,8 @@ export const ROSTER = [
 export function newJourney() {
   return {
     role: null,
-    done: [],                    // 第一次使用的學員：0／3 單元
-    skillsLit: [],               // 不屬於本單元路徑、由示範資料直接點亮的技能
+    done: [],                    // 第一次使用的學員：0／6，已完成的技能（單元）
+    cards: {},                   // taskId → 工作流程卡 { fields, savedAt }
     flows: {},                   // taskId → { step, minutes, fields, updatedAt }
     submissions: [],
     eligibilities: [],           // { id, milestoneId, unlockedAt, usedAt, resultId }
@@ -133,6 +72,11 @@ export function normalizeJourney(state) {
   const base = newJourney();
   const j = state.journey && typeof state.journey === "object" ? state.journey : {};
   state.journey = { ...base, ...j };
+  // 舊版示範存檔（三個舊任務）和現在的訓練任務對不上：整份重來，只保留身分
+  const known = id => Boolean(TASKS[id]);
+  if (state.journey.submissions.some(x => !known(x.taskId)) || Object.keys(state.journey.flows).some(id => !known(id)) || state.journey.done.some(id => !TRACK.units.some(u => u.id === id))) {
+    state.journey = { ...newJourney(), role: state.journey.role ?? null };
+  }
   return state.journey;
 }
 
@@ -145,8 +89,9 @@ const clean = (task, fields = {}) => {
   return out;
 };
 const visible = (def, minutes) => !def.when || def.when === minutes;
-const prevUnit = task => TRACK.units[TRACK.units.findIndex(u => u.id === task.unitId) - 1];
-const unlocked = (j, task) => { const p = prevUnit(task); return !p || j.done.includes(p.id); };
+// 技能互相獨立、可自選；沒開放的技能（open: false）不能練習
+const unlocked = (j, task) => Boolean(task?.open);
+const NOT_OPEN = "這個技能的練習這一輪還沒開放。";
 
 function seeded(seed) {
   let h = 2166136261;
@@ -185,14 +130,14 @@ function unlockMilestones(j, now) {
   }
 }
 
-// 驗收用示範狀態：
-// zero＝第一次使用（0／3）；one＝1／3（單元 1 做 15 分鐘版，累計 15 分鐘）；
-// two＝2／3 起點（單元 1 做 15、單元 2 做 30，累計 45 分鐘，可抽 1 次）；
-// submitted＝三個單元都做 30 分鐘版，累計 90 分鐘，3 次抽取都還沒抽；full＝三件全配備
+// 驗收用示範狀態（這一輪開放 M04、M05 兩個技能）：
+// zero＝第一次使用（0／6）；one＝M04 做 15 分鐘版（累計 15 分鐘）；
+// two＝M04 做 30 分鐘版（累計 30 分鐘，可抽 1 次），接著自己做 M05；
+// submitted＝M04、M05 都做 30 分鐘版（累計 60 分鐘，2 次抽取都還沒抽）；full＝三件收藏全配備
 export const PRESETS = ["zero", "one", "two", "submitted", "full"];
 function seed(j, now, plan) {
   plan.forEach(([unitId, minutes], i) => {
-    const task = Object.values(TASKS).find(t => t.unitId === unitId);
+    const task = TASKS[unitId];
     const fields = Object.fromEntries(task.fields.filter(d => visible(d, minutes)).map(d => [d.key, task.demo[d.key]]));
     j.submissions.push(makeSubmission(task, clean(task, { ...fields, checked: true }), minutes, now - (plan.length - i + 1) * 3600e3));
     j.done.push(unitId);
@@ -203,12 +148,16 @@ function preset(j, name, now) {
   if (!PRESETS.includes(name)) throw new Error("找不到這份示範資料。");
   const role = j.role;
   Object.assign(j, newJourney(), { role });
-  if (name === "one") seed(j, now, [["u1", 15]]);
-  if (name === "two") seed(j, now, [["u1", 15], ["u2", 30]]);
-  if (name === "submitted" || name === "full") seed(j, now, [["u1", 30], ["u2", 30], ["u3", 30]]);
+  if (name === "one") seed(j, now, [["m04", 15]]);
+  if (name === "two") seed(j, now, [["m04", 30]]);
+  if (name === "submitted" || name === "full") seed(j, now, [["m04", 30], ["m05", 30]]);
   if (name === "full") {
-    j.skillsLit = ["proposal"];
+    // 這一輪只開放兩個技能（最多 60 分鐘），為了驗收收藏另補一筆示範資格
     const ids = Object.keys(COLLECTIBLES);
+    while (j.eligibilities.length < ids.length) {
+      const n = j.eligibilities.length + 1;
+      j.eligibilities.push({ id: `ms:minutes:${n}`, milestoneId: `ms:minutes:${n}`, label: "驗收示範資格", unlockedAt: now - 1800e3, usedAt: null, resultId: null });
+    }
     j.eligibilities.forEach((e, i) => { e.usedAt = now - 1800e3 + i; e.resultId = ids[i]; });
     j.collection = ids.map(id => ({ id, at: now - 1800e3, equipped: true }));
   }
@@ -222,9 +171,11 @@ function makeSubmission(task, fields, minutes, now) {
     trackId: TRACK.id,
     unitId: task.unitId,
     skillId: task.skillId,
-    title: task.title,
+    code: versionOf(task, minutes).code,
+    title: versionOf(task, minutes).title,
     minutes,
     fields,
+    checks: checklistOf(task, minutes, fields).map(c => ({ text: c.text, status: c.status, problems: c.problems })),
     submittedAt: now,
   };
 }
@@ -245,7 +196,7 @@ export function applyJourney(state, input, now = Date.now()) {
       const task = TASKS[input.taskId];
       if (!task) throw new Error("找不到這個練習。");
       if (j.submissions.some(s => s.taskId === task.id)) throw new Error("這份練習已提交，不能再改草稿。");
-      if (!unlocked(j, task)) throw new Error("請先完成前面的單元。");
+      if (!unlocked(j, task)) throw new Error(NOT_OPEN);
       const prev = j.flows[task.id] ?? {};
       const minutes = task.minutes.includes(Number(input.minutes)) ? Number(input.minutes) : prev.minutes ?? task.minutes[0];
       const step = Math.min(Math.max(Number(input.step ?? prev.step ?? 0) | 0, 0), stepsOf(task, minutes).length - 1);
@@ -257,7 +208,7 @@ export function applyJourney(state, input, now = Date.now()) {
       const task = TASKS[input.taskId];
       if (!task) throw new Error("找不到這個練習。");
       if (j.submissions.some(s => s.taskId === task.id)) throw new Error("這份練習已提交，不能再填入。");
-      if (!unlocked(j, task)) throw new Error("請先完成前面的單元。");
+      if (!unlocked(j, task)) throw new Error(NOT_OPEN);
       const prev = j.flows[task.id] ?? {};
       const minutes = task.minutes.includes(Number(input.minutes)) ? Number(input.minutes) : prev.minutes ?? task.minutes[0];
       const fields = Object.fromEntries(task.fields.filter(d => visible(d, minutes)).map(d => [d.key, task.demo[d.key]]));
@@ -268,7 +219,7 @@ export function applyJourney(state, input, now = Date.now()) {
       const task = TASKS[input.taskId];
       if (!task) throw new Error("找不到這個練習。");
       if (j.submissions.some(s => s.taskId === task.id)) throw new Error("這份練習已經提交過了。");
-      if (!unlocked(j, task)) throw new Error("請先完成前面的單元。");
+      if (!unlocked(j, task)) throw new Error(NOT_OPEN);
       const prev = j.flows[task.id] ?? { minutes: task.minutes[0], fields: {} };
       const flow = { ...prev, minutes: task.minutes.includes(Number(input.minutes)) ? Number(input.minutes) : prev.minutes, fields: { ...prev.fields, ...input.fields } };
       const fields = validateSubmission(task, flow);
@@ -278,6 +229,18 @@ export function applyJourney(state, input, now = Date.now()) {
       delete j.flows[task.id];
       unlockMilestones(j, now);
       return sub;
+    }
+    case "journey:save-card": {
+      const sub = j.submissions.find(s => s.taskId === input.taskId);
+      if (!sub) throw new Error("請先提交這份練習，再整理工作流程卡。");
+      const fields = {};
+      for (const def of CARD_FIELDS) {
+        const v = text(input.fields?.[def.key], def.max);
+        if (!v) throw new Error(`請填寫「${def.label}」。`);
+        fields[def.key] = v;
+      }
+      j.cards[sub.taskId] = { fields, savedAt: now };
+      return j.cards[sub.taskId];
     }
     case "journey:draw": {
       const e = j.eligibilities.find(item => item.id === input.id);
@@ -313,14 +276,16 @@ export function applyJourney(state, input, now = Date.now()) {
 
 // ---------------------------------------------------------------- view-model
 const iso = t => new Date(t).toISOString();
-const unitStatus = (j, unit, index) => j.done.includes(unit.id) ? "done" : (index === 0 || j.done.includes(TRACK.units[index - 1].id)) ? "current" : "locked";
+// done＝已完成；current＝可以練習；locked＝這一輪還沒開放
+const unitStatus = (j, unit) => j.done.includes(unit.id) ? "done" : unit.open ? "current" : "locked";
 
 function skillsOf(j) {
   return Object.values(SKILLS).map(k => {
-    const units = TRACK.units.filter(u => u.skillId === k.id);
-    const lit = units.length ? units.every(u => j.done.includes(u.id)) : j.skillsLit.includes(k.id);
-    const status = lit ? "lit" : units.some(u => j.done.includes(u.id)) ? "progress" : "unlit";
-    return { id: k.id, name: k.name, lit, status, unitTitles: units.map(u => u.title) };
+    const unit = TRACK.units.find(u => u.skillId === k.id);
+    const sub = j.submissions.find(x => x.skillId === k.id);
+    const lit = j.done.includes(unit.id);
+    const status = lit ? "lit" : !unit.open ? "soon" : j.flows[unit.taskId] ? "progress" : "unlit";
+    return { id: k.id, name: k.name, code: k.code, lit, status, minutes: sub?.minutes ?? null, unitTitles: [unit.title] };
   });
 }
 
@@ -338,21 +303,18 @@ function eligibilityOf(j) {
 }
 
 // 作品卡的短摘要：優先取自學員自己的回答
-const SUMMARY = {
-  "audience-brief": f => f.who && `目標受眾：${f.who}`,
-  "topic-angle": f => f.topic && `主題：${f.topic}${f.angle ? `・角度：${f.angle}` : ""}`,
-  "post-draft": f => f.draft,
-};
+const SUMMARY = Object.fromEntries(Object.values(TASKS).map(t => [t.id, f => f && t.summary?.(f)]));
 const summaryOf = s => String(SUMMARY[s.taskId]?.(s.fields ?? {}) ?? "").trim();
 
 const briefSub = (s, withSummary = false) => ({
-  id: s.id, taskId: s.taskId, title: s.title, trackTitle: TRACK.title, skillId: s.skillId, skillName: SKILLS[s.skillId].name, submittedAt: iso(s.submittedAt),
+  id: s.id, taskId: s.taskId, code: s.code, title: s.title, trackTitle: TRACK.title, skillId: s.skillId, skillName: SKILLS[s.skillId].name, submittedAt: iso(s.submittedAt),
   ...(withSummary ? { summary: summaryOf(s) } : {}),
 });
 
-// 目前該做的練習：第一個還沒完成的單元；全部完成就停在最後一個
+// 目前建議的練習：有草稿的優先，其次是第一個開放又還沒完成的技能；都完成就停在最後一個開放的
 export function currentTaskId(j) {
-  const unit = TRACK.units.find(u => !j.done.includes(u.id)) ?? TRACK.units.at(-1);
+  const open = TRACK.units.filter(u => u.open);
+  const unit = open.find(u => j.flows[u.taskId] && !j.done.includes(u.id)) ?? open.find(u => !j.done.includes(u.id)) ?? open.at(-1);
   return unit.taskId;
 }
 
@@ -363,7 +325,7 @@ export function practiceOf(j, taskId = currentTaskId(j)) {
   const ready = unlocked(j, task);
   const filled = flow && (flow.step > 0 || Object.values(flow.fields).some(v => v && v !== false));
   return {
-    taskId, title: task.title, minutes: task.minutes,
+    taskId, title: task.title, minutes: task.minutes, code: SKILLS[task.skillId].code,
     status: submitted ? "submitted" : filled ? "in-progress" : "not-started",
     available: ready,
     step: submitted ? stepsOf(task, flow?.minutes ?? task.minutes[0]).length : flow?.step ?? 0,
@@ -374,7 +336,7 @@ export function practiceOf(j, taskId = currentTaskId(j)) {
 
 export function selectStudentHome(state) {
   const j = normalizeJourney(state);
-  const units = TRACK.units.map((u, i) => ({ id: u.id, title: u.title, status: unitStatus(j, u, i) }));
+  const units = TRACK.units.map(u => ({ id: u.id, title: u.title, status: unitStatus(j, u) }));
   const doneCount = j.done.length;
   return {
     student: { ...STUDENT },
@@ -399,7 +361,7 @@ export function selectMyResults(state) {
   const total = minutesOf(j);
   const earned = Math.min(Math.floor(total / GACHA.drawMinutes), GACHA.draws);
   const cells = Math.min(Math.floor(total / GACHA.cellMinutes), GACHA.cells);
-  const reachable = total + TRACK.units.filter(u => !j.done.includes(u.id)).length * Math.max(...TASKS["post-draft"].minutes);
+  const reachable = total + TRACK.units.filter(u => u.open && !j.done.includes(u.id)).length * 30;
   const slots = Array.from({ length: GACHA.draws }, (_, k) => {
     const e = j.eligibilities.find(x => x.id === `ms:minutes:${k + 1}`);
     return { index: k + 1, minutes: (k + 1) * GACHA.drawMinutes, cells: Math.max(0, Math.min(2, cells - 2 * k)), state: e ? (e.usedAt ? "drawn" : "ready") : "locked", collectibleId: e?.resultId ?? null, collectibleName: e?.resultId ? COLLECTIBLES[e.resultId]?.name ?? "" : "" };
@@ -409,13 +371,14 @@ export function selectMyResults(state) {
     // 最近提交的在前
     submissions: [...j.submissions].sort((a, b) => b.submittedAt - a.submittedAt).map(s => briefSub(s, true)),
     tree: {
-      nodes: skills.map(({ id, name, lit, status }) => ({ skillId: id, name, lit, status })),
+      nodes: skills.map(({ id, name, code, lit, status, minutes }) => ({ skillId: id, name, code, lit, status, minutes })),
       decorations: col.items.filter(i => i.owned).map(i => ({ collectibleId: i.id, name: i.name, slot: i.slot, equipped: i.equipped })),
     },
     collection: col,
     eligibility: elig,
     // 三種進度各自用真實資料：完成單元、點亮技能、取得收藏
     progress: {
+      minutes: { total, max: GACHA.draws * GACHA.drawMinutes },
       units: { done: j.done.length, total: TRACK.units.length },
       skills: { lit: skills.filter(k => k.lit).length, total: skills.length },
       collection: { owned: col.ownedCount, total: col.total },
@@ -427,6 +390,7 @@ export function selectMyResults(state) {
       canEarnMore: earned < GACHA.draws && reachable >= (earned + 1) * GACHA.drawMinutes,
       maxMinutes: GACHA.draws * GACHA.drawMinutes,
     },
+    cards: Object.entries(j.cards).map(([taskId, c]) => ({ taskId, name: c.fields.name, code: c.fields.source, savedAt: iso(c.savedAt) })),
     practice: practiceOf(j),
     currentTaskId: currentTaskId(j),
   };
@@ -434,7 +398,7 @@ export function selectMyResults(state) {
 
 export function selectTrainerOverview(state) {
   const j = normalizeJourney(state);
-  const total = TRACK.units.length;
+  const total = TRACK.units.filter(u => u.open).length; // 這一輪開放練習的技能數
   const students = ROSTER.map(r => {
     const doneCount = r.live ? j.done.length : r.doneCount;
     const sub = r.live ? j.submissions.at(-1) : null;
@@ -448,7 +412,7 @@ export function selectTrainerOverview(state) {
   const sum = students.reduce((a, s) => a + s.doneCount, 0);
   return {
     className: CLASS_NAME,
-    track: { id: TRACK.id, title: TRACK.title, total },
+    track: { id: TRACK.id, title: TRACK.title, total, open: total },
     students,
     totals: {
       students: students.length,
@@ -472,17 +436,14 @@ export function workDetail(state, id) {
   const j = normalizeJourney(state);
   const s = j.submissions.find(item => item.id === id);
   if (!s) return null;
-  return { ...briefSub(s, true), taskId: s.taskId, studentName: STUDENT.name, minutes: s.minutes, fields: s.fields };
+  return { ...briefSub(s, true), taskId: s.taskId, studentName: STUDENT.name, minutes: s.minutes, fields: s.fields, checks: s.checks ?? [], card: j.cards[s.taskId] ? { ...j.cards[s.taskId].fields, savedAt: iso(j.cards[s.taskId].savedAt) } : null };
 }
 
-// 這個技能的下一步：對應單元可開始／可繼續／尚未解鎖／本輪未開放（與學員首頁用同一套單元狀態）
+// 這個技能的下一步：可開始／可繼續／這一輪未開放／已完成（與學員首頁用同一套單元狀態）
 function nextStepOf(j, skillId) {
-  const units = TRACK.units.filter(u => u.skillId === skillId);
-  if (!units.length) return { state: "closed" };
-  const u = units.find(x => !j.done.includes(x.id));
-  if (!u) return { state: "done" };
-  const prev = TRACK.units[TRACK.units.indexOf(u) - 1];
-  if (prev && !j.done.includes(prev.id)) return { state: "locked", unitTitle: u.title, taskId: u.taskId, needs: prev.title };
+  const u = TRACK.units.find(x => x.skillId === skillId);
+  if (!u || !u.open) return { state: "closed" };
+  if (j.done.includes(u.id)) return { state: "done" };
   return { state: practiceOf(j, u.taskId).status === "in-progress" ? "continue" : "start", unitTitle: u.title, taskId: u.taskId };
 }
 
@@ -494,7 +455,8 @@ export function skillDetail(state, skillId) {
   const k = skillsOf(j).find(item => item.id === skillId);
   return {
     skillId, name: skill.name, lit: k.lit, status: k.status,
-    unitTitle: k.unitTitles.length ? k.unitTitles.join("、") : "本輪主流程尚未開放",
+    code: skill.code, minutes: k.minutes,
+    unitTitle: k.unitTitles.join("、"),
     works: j.submissions.filter(s => s.skillId === skillId).map(s => briefSub(s, true)),
     next: nextStepOf(j, skillId),
   };

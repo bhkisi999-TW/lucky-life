@@ -18,3 +18,7 @@ export function guard(needed, render) {
 
 // 收藏的小圖示：藍色披風用實際素材，其他先用符號
 export const markHTML = id => id === "blue-cape" ? `<img src="img/journey/blue-cape.png" alt="" class="jr-mark-img">` : MARK[id];
+
+// 練習素材與職務依據（情境頁、流程卡共用）
+export const materialsHTML = materials => materials.map(m => `<div class="jl-mat"><h3>${escape(m.title)}</h3><ul>${m.lines.map(l => `<li>${escape(l)}</li>`).join("")}</ul></div>`).join("");
+export const sourcesHTML = task => `${task.sourceNote ? `<p class="jl-muted">${escape(task.sourceNote)}</p>` : ""}<ul class="jl-sources">${task.sources.map(x => `<li><strong>${escape(x.label)}</strong><span>${escape(x.note)}</span><a href="${escape(x.url)}" target="_blank" rel="noopener noreferrer">開啟出處（另開分頁）</a></li>`).join("")}</ul>`;

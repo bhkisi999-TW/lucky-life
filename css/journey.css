@@ -131,3 +131,61 @@ body:has(.jl-student) #app:focus, body:has(.jl-student) #app:focus-visible { out
 .fl-seg { display: flex; flex-wrap: wrap; }
 .fl-seg label { flex: 1 1 130px; }
 @media (max-width: 660px) { .fl-seg { display: grid; grid-template-columns: 1fr 1fr; } .fl-seg span { min-width: 0; } }
+
+/* ---- 訓練任務：技能清單（成果頁與首頁共用）---- */
+.jl-skill-list { list-style: none; margin: 0; padding: 4px 0 0; display: grid; gap: 8px; }
+.jl-skill-row .jl-node-btn { width: 100%; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 10px 12px; border: 1px solid #e6dff0; border-radius: 14px; background: #fff; color: #5a5466; cursor: pointer; font: inherit; min-height: 56px; }
+.jl-skill-row .jl-node-btn:hover { border-color: #c0a0d9; }
+.jl-skill-row.lit .jl-node-btn { border-color: #c0a0d9; background: #faf5ff; color: #674087; }
+.jl-skill-row.soon .jl-node-btn { background: #f7f5f9; color: #8b8398; }
+.jl-skill-row .jl-node-medal { width: 40px; height: 40px; font-size: 18px; border-width: 3px; flex: none; }
+.jl-skill-row .jl-node-medal b { font-size: 11px; font-weight: 700; letter-spacing: 0; }
+.jl-skill-copy { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.jl-skill-copy strong { font-size: 15px; line-height: 1.35; font-weight: 650; }
+.jl-skill-copy small { font-size: 12px; color: #8b8398; }
+.jl-skill-row.lit .jl-skill-copy small { color: #674087; }
+.jl-skill-state { font-size: 12px; white-space: nowrap; color: #8b8398; }
+.jl-skill-row.lit .jl-skill-state { color: #674087; font-weight: 700; }
+.jl-skill-list.compact { gap: 6px; }
+.jl-skill-list.compact .jl-node-btn { min-height: 44px; padding: 6px 10px; }
+.jl-skill-list.compact .jl-node-medal { width: 32px; height: 32px; }
+.jl-skill-list.compact .jl-skill-copy strong { font-size: 13.5px; }
+@media (max-width: 540px) {
+  /* 手機：兩欄、只留名稱，讓「開始練習」和最近作品留在首屏；狀態靠勳章與顏色，讀屏仍會念出完整狀態 */
+  .mr-tree-panel .jl-skill-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding-top: 2px; }
+  .mr-tree-panel .jl-skill-row .jl-node-btn { min-height: 52px; padding: 6px 8px; gap: 8px; }
+  .mr-tree-panel .jl-skill-row .jl-node-medal { width: 30px; height: 30px; border-width: 2px; }
+  .mr-tree-panel .jl-skill-row .jl-node-medal b { font-size: 9px; }
+  .mr-tree-panel .jl-skill-copy small, .mr-tree-panel .jl-skill-state { display: none; }
+  .mr-tree-panel .jl-skill-copy strong { font-size: 12.5px; line-height: 1.3; }
+}
+
+/* ---- 訓練任務：素材、出處、版本說明、驗收清單、工作流程卡 ---- */
+.jl-mat { margin-top: 10px; }
+.jl-mat h3 { font-size: 15px; margin: 0 0 4px; }
+.jl-mat ul { margin: 0; padding-inline-start: 1.2em; display: grid; gap: 4px; color: var(--ink); overflow-wrap: anywhere; }
+.jl-sources { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
+.jl-sources li { display: grid; gap: 2px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.jl-sources strong { color: var(--ink); }
+.jl-sources a { color: #674087; font-weight: 650; }
+.sc-ver { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--jl-line, #e6dff0); border-radius: 12px; background: #fcfbfd; }
+.sc-ver summary { cursor: pointer; font-size: 15px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.sc-ver summary small { color: var(--muted); }
+.sc-ver h3 { font-size: 14px; margin: 12px 0 4px; }
+.sc-ai, .sc-check { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 4px; color: var(--muted); font-size: 14px; }
+.fl-mat { padding: 12px 16px; }
+.fl-mat summary { cursor: pointer; font-weight: 650; }
+.fl-hint { font-weight: 400; color: var(--muted); font-size: 13px; }
+.fl-checklist { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 8px; }
+.fl-cl { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; border: 1px solid #e6dff0; background: #fff; font-size: 14px; }
+.fl-cl-mark { font-size: 12px; font-weight: 700; }
+.fl-cl.pass { border-color: #b5cca4; background: #f3f8ee; } .fl-cl.pass .fl-cl-mark { color: #426544; }
+.fl-cl.warn { border-color: #e0b97a; background: #fff8ea; } .fl-cl.warn .fl-cl-mark { color: #8a5a12; }
+.fl-cl.self .fl-cl-mark { color: #674087; }
+.fl-cl ul { margin: 2px 0 0; padding-inline-start: 1.2em; color: #8a5a12; }
+.fl-example { display: grid; gap: 2px; margin: 10px 0 0; }
+.fl-example dt { font-weight: 700; margin-top: 8px; font-size: 14px; }
+.fl-example dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; font-size: 14px; }
+.mr-card-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.mr-card { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid #e6dff0; border-radius: 12px; background: #fff; }
+.mr-card strong { flex: 1 1 160px; }

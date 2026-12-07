@@ -2,7 +2,7 @@
 // 負責人：整合窗。學員首頁與我的成果的畫面在 pages/student-home.js、pages/my-results.js（另一窗）。
 import { icon } from "../icons.js";
 import { machineHTML, playDraw } from "./gacha-machine.js";
-import { COLLECTIBLES, TASKS, PRESETS, currentTaskId, selectStudentHome, selectMyResults, workDetail, skillDetail } from "../journey.js";
+import { COLLECTIBLES, CARD_FIELDS, TASKS, TRACK, PRESETS, currentTaskId, selectStudentHome, selectMyResults, workDetail, skillDetail } from "../journey.js";
 import { DEMO_TOOLS } from "../demo-config.js";
 import {
   state, dialog, mutate, go, say, escape, fmtDate, tag, button, link, modal,
@@ -13,6 +13,7 @@ import { myResultsView } from "./my-results.js";
 import "./identity.js";
 import "./scenario.js";
 import "./flow.js";
+import "./card.js";
 import "./trainer.js";
 
 import { role, guard, MARK, markHTML } from "./journey-shared.js";
@@ -45,17 +46,22 @@ registerNav(current => {
   if (chip) chip.innerHTML = `${icon("users")}<span>${r === "trainer" ? "培訓單位" : r === "student" ? "學員 01" : "選擇身分"}</span><small>切換</small>`;
 });
 
-const shortLabel = label => label.replace(/（.*?）/g, "").replace(/[？?]$/, "");
+const shortLabel = label => label.replace(/（.*?）/g, "").replace(/[？?：:].*$/, "");
+const CHECK_MARK = { pass: "自動檢查通過", warn: "需要檢查", self: "請自行核對" };
 function workModal(id) {
   const w = workDetail(state, id);
   if (!w) return say("找不到這份作品。");
   const task = TASKS[w.taskId];
   const rows = task.fields.filter(d => w.fields[d.key]).map(d => `<dt>${escape(shortLabel(d.label))}</dt><dd${d.kind === "area" ? ' class="jr-draft"' : ""}>${escape(w.fields[d.key])}</dd>`).join("");
-  modal(w.title, tag(`${escape(w.studentName)}・${escape(w.trackTitle)}`, "rare"), `提交於 ${fmtDate.format(new Date(w.submittedAt))}（${task.minutes.length > 1 ? `${w.minutes} 分鐘版` : `預估 ${w.minutes} 分鐘`}）`,
+  const checks = w.checks.length ? `<h3>驗收清單的自動檢查</h3><ul class="fl-checklist">${w.checks.map(c => `<li class="fl-cl ${c.status}"><span class="fl-cl-mark">${CHECK_MARK[c.status]}</span><span>${escape(c.text)}</span>${c.problems.length ? `<ul>${c.problems.map(x => `<li>${escape(x)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ul>` : "";
+  const cardBlock = w.card
+    ? `<h3>工作流程卡</h3><dl class="fl-example">${CARD_FIELDS.map(def => `<dt>${escape(def.label)}</dt><dd>${escape(w.card[def.key] ?? "")}</dd>`).join("")}</dl>`
+    : role() === "student" ? `<div class="actions">${button("journey-card", "整理成工作流程卡", "secondary", { id: w.taskId })}</div>` : `<p class="hint">學員還沒有整理工作流程卡。</p>`;
+  modal(w.title, tag(`${escape(w.studentName)}・${escape(w.code)}`, "rare"), `提交於 ${fmtDate.format(new Date(w.submittedAt))}（${w.minutes} 分鐘版）`,
     `<div class="jr-work" data-task="${escape(w.taskId)}">
       <p class="hint">技能：${escape(w.skillName)}</p>
-      <dl>${rows}</dl>
-      <p class="hint">示範資料：情境與公司皆為虛構。</p>
+      ${checks}<h3>學員的答案</h3><dl>${rows}</dl>${cardBlock}
+      <p class="hint">練習用模擬資料。</p>
     </div>`);
 }
 
@@ -73,16 +79,15 @@ function skillModal(id) {
   const works = d.works.map(w => `<li class="jr-skill-work"><span>${escape(w.title)}<small>${fmtDate.format(new Date(w.submittedAt))}</small></span>${button("journey-view-work", "查看作品", "secondary", { id: w.id })}</li>`).join("");
   // 下一步：與學員首頁用同一套單元狀態；技能是否點亮與單元可否開始是兩件事
   const nextBlock = {
-    start: `<p>對應單元「${escape(n.unitTitle)}」已可開始。</p><div class="actions">${button("journey-start", "開始練習", "primary", { id: n.taskId })}</div>`,
-    continue: `<p>對應單元「${escape(n.unitTitle)}」進行中，草稿已保留。</p><div class="actions">${button("journey-continue", "繼續練習", "primary", { id: n.taskId })}</div>`,
-    locked: `<p>對應單元「${escape(n.unitTitle)}」尚未解鎖。先完成「${escape(n.needs)}」。</p>`,
-    closed: `<p class="hint">這個技能的練習本輪尚未開放。</p>`,
+    start: `<p>可以開始，選 15 或 30 分鐘版。</p><div class="actions">${button("journey-start", "開始練習", "primary", { id: n.taskId })}</div>`,
+    continue: `<p>練習進行中，草稿已保留。</p><div class="actions">${button("journey-continue", "繼續練習", "primary", { id: n.taskId })}</div>`,
+    closed: `<p class="hint">這個技能的練習這一輪還沒開放，開放後會出現在這裡。</p>`,
     done: "",
   }[n.state];
-  const worksBlock = works ? `<h3>作品</h3><ul class="jr-skill-works">${works}</ul>` : d.lit ? `<h3>作品</h3><p class="hint">這個技能已點亮，作品還沒有收錄在示範資料中。</p>` : "";
+  const worksBlock = works ? `<h3>作品</h3><ul class="jr-skill-works">${works}</ul>` : d.lit ? `<h3>作品</h3><p class="hint">這個技能已點亮。</p>` : "";
   const nextSection = nextBlock ? `<h3>${d.lit ? "接下來" : "下一步"}</h3>${nextBlock}` : "";
   // 已點亮：作品優先、收藏在後；未點亮：先看下一步，再看（若有的）作品與收藏
-  modal(d.name, tag({ lit: "已點亮", progress: "進行中", unlit: "未點亮" }[d.status], d.lit ? "gold" : "mute"), `對應單元：${escape(d.unitTitle)}`,
+  modal(d.name, tag({ lit: "已點亮", progress: "進行中", unlit: "未點亮", soon: "即將開放" }[d.status], d.lit ? "gold" : "mute"), `${escape(d.code)}${d.minutes ? `・已完成 ${d.minutes} 分鐘版` : ""}`,
     `<div class="jr-skill" data-skill="${escape(d.skillId)}" data-next="${n.state}">${d.lit ? worksBlock + nextSection : nextSection + worksBlock}</div>`);
 }
 
@@ -125,18 +130,18 @@ registerActions({
 
 // ---------------------------------------------------------------- 驗收工具（只在示範預覽，開關在 demo-config.js）
 const PRESET_INFO = {
-  zero: ["從 0／3 開始", "第一次使用的學員：沒有進度、作品、收藏，也沒有抽取資格。", "student-home", "已回到 0／3，第一次使用的狀態。"],
-  one: ["載入 1／3", "單元 1 做 15 分鐘版，累計 15 分鐘（進度 1 格，還差 15 分鐘可抽第一顆）。", "my-results", "已載入：1／3，累計 15 分鐘。"],
-  two: ["回到 2／3 單元起點", "單元 1 做 15 分鐘、單元 2 做 30 分鐘，累計 45 分鐘，可抽 1 次。到流程卡按「填入示範答案」，再自己提交單元 3。", "scenario-post-draft", "已回到 2／3 單元起點，累計 45 分鐘。"],
-  submitted: ["載入已提交、尚未抽取", "三個單元都做 30 分鐘版，累計 90 分鐘，3 次抽取都還沒抽。到我的成果自己按「抽取」。", "my-results", "已載入：作品已提交，3 次抽取尚未使用。"],
-  full: ["載入三件全配備", "三件收藏都已取得並擺放。測試收起、重新擺放與穿脫披風。", "my-results", "已載入：三件收藏全配備。"],
+  zero: ["從 0／6 開始", "第一次使用的學員：沒有進度、作品、收藏，也沒有抽取資格。", "student-home", "已回到 0／6，第一次使用的狀態。"],
+  one: ["載入 1 個技能（15 分鐘）", "M04 做 15 分鐘版，累計 15 分鐘（進度 1 格，還差 15 分鐘可抽第一顆）。", "my-results", "已載入：M04 完成，累計 15 分鐘。"],
+  two: ["載入 M04 完成，接著做 M05", "M04 做 30 分鐘版，累計 30 分鐘，可抽 1 次。到流程卡按「填入示範答案」，再自己提交 M05。", "scenario-m05", "已載入：M04 完成，累計 30 分鐘。"],
+  submitted: ["載入已提交、尚未抽取", "M04、M05 都做 30 分鐘版，累計 60 分鐘，2 次抽取都還沒抽。到我的成果自己按「抽取」。", "my-results", "已載入：兩份作品已提交，2 次抽取尚未使用。"],
+  full: ["載入三件全配備", "三件收藏都已取得並擺放（另補一筆示範資格）。測試收起、重新擺放與穿脫披風。", "my-results", "已載入：三件收藏全配備。"],
 };
 const hasProgress = j => Boolean(j.done.length || j.submissions.length || j.collection.length || j.eligibilities.length || Object.keys(j.flows).length);
 
 function toolsModal() {
   const j = state.journey;
   const items = PRESETS.map(name => `<li class="dt-item">${button("journey-preset", PRESET_INFO[name][0], "secondary", { id: name })}<p class="hint">${PRESET_INFO[name][1]}</p></li>`).join("");
-  modal("驗收工具", tag("只在示範預覽"), `目前：${j.role === "trainer" ? "培訓單位" : j.role === "student" ? "學員 01" : "尚未選身分"}・完成 ${j.done.length}／3 單元・作品 ${j.submissions.length} 份・收藏 ${j.collection.length} 件`,
+  modal("驗收工具", tag("只在示範預覽"), `目前：${j.role === "trainer" ? "培訓單位" : j.role === "student" ? "學員 01" : "尚未選身分"}・點亮 ${j.done.length}／${TRACK.units.length} 個技能・作品 ${j.submissions.length} 份・收藏 ${j.collection.length} 件`,
     `<h3 class="dt-title">載入學員狀態</h3><ul class="dt-list">${items}</ul>
      <h3 class="dt-title">培訓單位</h3><ul class="dt-list"><li class="dt-item">${button("journey-trainer-view", "切到培訓端，打開學員作品", "secondary")}<p class="hint">用同一份資料，直接開啟學員最新提交的作品。</p></li>
      <li class="dt-item">${button("journey-student-view", "切回學員端", "ghost")}</li></ul>
@@ -146,7 +151,7 @@ function toolsModal() {
 }
 function confirmPreset(name) {
   modal("載入示範資料？", tag("驗收工具"), PRESET_INFO[name][0],
-    `<p>${PRESET_INFO[name][1]}</p><p class="hint">會取代這台裝置目前的示範進度（完成 ${state.journey.done.length}／3 單元、作品 ${state.journey.submissions.length} 份、收藏 ${state.journey.collection.length} 件）。</p>
+    `<p>${PRESET_INFO[name][1]}</p><p class="hint">會取代這台裝置目前的示範進度（點亮 ${state.journey.done.length}／${TRACK.units.length} 個技能、作品 ${state.journey.submissions.length} 份、收藏 ${state.journey.collection.length} 件）。</p>
      <div class="actions">${button("journey-preset-confirm", "確定載入", "primary", { id: name })}${button("journey-tools", "返回工具", "secondary")}${button("close", "取消", "ghost")}</div>`);
 }
 async function applyPreset(name) {
