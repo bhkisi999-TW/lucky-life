@@ -1,6 +1,6 @@
 // AI 實戰工作台的規則模擬（純函式，可在 node 直接測試）。
 // 這裡的「AI」是寫死的規則，不是即時模型；畫面上必須標示。數字與網址取自培訓單位試算表的素材（M04、M05）。
-import { WB_OPTIONS, WB_UTM, WB_FEEDBACK } from "./data/training-tasks.js";
+import { WB_OPTIONS, WB_UTM, WB_FEEDBACK, WB_COPY } from "./data/training-tasks.js";
 
 const NOW = "11-23 至 11-29", PREV = "11-16 至 11-22";
 export const WB_PERIOD = NOW;
@@ -79,7 +79,85 @@ ${minutes === 30 ? "六" : "五"}、不要補寫素材沒有的資訊，不要�
     "把查核規則一起存起來，下次換資料時也記得重新驗算。",
   ],
 };
-const SIMS = { m01: SIM_M01 };
+
+// ---- M02：品牌文案。第一次輸出只有一處違規（15：P01 的驚嘆號；30：P03 的結尾行動句）
+const CP = {
+  P01: ["想整理隨身物品嗎", "商品 A 是布面收納袋，可摺疊收起。"],
+  P02: ["想整理桌面嗎", "商品 B 是桌面收納盤，可放置文具。"],
+  P03: ["想了解杯墊的清潔方式嗎", "商品 C 是杯墊組，可用清水擦拭。"],
+  P04: ["想利用門後空間嗎", "商品 D 是掛式收納袋，可掛在門後。"],
+};
+const CTA = "查看商品資訊。";
+const SIM_M02 = {
+  table(minutes, fault, f) {
+    const swap = String(f?.format || "").startsWith("文案在前");
+    const rows = Object.entries(CP).slice(0, minutes === 30 ? 4 : 2).map(([id, [q, body]]) => {
+      const mark = fault && minutes === 15 && id === "P01" ? "！" : "？";
+      const cta = fault && minutes === 30 && id === "P03" ? "立即購買。" : CTA;
+      const text = `${q}${mark}${body}${cta}`;
+      return swap ? [text, id] : [id, text];
+    });
+    return { head: swap ? ["改寫文案", "ID"] : ["ID", "改寫文案"], rows };
+  },
+  prompt(minutes, f, fixed) {
+    const focus = f.focus || WB_COPY.focus[0], format = f.format || WB_COPY.format[0];
+    const rows = minutes === 30 ? "P01、P02、P03、P04" : "P01、P02";
+    return `你是行銷工作流程助手。以下資料都是模擬資料。
+本次目標：${focus}
+輸出格式：${format}
+本次只使用以下指定資料列：${rows}；G01、G02、G03、G04。其他列即使列於素材庫，也不可納入本次輸出或統計。
+
+素材庫：
+某居家品牌 A｜社群改寫素材與品牌規則（模擬資料）
+P01／商品 A／布面收納袋，可摺疊收起。／查看商品資訊
+P02／商品 B／桌面收納盤，可放置文具。／查看商品資訊
+P03／商品 C／杯墊組，可用清水擦拭。／查看商品資訊
+P04／商品 D／掛式收納袋，可掛在門後。／查看商品資訊
+
+品牌規則：
+G01／只使用對應資料列已有的商品資訊，不新增價格、促銷、材質或功效。
+G02／不使用全形驚嘆號「！」或半形驚嘆號「!」。
+G03／每則結尾固定使用「查看商品資訊」，不可換成其他行動句；行動句後可加句號。
+G04／語氣親切、平實，不使用催促、貶低或誇大功效的文字。
+
+完整規則：
+- 每個商品 ID 輸出一則文案，ID 由小到大排列，不混用不同列的商品資訊。
+- G02 以逐字掃描「！」與「!」判定，兩種字元出現次數相加須為零。
+- G03 只接受結尾「查看商品資訊」或「查看商品資訊。」；其他行動句均不符合。
+
+工作要求：
+依上述規則，每個商品 ID 改寫一則親切、平實的社群文案。保留原始商品特點，不新增價格、促銷、材質或功效。遵守 G01 至 G04，每則結尾使用固定行動句。ID 由小到大排列。
+依選定格式輸出表格，並附一句包含資料 ID 的觀察。${fixed ? "\n驗算規則：逐列對照 G01 至 G04；掃描全形與半形驚嘆號，兩者合計須為零；檢查每則結尾是否為「查看商品資訊」或「查看商品資訊。」；發現違規只修正該處，不改其他內容。" : ""}`;
+  },
+  observation(minutes, f, fixed) {
+    if (!fixed) return "觀察：文案已產生。請逐字對照 G01 至 G04，不要直接採用 AI 的輸出。";
+    return minutes === 30 ? "P01 至 P04 修正後都保留對應商品特點，並以「查看商品資訊。」結尾。" : "P01、P02 修正後都使用素材已有的商品特點，並以「查看商品資訊。」結尾。";
+  },
+  questions(minutes) {
+    return minutes === 30
+      ? [{ key: "vcta", text: "對照 G01 至 G04，第一次輸出的 P03 違反哪條明確規則？", options: WB_COPY.vcta, correct: WB_COPY.vcta[0],
+          ok: "答對了！P03 結尾是「立即購買」，符合 G03 固定行動句的次數為 0；改為「查看商品資訊。」後為 1 次。其他文案不用更動。請按「加入驗算規則並重新執行」，再核對修正表。", bad: "請把 P03 的結尾和素材指定的固定行動句逐字比較，不要用個人喜好判斷。" }]
+      : [{ key: "vexcl", text: "對照 G01 至 G04，第一次輸出的 P01 違反哪條明確規則？", options: WB_COPY.vexcl, correct: WB_COPY.vexcl[1],
+          ok: "答對了！P01 的全形驚嘆號 1 個＋半形驚嘆號 0 個＝1 個，超過 G02 允許的 0 個；把該處改為問號後，0＋0＝0 個。請按「加入驗算規則並重新執行」，再核對修正表。", bad: "請逐字核對 P01 的標點，再看資訊與結尾是否符合規則。" }];
+  },
+  fixLabel: "加入驗算規則並重新執行",
+  fixedNote: minutes => minutes === 30 ? "已重新執行，P03 的結尾現在是「查看商品資訊。」" : "已重新執行，P01 的驚嘆號現在已改為問號。",
+  meta(minutes) {
+    return { skill: "品牌社群文案改寫與規則查核", runLabel: "執行文案改寫（模擬 AI）",
+      situation: [minutes === 30 ? "四件商品的社群貼文" : "兩件商品的社群貼文", "主管要把某居家品牌 A 的商品說明改成社群貼文，希望語氣親切、資訊正確，而且符合品牌規則。請先確認你的工作目標。"],
+      focusTitle: "改寫目標", formatTitle: "輸出格式",
+      pain: WB_COPY.pain, focus: WB_COPY.focus, format: WB_COPY.format,
+      rule: "固定人工查核：逐列回查商品資訊與品牌規則，確認用詞自然、資訊有依據。",
+      check: "逐條對照品牌規則，找出並修正違規處", runTitle: "在平台內執行與驗證", runIntro: "按下執行，不需要開其他 AI 網站。第一次執行故意留了一個錯，請你對照品牌規則逐條找出來。" };
+  },
+  coach: [
+    "先看清楚品牌能說什麼，以及不能改動什麼。",
+    "把原始資訊、語氣和固定行動句都放進指令。",
+    "先逐字對照規則，再看文案讀起來是否自然。",
+    "把品牌規則一起保存，下次換商品也能接著用。",
+  ],
+};
+const SIMS = { m01: SIM_M01, m02: SIM_M02 };
 
 // 回傳 { head, rows, note }：fault＝true 是模擬 AI 第一次的錯誤輸出，讓學員練習查核
 export function wbTable(taskId, minutes, fault = false, f = {}) {

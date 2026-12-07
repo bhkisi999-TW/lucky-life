@@ -25,6 +25,16 @@ export const CHECKS = {
     ...(f.fixed === "是" ? [] : ["還沒有加入驗算規則並重新執行。"]),
   ],
   m01_wb_skill: f => (f.focus && f.format ? [] : ["還沒有選分析目標或輸出格式。"]),
+  // AI 實戰工作台（M02）：逐條對照品牌規則，找出唯一的故意錯誤並重新執行
+  m02_wb_verify: f => [
+    ...(f.vexcl === "G02：使用禁用的驚嘆號" ? [] : ["P01 違反的是 G02：使用了禁用的驚嘆號。"]),
+    ...(f.fixed === "是" ? [] : ["還沒有加入驗算規則並重新執行。"]),
+  ],
+  m02_wb30_verify: f => [
+    ...(f.vcta === "G03：結尾沒有固定行動句" ? [] : ["P03 違反的是 G03：結尾不是固定行動句。"]),
+    ...(f.fixed === "是" ? [] : ["還沒有加入驗算規則並重新執行。"]),
+  ],
+  m02_wb_skill: f => (f.focus && f.format ? [] : ["還沒有選改寫目標或輸出格式。"]),
   // AI 實戰工作台（M04）：逐欄查出 C01 的 source 大小寫錯誤；30 分鐘版另診斷 X01
   m04_wb_verify: f => [
     ...(f.vurl === "utm_source 大小寫：Instagram 應為 instagram" ? [] : ["C01 連結的錯誤是 utm_source 大小寫（Instagram 應為 instagram）。"]),

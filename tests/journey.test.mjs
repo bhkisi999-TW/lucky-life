@@ -13,14 +13,14 @@ const submit = (s, id, minutes, patch = {}, now = T0) => { J(s, "save-draft", { 
 const ELIG = n => `ms:minutes:${n}`;
 const cardFields = () => Object.fromEntries(CARD_FIELDS.map(d => [d.key, d.example]));
 
-test("第一次使用的學員從 0／6 開始：六個技能、三個開放、沒有進度與收藏", () => {
+test("第一次使用的學員從 0／6 開始：六個技能、四個開放、沒有進度與收藏", () => {
   const s = newState();
   const home = selectStudentHome(s);
   assert.equal(home.track.total, 6);
   assert.equal(home.track.doneCount, 0);
-  assert.deepEqual(home.track.units.map(u => u.status), ["current", "locked", "locked", "current", "current", "locked"]);
+  assert.deepEqual(home.track.units.map(u => u.status), ["current", "current", "locked", "current", "current", "locked"]);
   assert.deepEqual(home.skills.map(k => k.code), ["M01", "M02", "M03", "M04", "M05", "M06"]);
-  assert.deepEqual(home.skills.map(k => k.status), ["unlit", "soon", "soon", "unlit", "unlit", "soon"]);
+  assert.deepEqual(home.skills.map(k => k.status), ["unlit", "unlit", "soon", "unlit", "unlit", "soon"]);
   assert.equal(home.currentTaskId, "m01");
   assert.equal(home.eligibility.available, 0);
   assert.equal(home.collection.ownedCount, 0);
@@ -54,7 +54,7 @@ test("草稿保留步驟與欄位；步驟不會超出該版本的步數；沒�
   assert.equal(s.journey.flows.m05.fields.pain, "重複計算指標", "後存的草稿不能洗掉先前欄位");
   J(s, "save-draft", { taskId: "m04", minutes: 15, step: 9, fields: {} });
   assert.equal(s.journey.flows.m04.step, 3);
-  assert.throws(() => J(s, "save-draft", { taskId: "m02", fields: {} }), /找不到|還沒開放/);
+  assert.throws(() => J(s, "save-draft", { taskId: "m03", fields: {} }), /找不到|還沒開放/);
 });
 
 test("提交：必填、15 分鐘版不要求 30 分鐘欄位、要勾選確認、驗證失敗不留資料", () => {
@@ -121,7 +121,11 @@ test("練習時間累積：每滿 30 分鐘解鎖 1 次抽取，15 分鐘版算 
   submit(s, "m01", 15);
   m = selectMyResults(s).milestone;
   assert.equal(m.totalMinutes, 45);
-  assert.equal(m.canEarnMore, false, "這一輪只開放三個技能，不能再累積");
+  assert.equal(m.canEarnMore, true);
+  submit(s, "m02", 15);
+  m = selectMyResults(s).milestone;
+  assert.equal(m.totalMinutes, 60);
+  assert.equal(m.canEarnMore, false, "這一輪只開放四個技能，不能再累積");
 });
 
 test("兩個開放技能都做 30 分鐘版：累計 60 分鐘，2 次抽取", () => {
@@ -228,8 +232,8 @@ test("填入示範答案：停在確認頁、不替學員勾選、不提交；30
 
 test("技能詳情：下一步、未開放、已完成", () => {
   const s = newState();
-  assert.equal(skillDetail(s, "m02").next.state, "closed");
-  assert.equal(skillDetail(s, "m02").status, "soon");
+  assert.equal(skillDetail(s, "m03").next.state, "closed");
+  assert.equal(skillDetail(s, "m03").status, "soon");
   assert.equal(skillDetail(s, "m04").next.state, "start");
   J(s, "save-draft", { taskId: "m04", minutes: 15, step: 1, fields: { pain: "手動拼網址" } });
   assert.equal(skillDetail(s, "m04").next.state, "continue");
@@ -272,8 +276,8 @@ test("培訓端讀到與學員同一筆提交，總覽以開放的技能計算",
   assert.equal(theirs.studentName, "學員 01");
   assert.equal(workDetail(s, mine.id).fields.vtotal, "TWD 257.14");
   const o = selectTrainerOverview(s);
-  assert.equal(o.track.total, 3);
-  assert.equal(o.students[0].percent, 67, "完成 2／3 個開放技能");
+  assert.equal(o.track.total, 4);
+  assert.equal(o.students[0].percent, 50, "完成 2／4 個開放技能");
   assert.equal(o.className, "AI 行銷實戰班");
 });
 
@@ -363,4 +367,21 @@ test("M01 工作台：驗算題答案、錯誤與修正都由規則決定，欄�
   assert.equal(demoOf(TASKS.m01, 30).vproduct, "3 次");
   const s2 = newState(); J(s2, "save-draft", { taskId: "m01", minutes: 15, step: 0, fields: {} });
   assert.throws(() => J(s2, "submit", { taskId: "m01", fields: { ...demo("m01", 15), fixed: "否" } }), /./);
+});
+
+test("M02 工作台：第一次輸出只有一處違規，修正後全部符合品牌規則", () => {
+  const bang = t => (JSON.stringify(t.rows).match(/[！!]/g) || []).length;
+  const cta = t => t.rows.every(r => r.some(c => /查看商品資訊。?$/.test(c)));
+  const bad15 = wbTable("m02", 15, true), ok15 = wbTable("m02", 15, false);
+  assert.equal(bang(bad15), 1); assert.equal(bang(ok15), 0); assert.equal(cta(ok15), true);
+  const bad30 = wbTable("m02", 30, true), ok30 = wbTable("m02", 30, false);
+  assert.equal(bad30.rows.length, 4); assert.equal(bang(bad30), 0); assert.equal(cta(bad30), false);
+  assert.equal(bang(ok30), 0); assert.equal(cta(ok30), true);
+  const swapped = wbTable("m02", 15, false, { format: "文案在前：改寫文案／ID" });
+  assert.deepEqual(swapped.head, ["改寫文案", "ID"]);
+  assert.equal(submit(newState(), "m02", 15).minutes, 15);
+  assert.equal(submit(newState(), "m02", 30).minutes, 30);
+  assert.deepEqual(CHECKS.m02_wb30_verify({ ...demo("m02", 30) }), []);
+  assert.equal(CHECKS.m02_wb30_verify({ ...demo("m02", 30), vcta: "G02：使用禁用的驚嘆號" }).length, 1);
+  assert.equal(CHECKS.m02_wb_verify({ ...demo("m02", 15), fixed: "" }).length, 1);
 });

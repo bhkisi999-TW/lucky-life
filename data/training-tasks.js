@@ -48,6 +48,15 @@ export const WB_FEEDBACK = {
   vproduct: ["2 次", "4 次", "3 次"],
 };
 
+// M02（品牌社群文案改寫）工作台的點選選項；正確答案取自素材（P01–P04 與 G01–G04 逐條核對）
+export const WB_COPY = {
+  pain: ["調整語氣", "保留原始資訊", "檢查品牌規則"],
+  focus: ["把說明改成親切貼文", "把說明改成平實貼文"],
+  format: ["編號在前：ID／改寫文案", "文案在前：改寫文案／ID"],
+  vexcl: ["G01：新增素材沒有的商品資訊", "G02：使用禁用的驚嘆號", "G03：結尾沒有固定行動句"],
+  vcta: ["G03：結尾沒有固定行動句", "G02：使用禁用的驚嘆號", "G01：新增素材沒有的商品資訊"],
+};
+
 export const TASK_DATA = {
   m01: {
     open: true,
@@ -121,6 +130,82 @@ export const TASK_DATA = {
     },
     demo30: { pain: "提出待查問題", before: "60", focus: WB_FEEDBACK.focus[3], vproduct: "3 次", after: "40" },
     summary: f => (f.focus ? `回饋 Skill：${f.focus}` : ""),
+  },
+
+  m02: {
+    open: true,
+    skillId: "m02",
+    title: "品牌社群文案改寫",
+    workContext: "主管要把某居家品牌 A 的商品說明改成社群貼文，希望語氣親切、資訊正確，而且符合品牌規則。",
+    materials: [
+      { title: "某居家品牌 A｜社群改寫素材與品牌規則（模擬資料）", lines: [
+        "每列為 ID／商品代稱／原始說明／固定行動句",
+        "P01／商品 A／布面收納袋，可摺疊收起。／查看商品資訊",
+        "P02／商品 B／桌面收納盤，可放置文具。／查看商品資訊",
+        "P03／商品 C／杯墊組，可用清水擦拭。／查看商品資訊",
+        "P04／商品 D／掛式收納袋，可掛在門後。／查看商品資訊"] },
+      { title: "品牌規則", lines: [
+        "每列為 規則 ID／品牌規則",
+        "G01／只使用對應資料列已有的商品資訊，不新增價格、促銷、材質或功效。",
+        "G02／不使用全形驚嘆號「！」或半形驚嘆號「!」。",
+        "G03／每則結尾固定使用「查看商品資訊」，不可換成其他行動句；行動句後可加句號。",
+        "G04／語氣親切、平實，不使用催促、貶低或誇大功效的文字。"] },
+      { title: "口徑與規則", lines: [
+        "品牌、商品代稱與情境皆為虛構；本練習不使用真實帳號或對外發布。",
+        "每個商品 ID 輸出一則文案，ID 由小到大排列，不混用不同列的商品資訊。",
+        "G02 以逐字掃描「！」與「!」判定，兩種字元出現次數相加須為零。",
+        "G03 只接受結尾「查看商品資訊」或「查看商品資訊。」；其他行動句均不符合。",
+        "G01、G04 由學員回查原始說明及語氣；本題唯一故意錯誤只涉及 G02 或 G03。",
+        "禁用字元出現在規則說明及錯誤樣本，是教學展示，不是可發布的文案。",
+        "本練習的文字規則是品牌自行設定，不代表法規判斷或所有品牌都適用。"] },
+    ],
+    sourceNote: "品牌語氣可從正式程度、尊重程度與熱情程度等面向設定；本練習的商品與 G01 至 G04 為原創教學規則。",
+    sources: [
+      { label: "Nielsen Norman Group｜The Four Dimensions of Tone of Voice", note: "參考文字語氣可從正式程度、尊重程度與熱情程度等面向設定。", url: "https://www.nngroup.com/articles/tone-of-voice-dimensions/" },
+    ],
+    flow: "讀取商品原始說明 → 套用品牌語氣與固定行動句 → 逐條查核規則 → 儲存改寫流程。",
+    versions: {
+      15: {
+        code: "M02-15", title: "建立 AI 輔助品牌文案改寫流程", brief: "改寫少量商品文案，對照品牌規則找出禁用字元。",
+        workbench: true,
+        rows: ["P01", "P02"],
+        aiSteps: "2 分理解情境 → 4 分組裝指令 → 5 分平台內執行與驗證 → 4 分儲存與重用。",
+        deliverable: "修正後的商品社群文案表、一句查核觀察，以及可重用的品牌改寫 Skill。",
+        checklist: [
+          { text: "已找出 P01 違反 G02（使用禁用的驚嘆號），修正後重新執行，兩則文案都沒有驚嘆號且結尾符合 G03。", auto: "m02_wb_verify" },
+          { text: "文案特點能回查同 ID 的原始說明；沒有新增資訊，語氣親切、平實，觀察句附資料 ID。", auto: null },
+          { text: "目標與格式已保存，下次換商品可重新使用。", auto: "m02_wb_skill" },
+        ],
+      },
+      30: {
+        code: "M02-30", title: "建立 AI 輔助多商品文案查核流程", brief: "改寫多則商品文案，逐列核對資訊、語氣與固定行動句。",
+        workbench: true,
+        aiSteps: "5 分理解情境 → 8 分組裝指令 → 10 分平台內執行與驗證 → 7 分儲存與重用。",
+        deliverable: "修正後的商品社群文案表、一句查核觀察，以及可重用的品牌改寫 Skill。",
+        checklist: [
+          { text: "已找出 P03 違反 G03（結尾不是固定行動句），修正後重新執行，四則文案都沒有驚嘆號且結尾符合 G03。", auto: "m02_wb30_verify" },
+          { text: "文案特點能回查同 ID 的原始說明；沒有新增資訊，語氣親切、平實，觀察句附資料 ID。", auto: null },
+          { text: "目標與格式已保存，下次換商品可重新使用。", auto: "m02_wb_skill" },
+        ],
+      },
+    },
+    steps: [{ id: "work", title: "完成文案改寫" }, AI_STEP, REVIEW_STEP],
+    fields: [
+      { key: "pain", label: "這次要改善的環節", kind: "choice", options: WB_COPY.pain, step: 0, max: 20 },
+      { key: "before", label: "原本完成這份文案改寫需要幾分鐘", kind: "text", step: 0, max: 4 },
+      { key: "focus", label: "改寫目標", kind: "choice", options: WB_COPY.focus, step: 1, max: 30 },
+      { key: "format", label: "輸出格式", kind: "choice", options: WB_COPY.format, step: 1, max: 40 },
+      { key: "executed", label: "已在平台內執行文案改寫", kind: "choice", options: ["是"], step: 2, max: 4 },
+      { key: "vexcl", label: "P01 違反的品牌規則", kind: "choice", options: WB_COPY.vexcl, step: 2, when: 15, max: 40 },
+      { key: "vcta", label: "P03 違反的品牌規則", kind: "choice", options: WB_COPY.vcta, step: 2, when: 30, max: 40 },
+      { key: "fixed", label: "已加入驗算規則並重新執行", kind: "choice", options: ["是"], step: 2, max: 4 },
+      { key: "after", label: "AI 協作後（含查核）預估分鐘", kind: "text", step: 3, max: 4 },
+    ],
+    demo: {
+      pain: "檢查品牌規則", before: "20", focus: WB_COPY.focus[0], format: WB_COPY.format[0], executed: "是", vexcl: WB_COPY.vexcl[1], fixed: "是", after: "12",
+    },
+    demo30: { before: "40", vcta: WB_COPY.vcta[0], after: "25" },
+    summary: f => (f.focus ? `文案 Skill：${f.focus}` : ""),
   },
 
   m04: {
