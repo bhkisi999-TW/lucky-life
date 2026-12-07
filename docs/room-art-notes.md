@@ -83,3 +83,32 @@
 | 查錯高手 | `img/badges/badge-bug-hunter.png` | `img/badges/badge-bug-hunter-locked.png` | 放大鏡與勾 |
 | M04 完成 | `img/badges/badge-m04-done.png` | `img/badges/badge-m04-done-locked.png` | 串接的方塊與星星 |
 | M05 完成 | `img/badges/badge-m05-done.png` | `img/badges/badge-m05-done-locked.png` | 長條圖與箭頭 |
+
+## 2026-12-07 其餘 13 件飾品圖（只放進 img/，尚未接入頁面）
+
+處理：透明度低於 6 的雜點清除，瀏覽器 canvas 轉 webp（品質 0.92；星夜小屋 0.9）。輸出都在 `img/journey/`。
+單件圖裁到物件邊緣（留 4px），長邊縮到 640。檔名是暫定的英文代號。
+
+| 飾品 | 輸出檔 | 來源檔（`飾品圖片/`） | 原始尺寸 | 輸出尺寸 |
+|---|---|---|---|---|
+| 暖砂沙漏 | `hourglass.webp` | `01_暖砂沙漏_待驗收.png` | 1448×1086 | 417×640 |
+| 森林星光陶杯 | `forest-mug.webp` | `08_森林星光陶杯_V1.png` | 1254×1254 | 640×526 |
+| 星紋手帳 | `star-notebook.webp` | `09_星紋手帳_V1.png` | 1254×1254 | 393×640 |
+| 星途羅盤 | `compass.webp` | `10_星途羅盤_V1.png` | 1254×1254 | 520×640 |
+| 星夜月燈（8 號） | `moon-lamp.webp` | `14_星夜月燈_8號_單件_V1.png` | 1254×1254 | 483×640 |
+| 月舟燈（9 號，保留淡光暈） | `moon-boat-lamp.webp` | `15_月舟燈_9號_單件_V1.png` | 1254×1254 | 573×640 |
+| 森林青綠貝雷帽 | `green-beret.webp` | `05_森林青綠貝雷帽_V2_待修邊.png` | 1536×1024 | 640×408 |
+| 酒紅貝雷帽 | `wine-beret.webp` | `06_酒紅貝雷帽_V2_待修邊.png` | 1536×1024 | 640×404 |
+| 暖橘圍巾（單件） | `scarf.webp` | `11_暖橘圍巾_V1.png` | 1254×1254 | 568×640 |
+| 暖橘圍巾（穿在狐狸上） | `fox-scarf.webp` | `穿戴與陳列預覽/04_暖橘圍巾_狐狸穿戴示意_V1.png` | 1333×1180 | 1024×1024 |
+| 旅人小背包（單件） | `backpack.webp` | `12_旅人小背包_V1.png` | 1254×1254 | 544×640 |
+| 旅人小背包（穿在狐狸上） | `fox-backpack.webp` | `穿戴與陳列預覽/05_旅人小背包_狐狸穿戴示意_V1.png` | 1333×1180 | 1024×1024 |
+| 紫色地毯 | `rug-purple.webp` | `rug-purple.png` | 1024×1024 | 922×384 |
+| 深藍地毯 | `rug-navy.webp` | `rug-navy.png` | 1024×1024 | 922×384 |
+| 星夜小屋背景 | `room-starry.webp` | `room-starry-empty.png` | 1585×992 | 1585×992 |
+
+- 狐狸穿戴圖和 `fox-base.webp` 用同一個裁切框（x 137、y 41、1067×1067），可直接替換。
+- 帽子疊在狐狸圖上（相對正方形狐狸框）：
+  - 青綠帽：left 37.0%、top 12.0%、width 39.9%
+  - 酒紅帽：left 35.3%、top 9.8%、width 41.9%
+- 已看圖確認：15 張在深色底上的樣子、兩頂帽子疊在圍巾與背包狐狸上。尚未在網站畫面中驗證。
