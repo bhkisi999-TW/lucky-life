@@ -1,5 +1,5 @@
 // 工作流程卡：3 個步驟，自動保留草稿、可接續進度，最後提交
-import { TASKS, TRACK, SKILLS, currentTaskId } from "../journey.js";
+import { TASKS, TRACK, SKILLS, currentTaskId, stepsOf, selectMyResults } from "../journey.js";
 import { DEMO_TOOLS } from "../demo-config.js";
 import { state, mutate, say, routeParam, escape, tag, button, link, modal, pageHead, registerPage, registerActions, registerForms, app } from "../core.js";
 import { guard, contextBar } from "./journey-shared.js";
@@ -30,21 +30,22 @@ function flow() {
   const idx = TRACK.units.findIndex(u => u.id === task.unitId);
   if (idx > 0 && !j.done.includes(TRACK.units[idx - 1].id)) return wrap(`<section class="jl-panel"><h2>請先完成前面的單元</h2><div class="actions">${link("student-home", "回學員首頁")}</div></section>`);
   const f = j.flows[task.id] ?? { step: 0, minutes: task.minutes[0], fields: {} };
-  const step = f.step;
-  const dots = task.steps.map((s, i) => `<li${i === step ? ' aria-current="step"' : ""} class="${i < step ? "done" : ""}"><span>${i + 1}</span>${escape(s.title)}</li>`).join("");
+  const steps = stepsOf(task, f.minutes);
+  const step = Math.min(f.step, steps.length - 1);
+  const dots = steps.map((s, i) => `<li${i === step ? ' aria-current="step"' : ""} class="${i < step ? "done" : ""}"><span>${i + 1}</span>${escape(s.title)}</li>`).join("");
   let body;
-  if (step < task.steps.length - 1) {
-    body = task.fields.filter(d => d.step === step && visible(d, f.minutes)).map(d => fieldHTML(d, f)).join("");
+  if (step < steps.length - 1) {
+    body = task.fields.filter(d => d.step === task.steps.indexOf(steps[step]) && visible(d, f.minutes)).map(d => fieldHTML(d, f)).join("");
   } else {
     const rows = task.fields.filter(d => visible(d, f.minutes)).map(d => `<dt>${escape(d.label.replace(/（.*?）/g, "").replace(/[？?]$/, ""))}</dt><dd class="jr-draft">${val(f, d.key) || "（未填）"}</dd>`).join("");
     body = `<div class="fl-review"><h3>提交前確認</h3><dl>${rows}</dl></div>
       <label class="fl-check"><input type="checkbox" name="checked"${f.fields.checked ? " checked" : ""}> 我確認內容沒有放真實姓名、電話或 Email，也沒有使用真實品牌。</label>`;
   }
-  const last = step === task.steps.length - 1;
+  const last = step === steps.length - 1;
   return wrap(`<header><h1>${escape(task.title)}</h1><p class="jl-muted"><span class="jl-pill">${task.minutes.length > 1 ? `${f.minutes} 分鐘版` : `預估 ${f.minutes} 分鐘`}</span> <span class="jl-pill">草稿自動保留</span></p>${DEMO_TOOLS ? `<div class="fl-demo">${button("journey-fill-demo", "填入示範答案", "ghost", { id: task.id })}<span class="jl-muted">驗收用：填好答案並停在確認頁，由你勾選確認後再按「提交作品」。</span></div>` : ""}</header>
     <ol class="fl-steps" aria-label="步驟">${dots}</ol>
     <form class="jl-panel fl-form" data-form="journey-flow" data-task="${task.id}" novalidate>
-      <h2>第 ${step + 1} 步：${escape(task.steps[step].title)}</h2>
+      <h2>第 ${step + 1} 步：${escape(steps[step].title)}</h2>
       ${body}
       <div class="actions">
         ${step > 0 ? button("journey-flow-prev", "上一步", "secondary") : ""}
@@ -109,10 +110,15 @@ async function submit() {
   const j = state.journey;
   const e = j.eligibilities.find(item => !item.usedAt);
   const skill = SKILLS[sub.skillId];
-  const lit = j.done.length && TRACK.units.filter(u => u.skillId === sub.skillId).every(u => j.done.includes(u.id));
+  const lit = TRACK.units.filter(u => u.skillId === sub.skillId).every(u => j.done.includes(u.id));
   const next = TRACK.units.find(u => !j.done.includes(u.id));
-  modal("提交完成", tag("已提交", "success", "check"), `「${sub.title}」已送出，技能「${skill.name}」${lit ? "亮起" : "進行中，完成下一個單元後亮起"}。`,
-    `<p>目前完成 ${j.done.length}／${TRACK.units.length} 個單元。${e ? "你完成了 3 個單元，解鎖 <strong>1 次</strong>里程碑抽取。" : ""}</p>
+  const m = selectMyResults(state).milestone;
+  const gacha = m.available ? `累計 ${m.totalMinutes} 分鐘，目前可抽取 <strong>${m.available}</strong> 次。`
+    : m.allOwned ? "收藏已全部集齊。"
+    : m.canEarnMore ? `累計 ${m.totalMinutes} 分鐘，再 ${m.needMinutes} 分鐘可抽下一顆。`
+    : `累計 ${m.totalMinutes} 分鐘，三個單元都完成了，這次沒有更多抽取。`;
+  modal("提交完成", tag("已提交", "success", "check"), `「${sub.title}」已送出（${sub.minutes} 分鐘版），技能「${skill.name}」${lit ? "亮起" : "進行中，完成下一個單元後亮起"}。`,
+    `<p>目前完成 ${j.done.length}／${TRACK.units.length} 個單元。${gacha}</p>
      <div class="actions">${e ? button("journey-draw", "立即抽取收藏", "primary", { id: e.id }) : next ? link(`scenario-${next.taskId}`, `前往下一個單元：${escape(next.title)}`, "primary") : ""}${link("my-results", "查看我的成果", e || next ? "secondary" : "primary")}</div>`);
 }
 

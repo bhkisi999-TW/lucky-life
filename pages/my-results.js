@@ -60,18 +60,21 @@ export function myResultsView(vm) {
     : `<div class="mr-empty"><span class="jl-icon-box" aria-hidden="true">${icon("list")}</span><div><h3>完成並提交第一份練習後，作品會出現在這裡</h3><p>從一個工作情境開始，留下你的第一份成果。</p></div>${go}</div>`;
   const items = collection.items.map(i => `<li class="mr-item ${i.owned ? "owned" : "unowned"}" data-collectible="${escape(i.id)}">
     <div class="mr-item-art">${art(i.id)}${!i.owned ? `<span class="mr-item-lock">${icon("lock")}尚未取得</span>` : ""}</div>
-    <div class="mr-item-copy"><h3>${escape(i.name)}</h3><p>${escape(i.skillName)}</p><span class="jl-item-state">${i.owned ? i.equipped ? (i.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用" : "完成里程碑後可抽取"}</span></div>
+    <div class="mr-item-copy"><h3>${escape(i.name)}</h3><p>${i.slot === "fox" ? "狐狸穿戴" : "小屋擺設"}</p><span class="jl-item-state">${i.owned ? i.equipped ? (i.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用" : "用扭蛋抽取"}</span></div>
     ${i.owned ? button("journey-equip", i.slot === "fox" ? (i.equipped ? "脫下披風" : "讓狐狸穿上") : (i.equipped ? "從小屋收起" : "擺放到小屋"), i.equipped ? "secondary" : "primary", { id: escape(i.id) }) : `<span class="mr-locked-label">${icon("lock")}未收藏</span>`}</li>`).join("");
-  // 里程碑扭蛋：抽取入口只在這裡
+  // 里程碑扭蛋：抽取入口只在這裡。每格 15 分鐘，兩格一顆，三顆對應三件收藏
   const status = milestone.allOwned ? "收藏已全部集齊"
     : draw ? `可抽取 ${eligibility.available} 次`
-    : milestone.used ? "已抽取 1 次，目前沒有可用的抽取資格"
-    : `完成 ${milestone.needed} 個單元即可解鎖，目前 ${milestone.done}／${milestone.needed}`;
+    : milestone.canEarnMore ? `再 ${milestone.needMinutes} 分鐘可抽下一顆`
+    : "三個單元都完成了，這次沒有更多抽取";
   const mAction = draw && !milestone.allOwned ? button("journey-draw", "抽取收藏", "primary", { id: escape(draw.id) })
-    : !milestone.allOwned && !milestone.used && practice.available ? button(practice.status === "in-progress" ? "journey-continue" : "journey-start", "前往練習", "secondary", { id: escape(practice.taskId) }) : "";
+    : milestone.canEarnMore && practice.available ? button(practice.status === "in-progress" ? "journey-continue" : "journey-start", `還差 ${milestone.needMinutes} 分鐘・前往練習`, "secondary", { id: escape(practice.taskId) }) : "";
+  const slotCard = sl => `<li class="mr-slot ${sl.state}" data-slot="${sl.index}" data-state="${sl.state}"><span class="mr-slot-item${sl.state === "drawn" ? "" : " q"}">${sl.state === "drawn" ? art(sl.collectibleId) : "？"}</span>
+    <span class="mr-slot-cells" aria-hidden="true"><i class="${sl.cells > 0 ? "f" : ""}"></i><i class="${sl.cells > 1 ? "f" : ""}"></i></span>
+    <small>${sl.minutes} 分鐘</small><span class="mr-slot-state">${sl.state === "drawn" ? escape(sl.collectibleName) : sl.state === "ready" ? "可抽取" : "尚未解鎖"}</span></li>`;
   const roomNote = equipped.length ? `使用中：${equipped.map(d => escape(d.name)).join("、")}`
     : collection.ownedCount ? "選擇下方收藏，擺放到狐狸的小屋。"
-    : `小屋還是空的。完成 ${milestone.needed} 個單元並抽取，就能拿到第一件收藏。`;
+    : "小屋還是空的。練習累計滿 30 分鐘，就能抽第一顆扭蛋，拿到第一件收藏。";
   return `<div class="my-results jl-student jl-side">
     <div class="jl-context"><span>${escape(vm.className)}</span><span class="jl-demo">示範學習空間 · 學員 01</span></div>
     <header class="mr-heading"><div><h1>我的成果</h1><p>做過的練習，成為看得見的成長。</p></div>${link("student-home", "回學員首頁", "text")}</header>
@@ -87,8 +90,9 @@ export function myResultsView(vm) {
     </section></div>
     <section class="jl-panel mr-home" aria-labelledby="mr-house-title"><div class="mr-home-room"><div class="jl-section-title"><h2 id="mr-house-title">狐狸的小屋</h2><span class="jl-pill">已使用 ${equipped.length} 件</span></div>
       ${foxRoom(tree.decorations)}<p class="mr-room-note">${roomNote}</p></div>
-      <div class="mr-milestone"><img src="gacha-machine.webp" alt="" width="130" height="130"><div><p class="jl-overline">里程碑扭蛋</p><h3>${escape(milestone.label)}</h3><p class="mr-ms-status" data-eligible="${draw ? "1" : "0"}">${status}</p>
-        <p class="mr-ms-meta">已完成 ${progress.units.done}／${progress.units.total} 個單元・已取得 ${progress.collection.owned}／${progress.collection.total} 件收藏</p></div>${mAction}</div>
+      <div class="mr-milestone"><img class="mr-machine" src="gacha-machine.webp" alt="" width="900" height="900"><h3>里程碑扭蛋</h3><p class="mr-ms-status" data-eligible="${draw ? "1" : "0"}">${status}</p>
+        <ol class="mr-slots" aria-label="扭蛋進度：每 15 分鐘 1 格，每 30 分鐘抽 1 顆">${milestone.slots.map(slotCard).join("")}</ol>
+        <p class="mr-ms-meta">累計 ${milestone.totalMinutes}／${milestone.maxMinutes} 分鐘・已取得 ${progress.collection.owned}／${progress.collection.total} 件收藏<br>每 15 分鐘 1 格，每 30 分鐘抽 1 顆，三顆全抽到就集滿。</p>${mAction}</div>
     </section>
     <section class="mr-collection" aria-labelledby="mr-collection-title"><div class="jl-section-title"><div><h2 id="mr-collection-title">我的收藏 <span class="mr-count">${collection.ownedCount}／${collection.total}</span></h2><p class="jl-muted">在這裡查看、擺放或收起收藏；抽取請到上方「里程碑扭蛋」。</p></div></div><ul class="mr-items">${items}</ul>
     </section>

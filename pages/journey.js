@@ -2,7 +2,7 @@
 // 負責人：整合窗。學員首頁與我的成果的畫面在 pages/student-home.js、pages/my-results.js（另一窗）。
 import { icon } from "../icons.js";
 import { machineHTML, playDraw } from "./gacha-machine.js";
-import { COLLECTIBLES, SKILLS, TASKS, PRESETS, currentTaskId, selectStudentHome, selectMyResults, workDetail, skillDetail } from "../journey.js";
+import { COLLECTIBLES, TASKS, PRESETS, currentTaskId, selectStudentHome, selectMyResults, workDetail, skillDetail } from "../journey.js";
 import { DEMO_TOOLS } from "../demo-config.js";
 import {
   state, dialog, mutate, go, say, escape, fmtDate, tag, button, link, modal,
@@ -61,8 +61,7 @@ function workModal(id) {
 
 function resultModal(collectibleId) {
   const c = COLLECTIBLES[collectibleId];
-  const skill = SKILLS[c.skillId];
-  modal(`抽到「${c.name}」`, tag("收藏", "gold", "sparkles"), `對應技能：${skill.name}。${c.slot === "fox" ? "已讓狐狸穿上。" : "已擺放到狐狸的小屋。"}`,
+  modal(`抽到「${c.name}」`, tag("收藏", "gold", "sparkles"), c.slot === "fox" ? "已讓狐狸穿上。" : "已擺放到狐狸的小屋。",
     `<div class="jr-prize" data-collectible="${c.id}"><span class="jr-prize-mark" aria-hidden="true">${markHTML(c.id)}</span><strong>${c.name}</strong></div>
      <div class="actions">${link("my-results", "到我的成果看成果樹", "primary")}</div>`);
 }
@@ -70,7 +69,6 @@ function resultModal(collectibleId) {
 function skillModal(id) {
   const d = skillDetail(state, id);
   if (!d) return say("找不到這個技能。");
-  const c = d.collectible;
   const n = d.next;
   const works = d.works.map(w => `<li class="jr-skill-work"><span>${escape(w.title)}<small>${fmtDate.format(new Date(w.submittedAt))}</small></span>${button("journey-view-work", "查看作品", "secondary", { id: w.id })}</li>`).join("");
   // 下一步：與學員首頁用同一套單元狀態；技能是否點亮與單元可否開始是兩件事
@@ -82,13 +80,10 @@ function skillModal(id) {
     done: "",
   }[n.state];
   const worksBlock = works ? `<h3>作品</h3><ul class="jr-skill-works">${works}</ul>` : d.lit ? `<h3>作品</h3><p class="hint">這個技能已點亮，作品還沒有收錄在示範資料中。</p>` : "";
-  const collBlock = `<h3>對應收藏</h3>
-      <p class="jr-skill-collectible" data-collectible="${escape(c.id)}"><span class="jr-prize-mark small" aria-hidden="true">${c.owned ? markHTML(c.id) : "？"}</span>
-        <span><strong>${c.owned ? escape(c.name) : "尚未取得"}</strong><small>${c.owned ? (c.equipped ? (c.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用") : `由「${escape(c.name)}」對應此技能，完成里程碑抽取後可能取得`}</small></span></p>`;
   const nextSection = nextBlock ? `<h3>${d.lit ? "接下來" : "下一步"}</h3>${nextBlock}` : "";
   // 已點亮：作品優先、收藏在後；未點亮：先看下一步，再看（若有的）作品與收藏
   modal(d.name, tag({ lit: "已點亮", progress: "進行中", unlit: "未點亮" }[d.status], d.lit ? "gold" : "mute"), `對應單元：${escape(d.unitTitle)}`,
-    `<div class="jr-skill" data-skill="${escape(d.skillId)}" data-next="${n.state}">${d.lit ? worksBlock + collBlock + nextSection : nextSection + worksBlock + collBlock}</div>`);
+    `<div class="jr-skill" data-skill="${escape(d.skillId)}" data-next="${n.state}">${d.lit ? worksBlock + nextSection : nextSection + worksBlock}</div>`);
 }
 
 async function draw(id) {
@@ -96,11 +91,12 @@ async function draw(id) {
   const e = id ? j.eligibilities.find(item => item.id === id) : j.eligibilities.find(item => !item.usedAt);
   if (!e || e.usedAt) throw new Error("目前沒有可用的抽取資格。");
   // 先扣掉資格並寫入收藏，再播動畫；重整或連點都不會多抽
-  const result = await mutate({ type: "journey:draw", id: e.id });
+  const roll = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+  const result = await mutate({ type: "journey:draw", id: e.id, roll });
   if (reduced()) return resultModal(result.collectibleId);
   modal("扭蛋滾動中…", "", "", `<div class="draw-modal">${machineHTML("扭蛋機正在轉動")}</div>`);
   setDrawing(true);
-  try { await playDraw(dialog.querySelector(".gm"), result.collectibleId === "star-lamp" ? "limited" : "rare"); } finally { setDrawing(false); }
+  try { await playDraw(dialog.querySelector(".gm"), result.collectibleId === "blue-cape" ? "limited" : "rare"); } finally { setDrawing(false); }
   resultModal(result.collectibleId);
 }
 
@@ -113,6 +109,7 @@ registerActions({
   "journey-equip": async id => { await mutate({ type: "journey:equip", id }); },
   "journey-switch-role": () => go("identity"),
   "journey-tools": () => toolsModal(),
+  "journey-next-prize": async id => { await mutate({ type: "journey:next-prize", id: id || null }); toolsModal(); },
   "journey-preset": name => hasProgress(state.journey) ? confirmPreset(name) : applyPreset(name),
   "journey-preset-confirm": name => applyPreset(name),
   "journey-trainer-view": async () => {
@@ -128,9 +125,10 @@ registerActions({
 
 // ---------------------------------------------------------------- 驗收工具（只在示範預覽，開關在 demo-config.js）
 const PRESET_INFO = {
-  zero: ["從 0／3 開始", "第一次使用的學員：沒有進度、作品與收藏。", "student-home", "已回到 0／3，第一次使用的狀態。"],
-  two: ["回到 2／3 單元起點", "前兩個單元已完成。到流程卡按「填入示範答案」，再自己提交。", "scenario-post-draft", "已回到 2／3 單元起點。"],
-  submitted: ["載入已提交、尚未抽取", "三個單元完成、作品已提交，有 1 次抽取資格。到我的成果自己按「抽取」。", "my-results", "已載入：作品已提交，尚未抽取。"],
+  zero: ["從 0／3 開始", "第一次使用的學員：沒有進度、作品、收藏，也沒有抽取資格。", "student-home", "已回到 0／3，第一次使用的狀態。"],
+  one: ["載入 1／3", "單元 1 做 15 分鐘版，累計 15 分鐘（進度 1 格，還差 15 分鐘可抽第一顆）。", "my-results", "已載入：1／3，累計 15 分鐘。"],
+  two: ["回到 2／3 單元起點", "單元 1 做 15 分鐘、單元 2 做 30 分鐘，累計 45 分鐘，可抽 1 次。到流程卡按「填入示範答案」，再自己提交單元 3。", "scenario-post-draft", "已回到 2／3 單元起點，累計 45 分鐘。"],
+  submitted: ["載入已提交、尚未抽取", "三個單元都做 30 分鐘版，累計 90 分鐘，3 次抽取都還沒抽。到我的成果自己按「抽取」。", "my-results", "已載入：作品已提交，3 次抽取尚未使用。"],
   full: ["載入三件全配備", "三件收藏都已取得並擺放。測試收起、重新擺放與穿脫披風。", "my-results", "已載入：三件收藏全配備。"],
 };
 const hasProgress = j => Boolean(j.done.length || j.submissions.length || j.collection.length || j.eligibilities.length || Object.keys(j.flows).length);
@@ -142,6 +140,8 @@ function toolsModal() {
     `<h3 class="dt-title">載入學員狀態</h3><ul class="dt-list">${items}</ul>
      <h3 class="dt-title">培訓單位</h3><ul class="dt-list"><li class="dt-item">${button("journey-trainer-view", "切到培訓端，打開學員作品", "secondary")}<p class="hint">用同一份資料，直接開啟學員最新提交的作品。</p></li>
      <li class="dt-item">${button("journey-student-view", "切回學員端", "ghost")}</li></ul>
+     <h3 class="dt-title">下一顆抽到什麼</h3><div class="dt-seg" role="group" aria-label="指定下一顆抽到什麼">${["", ...Object.keys(COLLECTIBLES)].map(id => `<button type="button" class="btn ${(j.nextPrize ?? "") === id ? "primary" : "secondary"}" data-action="journey-next-prize" data-id="${id}" aria-pressed="${(j.nextPrize ?? "") === id}">${id ? COLLECTIBLES[id].name : "隨機"}</button>`).join("")}</div>
+     <p class="hint">驗收用：指定後，下一次抽取一定抽到這件（用過就恢復隨機）。學員正常操作永遠是隨機。</p>
      <p class="hint">載入狀態會取代這台裝置目前的示範進度；測完可再載入其他狀態。</p>`);
 }
 function confirmPreset(name) {

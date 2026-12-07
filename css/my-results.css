@@ -126,15 +126,15 @@
 .mr-home { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 24px; align-items: stretch; margin-top: 22px; }
 .mr-home-room > .jl-section-title { margin-bottom: 14px; }
 .mr-room-note { color: var(--muted); font-size: 14px; margin: 12px 0 0; }
-.mr-milestone { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 12px; padding: 22px; border-radius: 14px; background: #f0ebf5; }
-.mr-milestone > img { width: 84px; height: 100px; object-fit: contain; }
+.mr-milestone { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 12px; padding: 22px; border-radius: 14px; background: #f0ebf5; }
+.mr-machine { width: min(210px, 62%); height: auto; aspect-ratio: 1; object-fit: contain; }
 .mr-milestone h3 { font-size: 18px; margin: 2px 0 6px; }
 .mr-ms-status { font-weight: 700; color: var(--ink); }
 .mr-ms-status[data-eligible="1"] { color: #8a5a12; }
 .mr-ms-meta { color: var(--muted); font-size: 13px; margin-top: 6px; }
 .mr-milestone > .btn { width: 100%; justify-content: center; min-height: 48px; }
 .mr-collection { margin-top: 22px; }
-@media (max-width: 1000px) { .mr-top { grid-template-columns: 1fr; } .mr-home { grid-template-columns: 1fr; } .mr-milestone { flex-direction: row; flex-wrap: wrap; align-items: center; } .mr-milestone > div { flex: 1 1 200px; } }
+@media (max-width: 1000px) { .mr-top { grid-template-columns: 1fr; } .mr-home { grid-template-columns: 1fr; } }
 @media (max-width: 540px) {
   .mr-progress { gap: 6px; }
   .mr-progress li { padding: 7px 8px; font-size: 11px; }
@@ -160,3 +160,19 @@
 }
 
 .mr-empty h3, .mr-work-top h3 { text-wrap: balance; }
+
+/* 里程碑扭蛋：三組（每組 2 格＝30 分鐘＝1 顆） */
+.mr-slots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; width: 100%; }
+.mr-slot { display: grid; gap: 6px; justify-items: center; padding: 10px 6px; border-radius: 12px; background: #fff; min-width: 0; }
+.mr-slot-item { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; border: 2px solid #d9cfe8; background: #fff; }
+.mr-slot-item .jl-sprite { width: 100%; margin: 0; }
+.mr-slot-item.q { background: #e9e2f2; color: #8b8398; font-weight: 800; font-size: 20px; border-style: dashed; }
+.mr-slot.ready .mr-slot-item { border-color: #e0a42c; background: #fff4da; color: #8a5a12; box-shadow: 0 0 0 4px #ffd77855; }
+.mr-slot-cells { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; width: 100%; }
+.mr-slot-cells i { height: 10px; border-radius: 4px; background: #ddd5ea; }
+.mr-slot-cells i.f { background: #8f6bc4; }
+.mr-slot small { font-size: 12px; color: var(--muted); }
+.mr-slot-state { font-size: 12px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.mr-slot.ready .mr-slot-state { color: #8a5a12; }
+.dt-seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.dt-seg .btn { flex: 1 1 auto; min-height: 44px; justify-content: center; }
