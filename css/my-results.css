@@ -1,6 +1,12 @@
 /* 成果、作品與小屋：只在 .my-results 內生效，讀取同一份收藏狀態。 */
-.my-results .mr-heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
-.mr-heading p { font-size: 14px; color: var(--muted); margin-top: 7px; }
+.my-results .mr-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 15px; margin: 0; }
+.my-results .mr-heading > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; }
+.my-results .mr-heading h1 { font-size: clamp(24px,2.4vw,30px); margin: 0; }
+.mr-heading p { font-size: 15px; color: var(--muted); margin: 0; }
+.my-results .jl-context { padding-bottom: 10px; font-size: 14px; }
+.mr-tree-more { margin-top: 8px; border: 1px dashed #cbc3e4; border-radius: 12px; padding: 0 14px; }
+.mr-tree-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--jl-purple); }
+.mr-tree-more[open] { padding-bottom: 8px; }
 .mr-top { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: 22px; align-items: start; }
 .mr-tree-panel { display: flex; flex-direction: column; }
 .mr-tree-panel .jl-skill-tree { margin: 0; padding: 8px 0 6px; }
@@ -191,3 +197,4 @@
 .mr-slot.ready .mr-slot-state { color: #8a5a12; }
 .dt-seg { display: flex; flex-wrap: wrap; gap: 8px; }
 .dt-seg .btn { flex: 1 1 auto; min-height: 44px; justify-content: center; }
+.my-results.jl-student { gap: 14px; }

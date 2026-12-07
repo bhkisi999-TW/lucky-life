@@ -6,6 +6,16 @@ import { skillListView } from "./student-home.js";
 // 收藏分類：只是畫面上的篩選，不影響資料；飾品變多時用來縮小範圍
 const FILTERS = [["all", "全部"], ["room", "小屋擺設"], ["fox", "狐狸穿戴"]];
 let filter = "all";
+let treeOpen = false; // 「其餘技能」展開狀態，重畫畫面時保留
+document.addEventListener("toggle", e => { if (e.target.matches?.(".mr-tree-more")) treeOpen = e.target.open; }, true);
+const TREE_SHOWN = 6; // 成果樹最多直接顯示幾個（進行中、已點亮優先），其餘收合
+function treeView(nodes) {
+  const first = nodes.filter(n => n.lit || n.status === "progress");
+  const shown = first.slice(0, TREE_SHOWN), rest = [...first.slice(TREE_SHOWN), ...nodes.filter(n => !first.includes(n))];
+  if (!rest.length) return skillListView(shown);
+  if (!shown.length) return skillListView(rest); // 還沒有成果時直接列出全部，不用多按一次
+  return `${skillListView(shown)}<details class="mr-tree-more"${treeOpen ? " open" : ""}><summary>其餘 ${rest.length} 個技能（未點亮）</summary>${skillListView(rest, "mr2")}</details>`;
+}
 export const setCollectionFilter = value => { filter = FILTERS.some(f => f[0] === value) ? value : "all"; };
 
 // 透明素材圖的象限（狐狸、星星燈）；藍色披風與穿披風的狐狸取自首頁狐狸圖 img/mascot/lucky-fox-draw.png。
@@ -90,7 +100,7 @@ export function myResultsView(vm) {
         <li class="p-skills"><strong>${progress.skills.lit}／${progress.skills.total}</strong>已點亮技能</li>
         <li class="p-units"><strong>${progress.minutes.total}</strong>練習分鐘</li>
         <li class="p-items"><strong>${progress.collection.owned}／${progress.collection.total}</strong>已取得收藏</li></ul>
-      ${skillListView(tree.nodes)}
+      ${treeView(tree.nodes)}
     </section>
     <section class="jl-panel mr-works-panel" aria-labelledby="mr-works-title"><div class="jl-section-title"><h2 id="mr-works-title">最近提交的作品</h2><span class="jl-muted">${submissions.length} 份作品</span></div>
       ${works}
