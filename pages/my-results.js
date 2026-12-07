@@ -66,7 +66,7 @@ const workCard = s => `<li class="mr-work" data-work="${escape(s.id)}"><span cla
   ${button("journey-view-work", "查看作品", "secondary", { id: escape(s.id) })}</li>`;
 
 export function myResultsView(vm) {
-  const { submissions, tree, collection, eligibility, progress, milestone, practice } = vm;
+  const { submissions, tree, collection, eligibility, progress, milestone, practice, impact: im, badges, records } = vm;
   const draw = eligibility.items.find(e => !e.used);
   const equipped = tree.decorations.filter(d => d.equipped);
   const recent = submissions.slice(0, 3), older = submissions.slice(3);
@@ -92,9 +92,20 @@ export function myResultsView(vm) {
   const roomNote = equipped.length ? `使用中：${equipped.map(d => escape(d.name)).join("、")}`
     : collection.ownedCount ? "選擇下方收藏，擺放到狐狸的小屋。"
     : "小屋還是空的。練習累計滿 30 分鐘，就能抽第一顆扭蛋，拿到第一件收藏。";
+  const earnedBadges = badges.filter(b => b.earned).length;
+  const pct = im.avgBefore ? Math.max(4, Math.round(im.avgAfter / im.avgBefore * 100)) : 0;
+  const impact = `<section class="jl-panel mr-impact" aria-labelledby="mr-impact-title"><div class="jl-section-title"><h2 id="mr-impact-title">AI 導入前後</h2><span class="jl-pill">自填估計</span></div>
+    ${im.counted ? `<p class="mr-saved"><strong>省下約 ${im.savedMinutes} 分鐘</strong><span>${im.workflows} 個工作流程累計</span></p>
+      <div class="mr-ba"><p class="mr-bar" style="--w:100%"><span>導入前　平均 ${im.avgBefore} 分鐘</span></p><p class="mr-bar after" style="--w:${pct}%"><span>導入後　平均 ${im.avgAfter} 分鐘</span></p></div>
+      <p class="jl-muted">依你每次練習填的「原本需要」與「AI 協作後預估」分鐘計算，是自填估計，不是系統量測。</p>`
+      : `<p class="jl-muted">完成並提交第一份練習後，這裡會顯示你的導入前後差異。</p>`}
+    <details class="mr-fold"><summary>成就徽章（${earnedBadges}／${badges.length}）</summary><ul class="mr-badges">${badges.map(b => `<li class="mr-badge${b.earned ? " on" : ""}"><span class="mr-badge-art" aria-hidden="true">${b.earned ? icon("check") : icon("lock")}</span><strong>${escape(b.name)}</strong><small>${b.earned ? "已達成" : escape(b.hint)}</small></li>`).join("")}</ul></details>
+    <details class="mr-fold"><summary>使用紀錄（${records.length} 筆）</summary>${records.length ? `<ul class="mr-records">${records.map(r => `<li><time datetime="${escape(r.at)}">${fmtDate.format(new Date(r.at))}</time><span>${escape(r.text)}</span></li>`).join("")}</ul>` : '<p class="jl-muted">還沒有紀錄。</p>'}</details>
+  </section>`;
   return `<div class="my-results jl-student jl-side">
     <div class="jl-context"><span>${escape(vm.className)}</span><span class="jl-demo">示範學習空間 · 學員 01</span></div>
     <header class="mr-heading"><div><h1>我的成果</h1><p>做過的練習，成為看得見的成長。</p></div>${link("student-home", "回學員首頁", "text")}</header>
+    ${impact}
     <div class="mr-top"><section class="jl-panel mr-tree-panel" aria-labelledby="mr-tree-title"><div class="jl-section-title"><h2 id="mr-tree-title">成果樹</h2></div>
       <ul class="mr-progress" aria-label="三種進度">
         <li class="p-skills"><strong>${progress.skills.lit}／${progress.skills.total}</strong>已點亮技能</li>

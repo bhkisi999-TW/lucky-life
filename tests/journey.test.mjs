@@ -327,3 +327,20 @@ test("四個版本都走工作台：固定四步、送出後技能亮起", () =>
   assert.ok(s.journey.done.includes("m05"));
   assert.deepEqual(submit(s, "m04", 30).checks.map(c => c.status), ["pass", "pass", "pass"]);
 });
+
+test("我的成果：導入前後只用自填數字、徽章依真實紀錄、使用紀錄依時間排序", () => {
+  const s = newState();
+  let r = selectMyResults(s);
+  assert.deepEqual([r.impact.workflows, r.impact.counted, r.impact.savedMinutes], [0, 0, 0]);
+  assert.equal(r.badges.filter(b => b.earned).length, 0);
+  assert.deepEqual(r.records, []);
+  J(s, "preset", { name: "tester" });
+  r = selectMyResults(s);
+  assert.deepEqual([r.impact.workflows, r.impact.counted, r.impact.savedMinutes, r.impact.avgBefore, r.impact.avgAfter], [2, 2, 30, 45, 30]);
+  assert.equal(r.badges.filter(b => b.earned).length, 4);
+  assert.equal(r.records.length, 2);
+  assert.ok(r.records[0].text.startsWith("提交 Skill："));
+  const s2 = newState(); submit(s2, "m04", 15, { after: "50" }); // 協作後比原本久：不能出現負數
+  assert.equal(selectMyResults(s2).impact.savedMinutes, 0);
+  assert.deepEqual(selectMyResults(s2).badges.map(b => b.earned), [true, true, true, false]);
+});

@@ -198,3 +198,23 @@
 .dt-seg { display: flex; flex-wrap: wrap; gap: 8px; }
 .dt-seg .btn { flex: 1 1 auto; min-height: 44px; justify-content: center; }
 .my-results.jl-student { gap: 14px; }
+
+.mr-saved { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; }
+.mr-saved strong { font-size: 28px; }
+.mr-saved span { color: var(--muted); font-size: 14px; }
+.mr-ba { margin: 6px 0; }
+.mr-bar { margin: 6px 0; }
+.mr-bar span { display: block; width: var(--w); min-width: 150px; box-sizing: border-box; padding: 3px 12px; border-radius: 12px; background: #b9aecb; color: #2b2540; font-size: 14px; }
+.mr-bar.after span { background: #4e3f73; color: #fff; }
+.mr-fold { margin-top: 10px; border-top: 1px solid #e6dff0; padding-top: 8px; }
+.mr-fold summary { cursor: pointer; font-weight: 600; }
+.mr-badges { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 10px 0 2px; }
+.mr-badge { display: grid; gap: 2px; justify-items: start; min-width: 140px; padding: 10px 14px; border: 1px solid #ddd5ea; border-radius: 12px; background: #fff; opacity: .55; }
+.mr-badge.on { opacity: 1; border-color: #4e3f73; background: #f6f2fb; }
+.mr-badge small { color: var(--muted); }
+.mr-badge-art { width: 32px; height: 32px; display: grid; place-items: center; }
+.mr-badge-art svg { width: 22px; height: 22px; }
+.mr-records { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.mr-records li { display: flex; gap: 14px; font-size: 14px; }
+.mr-records time { color: var(--muted); flex: 0 0 auto; }
+@media (max-width: 640px) { .mr-records li { flex-direction: column; gap: 0; } }

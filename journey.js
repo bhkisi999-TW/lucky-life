@@ -362,6 +362,26 @@ export function selectStudentHome(state) {
   };
 }
 
+// 「AI 導入前後」：只用學員自己填的「原本需要」與「AI 協作後預估」分鐘；兩個都有填的作品才計入
+function impactOf(j) {
+  const rows = j.submissions.map(s => ({ before: Number(s.fields?.before), after: Number(s.fields?.after) })).filter(r => r.before > 0 && r.after >= 0 && Number.isFinite(r.after));
+  const n = rows.length;
+  const sum = k => rows.reduce((t, r) => t + r[k], 0);
+  return { workflows: j.submissions.length, counted: n, savedMinutes: rows.reduce((t, r) => t + Math.max(0, r.before - r.after), 0), avgBefore: n ? Math.round(sum("before") / n) : 0, avgAfter: n ? Math.round(sum("after") / n) : 0 };
+}
+// 成就徽章：每個條件都由真實紀錄判斷
+export const BADGES = [
+  { id: "first-skill", name: "第一份 Skill", hint: "提交第 1 份練習", test: j => j.submissions.length >= 1 },
+  { id: "bug-hunter", name: "查錯高手", hint: "在工作台找出並修正 AI 的錯誤", test: j => j.submissions.some(s => s.fields?.fixed === "是") },
+  { id: "m04-done", name: "M04 完成", hint: "點亮「製作與驗證 UTM 追蹤連結」", test: j => j.done.includes("m04") },
+  { id: "m05-done", name: "M05 完成", hint: "點亮「把廣告數據轉成週報」", test: j => j.done.includes("m05") },
+];
+function recordsOf(j) {
+  const subs = j.submissions.map(s => ({ at: iso(s.submittedAt), time: s.submittedAt, text: `提交 Skill：${s.title}（${s.minutes} 分鐘版）` }));
+  const draws = j.collection.map(c => ({ at: iso(c.at), time: c.at, text: `抽取扭蛋：獲得「${COLLECTIBLES[c.id]?.name ?? c.id}」` }));
+  return [...subs, ...draws].sort((a, b) => b.time - a.time).map(({ time, ...r }) => r);
+}
+
 export function selectMyResults(state) {
   const j = normalizeJourney(state);
   const col = collectionOf(j);
@@ -401,6 +421,9 @@ export function selectMyResults(state) {
       canEarnMore: earned < GACHA.draws && reachable >= (earned + 1) * GACHA.drawMinutes,
       maxMinutes: GACHA.draws * GACHA.drawMinutes,
     },
+    impact: impactOf(j),
+    badges: BADGES.map(({ id, name, hint, test }) => ({ id, name, hint, earned: Boolean(test(j)) })),
+    records: recordsOf(j),
     cards: Object.entries(j.cards).map(([taskId, c]) => ({ taskId, name: c.fields.name, code: c.fields.source, savedAt: iso(c.savedAt) })),
     practice: practiceOf(j),
     currentTaskId: currentTaskId(j),
