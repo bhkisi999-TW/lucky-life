@@ -241,3 +241,6 @@ body:has(.jl-student) #app:focus, body:has(.jl-student) #app:focus-visible { out
 .sc-grid .jl-panel h3 { margin: 20px 0 8px; }
 .sc-grid .jl-panel p { margin: 0 0 8px; line-height: 1.75; }
 .sc-grid .actions { margin-top: 20px; }
+
+.wb-saved-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+.wb-saved-head h1 { margin: 0; font-size: 28px; }

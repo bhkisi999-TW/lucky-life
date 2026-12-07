@@ -27,7 +27,7 @@ function workbench() {
     const sf = done.fields ?? {};
     const sm = done.minutes ?? 15;
     const items = checklistOf(task, sm, sf).map(c => { const [cls, label] = marks[c.status]; return `<li class="fl-cl ${cls}"><span class="fl-cl-mark">${label}</span><span>${escape(c.text)}</span></li>`; }).join("");
-    return wrap(`<section class="jl-panel"><h2>這份練習已提交</h2><p class="jl-muted">同一份練習只能提交一次，下面是你儲存的 Skill。</p>
+    return wrap(`<section class="jl-panel"><header class="wb-saved-head"><span class="jl-pill">已儲存・可再次執行</span><h1>我的 AI Skill</h1></header><p class="jl-muted">目標、指令與查核規則都已保存，下週換新資料時照同一套流程核對。同一份練習只能提交一次。</p>
       <div class="wb-result"><strong>廣告成效週報 Skill</strong><p>目標：${escape(sf.focus || "（舊版作品，沒有記錄）")}<br>輸出：${escape(sf.format || "（舊版作品，沒有記錄）")}<br>人工查核：${sf.verified === "NT$200" ? "D01 的 CPA 用原始資料驗算為 NT$200" : "（舊版作品，沒有記錄）"}</p></div>
       ${sf.focus && sf.format ? `<h3>指令內容</h3><pre class="wb-prompt">${escape(wbPrompt(sf, true))}</pre>` : '<p class="jl-muted">這份作品是舊版格式，沒有儲存指令內容。按左下「清除本次示範」再重新載入，就會看到新版。</p>'}
       <h3>驗收清單</h3><ul class="fl-checklist">${items}</ul>
