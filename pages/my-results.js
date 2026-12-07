@@ -38,7 +38,7 @@ const ROOM_ASSETS = "img/journey/room-assets.webp";
 export function art(id, extra = "") {
   const sprite = { fox: "fox", "star-lamp": "lamp" }[id];
   if (sprite) return `<span class="jl-sprite ${sprite} ${extra}" aria-hidden="true"><img src="${ROOM_ASSETS}" alt="" width="1247" height="1261"></span>`;
-  if (id === "blue-cape") return `<span class="jl-sprite cape ${extra}" aria-hidden="true"><img src="img/journey/blue-cape.png" alt="" width="234" height="234"></span>`;
+  if (id === "blue-cape") return `<span class="jl-sprite cape ${extra}" aria-hidden="true"><img src="img/journey/blue-cape.png" alt="" width="512" height="512"></span>`;
   return `<span class="jl-sprite plant ${extra}" aria-hidden="true"><img src="img/journey/observation-plant.png" alt="" width="640" height="658"></span>`;
 }
 
