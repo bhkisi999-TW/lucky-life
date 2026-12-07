@@ -21,7 +21,7 @@ function treeView(nodes) {
 }
 export const setCollectionFilter = value => { filter = FILTERS.some(f => f[0] === value) ? value : "all"; };
 
-// 透明素材圖的象限（狐狸、星星燈）；藍色披風與穿披風的狐狸取自首頁狐狸圖 img/mascot/lucky-fox-draw.png。
+// 小屋狐狸用 img/journey/fox-base.webp、fox-cape.webp；藍色披風單品取自首頁狐狸圖 img/mascot/lucky-fox-draw.png。
 // 觀察盆栽取自驗收參考圖（正式素材：img/journey/observation-plant.png，已裁到盆底貼齊圖片底緣）。
 
 // 小屋圖片載入失敗時，改顯示可讀的說明（事件不冒泡，所以用捕獲階段監聽）
@@ -35,31 +35,35 @@ document.addEventListener("error", event => {
 }, true);
 
 const ROOM_BG = "img/journey/room-background.webp";
-const ROOM_ASSETS = "img/journey/room-assets.webp";
+const CABINET = "img/journey/cabinet.webp";
 
 // 收藏的實物圖：收藏卡、小屋、抽到的彈窗都用這一個，新增飾品只要在這裡加一筆
 export function art(id, extra = "") {
-  const sprite = { fox: "fox", "star-lamp": "lamp" }[id];
-  if (sprite) return `<span class="jl-sprite ${sprite} ${extra}" aria-hidden="true"><img src="${ROOM_ASSETS}" alt="" width="1247" height="1261"></span>`;
+  if (id === "fox") return `<span class="jl-sprite fox-base ${extra}" aria-hidden="true"><img src="img/journey/fox-base.webp" alt="" width="1024" height="1024"></span>`;
+  if (id === "star-lamp") return `<span class="jl-sprite star-lamp ${extra}" aria-hidden="true"><img src="img/journey/star-lamp.webp" alt="" width="623" height="689"></span>`;
   if (id === "blue-cape") return `<span class="jl-sprite cape ${extra}" aria-hidden="true"><img src="img/journey/blue-cape.png" alt="" width="512" height="512"></span>`;
   if (id === "observation-plant") return `<span class="jl-sprite plant ${extra}" aria-hidden="true"><img src="img/journey/observation-plant.png" alt="" width="640" height="658"></span>`;
   return `<span class="mr-art-wip ${extra}" aria-hidden="true">圖片製作中</span>`;
 }
 
-// 小屋：初始狐狸沒有披風；取得藍色披風並穿上後，換成穿著深藍短披肩的狐狸。其他收藏擺在小屋裡。
+// 小屋：初始狐狸沒有披風；取得藍色披風並穿上後，換成穿著深藍短披肩的狐狸。
+// 取得第一件小屋擺設後，左側出現直立收藏櫃（2 欄 4 層），使用中的擺設各有固定格子。
 function foxRoom(decorations) {
   const equipped = decorations.filter(d => d.equipped);
   const cape = equipped.some(d => d.collectibleId === "blue-cape");
-  const props = equipped.filter(d => d.collectibleId !== "blue-cape" && HAS_ART.has(d.collectibleId) && ["room"].includes(d.slot));
+  const props = equipped.filter(d => d.slot === "room" && HAS_ART.has(d.collectibleId)); // 還沒有圖的擺設先不放進櫃子
+  const cabinet = decorations.some(d => d.slot === "room");
   const names = equipped.map(d => escape(d.name)).join("、");
   const fox = cape
-    ? `<span class="jl-sprite fox-cape mr-room-fox" aria-hidden="true"><img src="img/journey/fox-cape.png" alt="" width="384" height="384"></span>`
+    ? `<span class="jl-sprite fox-cape mr-room-fox" aria-hidden="true"><img src="img/journey/fox-cape.webp" alt="" width="1024" height="1024"></span>`
     : art("fox", "mr-room-fox");
   return `<div class="mr-room" data-cape="${cape}" role="img" aria-label="狐狸的小屋${equipped.length ? `，已使用${names}${cape ? "，狐狸穿著藍色披風" : ""}` : "，尚未擺放收藏"}">
     <p class="mr-room-fallback"><span class="ld">小屋圖片載入中…</span><span class="bk">小屋圖片暫時載入不了。請重新整理頁面；你的收藏仍保留在下方，可照常擺放。</span></p>
     <img class="mr-room-bg" src="${ROOM_BG}" alt="" width="1586" height="992">
     ${fox}
-    ${props.map(d => `<span class="mr-room-prop prop-${escape(d.collectibleId)}">${art(d.collectibleId)}</span>`).join("")}
+    ${cabinet ? `<div class="mr-room-cabinet"><img src="${CABINET}" alt="" width="600" height="1077">
+      ${props.map(d => `<span class="mr-room-prop prop-${escape(d.collectibleId)}">${art(d.collectibleId)}</span>`).join("")}
+    </div>` : ""}
   </div>`;
 }
 
@@ -103,7 +107,7 @@ export function myResultsView(vm) {
       <div class="mr-ba"><p class="mr-bar" style="--w:100%"><span>導入前　平均 ${im.avgBefore} 分鐘</span></p><p class="mr-bar after" style="--w:${pct}%"><span>導入後　平均 ${im.avgAfter} 分鐘</span></p></div>
       <p class="jl-muted">依你每次練習填的「原本需要」與「AI 協作後預估」分鐘計算，是自填估計，不是系統量測。</p>`
       : `<p class="jl-muted">完成並提交第一份練習後，這裡會顯示你的導入前後差異。</p>`}
-    <details class="mr-fold"><summary>成就徽章（${earnedBadges}／${badges.length}）</summary><ul class="mr-badges">${badges.map(b => `<li class="mr-badge${b.earned ? " on" : ""}"><span class="mr-badge-art" aria-hidden="true">${b.earned ? icon("check") : icon("lock")}</span><strong>${escape(b.name)}</strong><small>${b.earned ? "已達成" : escape(b.hint)}</small></li>`).join("")}</ul></details>
+    <details class="mr-fold"><summary>成就徽章（${earnedBadges}／${badges.length}）</summary><ul class="mr-badges">${badges.map(b => `<li class="mr-badge${b.earned ? " on" : ""}"><span class="mr-badge-art" aria-hidden="true"><img src="img/badges/badge-${escape(b.id)}${b.earned ? "" : "-locked"}.png" alt="" width="512" height="512"></span><strong>${escape(b.name)}</strong><small>${b.earned ? "已達成" : escape(b.hint)}</small></li>`).join("")}</ul></details>
     <details class="mr-fold"><summary>使用紀錄（${records.length} 筆）</summary>${records.length ? `<ul class="mr-records">${records.map(r => `<li><time datetime="${escape(r.at)}">${fmtDate.format(new Date(r.at))}</time><span>${escape(r.text)}</span></li>`).join("")}</ul>` : '<p class="jl-muted">還沒有紀錄。</p>'}</details>
   </section>`;
   return `<div class="my-results jl-student jl-side">

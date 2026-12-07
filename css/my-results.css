@@ -26,20 +26,25 @@
 .mr-room.is-broken .mr-room-fallback .bk { display: block; }
 .jl-sprite { display: block; aspect-ratio: 1; position: relative; overflow: hidden; }
 .jl-sprite img { display: block; position: absolute; width: 200%; height: 200%; max-width: none; object-fit: fill; pointer-events: none; }
-.jl-sprite.fox img { left: 0; top: 0; }
-.jl-sprite.lamp img { right: 0; top: 0; }
 .jl-sprite.svg { overflow: visible; }
 .jl-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.jl-sprite.fox-cape img, .jl-sprite.cape img { left: 0; top: 0; width: 100%; height: 100%; }
-.mr-room .mr-room-fox { position: absolute; width: 55%; left: 7%; bottom: 7%; z-index: 2; filter: drop-shadow(0 5px 4px #3b243c26); }
-.mr-room-prop { position: absolute; display: block; z-index: 3; }
-.mr-room-prop .jl-sprite { width: 100%; }
-.mr-room-prop.prop-star-lamp { width: 43%; right: 1%; bottom: 5%; filter: drop-shadow(0 0 15px #ffd77840); }
+.jl-sprite.fox-base img, .jl-sprite.fox-cape img, .jl-sprite.cape img { left: 0; top: 0; width: 100%; height: 100%; }
+.jl-sprite.star-lamp img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.mr-room .mr-room-fox { position: absolute; width: 47.2%; left: 29.8%; bottom: 5.2%; z-index: 2; filter: drop-shadow(0 5px 4px #3b243c26); }
+/* 空屋沒有地毯，狐狸腳下加一片接觸陰影，避免看起來飄著（在背景之上、狐狸之下） */
+.mr-room::before { content: ""; position: absolute; z-index: 1; left: 37.8%; width: 35.9%; bottom: 4.4%; height: 7.8%; background: radial-gradient(closest-side, rgba(40,18,48,.55), rgba(40,18,48,0)); pointer-events: none; }
+/* 直立收藏櫃：高度由寬度與圖片比例決定；格子內的擺設以櫃子本身為座標，底部貼齊層板 */
+.mr-room-cabinet { position: absolute; left: .9%; top: 5.7%; width: 30.3%; aspect-ratio: 600 / 1077; z-index: 1; }
+.mr-room-cabinet::before { content: ""; position: absolute; left: -10%; right: -10%; bottom: -3.5%; height: 7%; z-index: -1; background: radial-gradient(closest-side, rgba(40,18,48,.55), rgba(40,18,48,0)); }
+.mr-room-cabinet > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mr-room-cabinet > img.failed { visibility: hidden; }
+.mr-room-prop { position: absolute; display: block; width: 36%; height: 18.4%; transform: translateX(-50%); }
+.mr-room-prop .jl-sprite { width: 100%; height: 100%; aspect-ratio: auto; overflow: visible; }
+.mr-room-prop .jl-sprite img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.mr-room-prop.prop-observation-plant { left: 27.5%; bottom: 74.35%; }
+.mr-room-prop.prop-star-lamp { left: 72.5%; bottom: 74.35%; filter: drop-shadow(0 0 8px #ffd77866); }
 .jl-sprite.plant { aspect-ratio: 640 / 658; overflow: visible; }
 .jl-sprite.plant img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
-/* 盆栽放在窗台上：素材已裁到盆底貼齊圖片底緣，所以 bottom 就是窗台上緣（依 room-background.png 約 59.2%）；盆底另加一小片接觸陰影 */
-.mr-room-prop.prop-observation-plant { width: 13%; right: 1.5%; bottom: 58.9%; z-index: 2; overflow: visible; }
-.mr-room-prop.prop-observation-plant::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: -3%; height: 9%; z-index: -1; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(40,18,48,.55), rgba(40,18,48,0) 70%); filter: blur(1.5px); }
 .mr-draw-strip-unused { display: flex; align-items: center; gap: 12px; margin-top: 15px; padding: 12px 14px; background: #f0ebf5; border-radius: 10px; min-height: 100px; }
 .mr-draw-strip > img { object-fit: contain; width: 55px; height: 72px; flex: 0 0 auto; }
 .mr-draw-strip > div { flex: 1; min-width: 0; }
@@ -112,6 +117,7 @@
 
 /* 盆栽縮圖：四周留白，葉尖與盆底不貼到容器邊 */
 .mr-item-art .jl-sprite.plant { width: 80%; margin: 6% auto 0; }
+.mr-item-art .jl-sprite.star-lamp { width: 64%; margin: 5% auto 0; }
 
 
 /* 首屏：成果樹＋最近作品 */
@@ -215,6 +221,7 @@
 .mr-badge small { color: var(--muted); }
 .mr-badge-art { width: 32px; height: 32px; display: grid; place-items: center; }
 .mr-badge-art svg { width: 22px; height: 22px; }
+.mr-badge-art img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .mr-records { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
 .mr-records li { display: flex; gap: 14px; font-size: 14px; }
 .mr-records time { color: var(--muted); flex: 0 0 auto; }
