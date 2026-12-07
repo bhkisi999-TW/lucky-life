@@ -112,3 +112,23 @@
   - 青綠帽：left 37.0%、top 12.0%、width 39.9%
   - 酒紅帽：left 35.3%、top 9.8%、width 41.9%
 - 已看圖確認：15 張在深色底上的樣子、兩頂帽子疊在圍巾與背包狐狸上。尚未在網站畫面中驗證。
+
+## 2026-12-07 16 件收藏接上小屋顯示
+
+收藏 id 由整合窗口提供。`foxRoom()` 只看 id，不看資料裡的 `slot`。
+
+| id | 圖檔（`img/journey/`） | 小屋位置 |
+|---|---|---|
+| `observation-plant`、`star-lamp` | 沿用 | 櫃子第 1 層左、右 |
+| `starnight-lamp`、`moonboat-lamp` | `moon-lamp`、`moon-boat-lamp` | 第 2 層左、右 |
+| `sand-hourglass`、`forest-star-mug` | `hourglass`、`forest-mug` | 第 3 層左、右（杯子高度 13.7%） |
+| `star-notebook`、`star-compass` | `star-notebook`、`compass` | 第 4 層左、右 |
+| `blue-cape`、`orange-scarf`、`traveler-pack` | `fox-cape`、`fox-scarf`、`fox-backpack` | 狐狸本體，一次一件 |
+| `forest-beret`、`wine-beret` | `green-beret`、`wine-beret` | 疊在狐狸上 |
+| `rug-purple`、`rug-navy` | 同名 | left 18.9%、top 74.5%、width 68.9%、height 25% |
+| `bg-starnight-house` | `room-starry` | 取代背景 |
+
+- 同一類同時有兩件「使用中」時，只顯示收藏清單中排在前面的一件；互斥規則要由整合窗口處理。
+- 收藏卡：新飾品圖用 `.jl-sprite.item`，四邊留 7%。
+- 檢查方式：整合分支還沒有新飾品，所以在內建瀏覽器用臨時資料呼叫 `myResultsView()`（桌面 1280×900、手機 375×812），另確認真實的空小屋畫面。25 項測試通過。
+- 未驗證：用真正的扭蛋與穿脫按鈕操作新飾品、抽取彈窗、實體手機、Safari。
