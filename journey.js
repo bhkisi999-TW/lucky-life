@@ -134,7 +134,7 @@ function unlockMilestones(j, now) {
 // zero＝第一次使用（0／6）；one＝M04 做 15 分鐘版（累計 15 分鐘）；
 // two＝M04 做 30 分鐘版（累計 30 分鐘，可抽 1 次），接著自己做 M05；
 // submitted＝M04、M05 都做 30 分鐘版（累計 60 分鐘，2 次抽取都還沒抽）；full＝三件收藏全配備
-export const PRESETS = ["zero", "one", "two", "submitted", "full"];
+export const PRESETS = ["zero", "one", "two", "submitted", "full", "tester"];
 function seed(j, now, plan) {
   plan.forEach(([unitId, minutes], i) => {
     const task = TASKS[unitId];
@@ -150,7 +150,11 @@ function preset(j, name, now) {
   Object.assign(j, newJourney(), { role });
   if (name === "one") seed(j, now, [["m04", 15]]);
   if (name === "two") seed(j, now, [["m04", 30]]);
-  if (name === "submitted" || name === "full") seed(j, now, [["m04", 30], ["m05", 30]]);
+  if (name === "submitted" || name === "full" || name === "tester") seed(j, now, [["m04", 30], ["m05", 30]]);
+  if (name === "tester") {
+    // 完整測試者：兩份作品已提交，另補第 3 筆示範資格，共 3 次抽取，可以抽齊全部收藏
+    j.eligibilities.push({ id: "ms:minutes:3", milestoneId: "ms:minutes:3", label: "驗收示範資格", unlockedAt: now - 1800e3, usedAt: null, resultId: null });
+  }
   if (name === "full") {
     // 這一輪只開放兩個技能（最多 60 分鐘），為了驗收收藏另補一筆示範資格
     const ids = Object.keys(COLLECTIBLES);

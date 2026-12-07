@@ -148,6 +148,7 @@ registerActions({
 
 // ---------------------------------------------------------------- 驗收工具（只在示範預覽，開關在 demo-config.js）
 const PRESET_INFO = {
+  tester: ["載入完整測試者環境", "兩份作品（M04、M05）已提交，累計 60 分鐘，3 次抽取都還沒抽。可以從頭測：看成果、抽取、擺放收藏、切到培訓端看作品。", "my-results", "已載入完整測試者環境：2 份作品、3 次抽取尚未使用。"],
   zero: ["從 0／6 開始", "第一次使用的學員：沒有進度、作品、收藏，也沒有抽取資格。", "student-home", "已回到 0／6，第一次使用的狀態。"],
   one: ["載入 1 個技能（15 分鐘）", "M04 做 15 分鐘版，累計 15 分鐘（進度 1 格，還差 15 分鐘可抽第一顆）。", "my-results", "已載入：M04 完成，累計 15 分鐘。"],
   two: ["載入 M04 完成，接著做 M05", "M04 做 30 分鐘版，累計 30 分鐘，可抽 1 次。到流程卡按「填入示範答案」，再自己提交 M05。", "scenario-m05", "已載入：M04 完成，累計 30 分鐘。"],
@@ -158,13 +159,11 @@ const hasProgress = j => Boolean(j.done.length || j.submissions.length || j.coll
 
 function toolsModal() {
   const j = state.journey;
-  const items = PRESETS.map(name => `<li class="dt-item">${button("journey-preset", PRESET_INFO[name][0], "secondary", { id: name })}<p class="hint">${PRESET_INFO[name][1]}</p></li>`).join("");
+  const items = ["tester", "zero"].map(name => `<li class="dt-item">${button("journey-preset", PRESET_INFO[name][0], "secondary", { id: name })}<p class="hint">${PRESET_INFO[name][1]}</p></li>`).join("");
   modal("驗收工具", tag("只在示範預覽"), `目前：${j.role === "trainer" ? "培訓單位" : j.role === "student" ? "學員 01" : "尚未選身分"}・點亮 ${j.done.length}／${TRACK.units.length} 個技能・作品 ${j.submissions.length} 份・收藏 ${j.collection.length} 件`,
     `<h3 class="dt-title">載入學員狀態</h3><ul class="dt-list">${items}</ul>
      <h3 class="dt-title">培訓單位</h3><ul class="dt-list"><li class="dt-item">${button("journey-trainer-view", "切到培訓端，打開學員作品", "secondary")}<p class="hint">用同一份資料，直接開啟學員最新提交的作品。</p></li>
      <li class="dt-item">${button("journey-student-view", "切回學員端", "ghost")}</li></ul>
-     <h3 class="dt-title">下一顆抽到什麼</h3><div class="dt-seg" role="group" aria-label="指定下一顆抽到什麼">${["", ...Object.keys(COLLECTIBLES)].map(id => `<button type="button" class="btn ${(j.nextPrize ?? "") === id ? "primary" : "secondary"}" data-action="journey-next-prize" data-id="${id}" aria-pressed="${(j.nextPrize ?? "") === id}">${id ? COLLECTIBLES[id].name : "隨機"}</button>`).join("")}</div>
-     <p class="hint">驗收用：指定後，下一次抽取一定抽到這件（用過就恢復隨機）。學員正常操作永遠是隨機。</p>
      <p class="hint">載入狀態會取代這台裝置目前的示範進度；測完可再載入其他狀態。</p>`);
 }
 function confirmPreset(name) {

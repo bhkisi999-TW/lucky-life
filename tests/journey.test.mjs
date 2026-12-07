@@ -292,3 +292,11 @@ test("身分只接受學員／培訓單位；舊版存檔會補上預設值，�
   assert.deepEqual(legacy.journey.submissions, []);
   assert.deepEqual(legacy.journey.collection, []);
 });
+
+test("完整測試者環境：2 份作品、3 次抽取都未使用，可抽齊三件收藏", () => {
+  const s = newState(); J(s, "preset", { name: "tester" });
+  assert.equal(s.journey.submissions.length, 2);
+  assert.equal(s.journey.eligibilities.filter(e => !e.usedAt).length, 3);
+  const got = [0.1, 0.5, 0.9].map((roll, i) => J(s, "draw", { id: ELIG(i + 1), roll }).collectibleId);
+  assert.equal(new Set(got).size, 3);
+});
