@@ -167,11 +167,6 @@ body:has(.jl-student) #app:focus, body:has(.jl-student) #app:focus-visible { out
 .jl-sources li { display: grid; gap: 2px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .jl-sources strong { color: var(--ink); }
 .jl-sources a { color: #674087; font-weight: 650; }
-.sc-ver { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--jl-line, #e6dff0); border-radius: 12px; background: #fcfbfd; }
-.sc-ver summary { cursor: pointer; font-size: 15px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
-.sc-ver summary small { color: var(--muted); }
-.sc-ver h3 { font-size: 14px; margin: 12px 0 4px; }
-.sc-ai, .sc-check { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 4px; color: var(--muted); font-size: 14px; }
 .fl-mat { padding: 12px 16px; }
 .fl-mat summary { cursor: pointer; font-weight: 650; }
 .fl-hint { font-weight: 400; color: var(--muted); font-size: 13px; }
@@ -195,14 +190,26 @@ body:has(.jl-student) #app:focus, body:has(.jl-student) #app:focus-visible { out
 .btn.gold:not(:disabled):active { transform: translateY(3px) scale(.96); box-shadow: 0 0 0 #b97a12, 0 4px 14px #f2b13d55; }
 .btn.gold svg { width: 20px; height: 20px; margin-right: .4em; vertical-align: -.2em; flex: none; }
 
-/* 工作情境（新版）：兩欄，左邊情境與素材，右邊選版本與學習目標 */
-.scenario-page .sc-head h1 { margin: 2px 0 6px; }
-.sc-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-.sc-col { display: grid; gap: 16px; min-width: 0; }
-.sc-goals { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.sc-goals li { display: grid; gap: 2px; padding: 10px 8px; border: 1px solid var(--jl-line); border-radius: 12px; background: #f7f4fb; font-size: var(--fs-14); text-align: center; }
-.sc-goals b { color: var(--jl-purple); font-size: var(--fs-16); }
-@media (max-width: 900px) { .sc-grid { grid-template-columns: 1fr; } .sc-goals { grid-template-columns: repeat(2, 1fr); } }
+/* 工作情境（新版）：兩欄，左邊情境與素材，右邊選時間與學習目標 */
+.scenario-page .sc-head h1 { margin: 6px 0; }
+.sc-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.sc-times { display: grid; margin: 4px 0 8px; }
+.sc-time-row { display: flex; align-items: center; gap: 12px; padding: 14px 4px; border-top: 1px solid var(--jl-line); cursor: pointer; min-height: 56px; }
+.sc-time-row:last-child { border-bottom: 1px solid var(--jl-line); }
+.sc-time-row input { width: 18px; height: 18px; accent-color: var(--jl-purple); }
+.sc-time-name { font-weight: 700; flex: 1; }
+.sc-time-tag { font-size: var(--fs-12); font-weight: 700; padding: 4px 12px; border-radius: 9px; background: #e7f5ee; color: #1f6a47; }
+.sc-time-row:has(input:checked) { background: #f7f4fb; }
+.sc-goal { display: none; }
+.scenario-page:has(input[value="15"]:checked) .sc-goal[data-minutes="15"], .scenario-page:has(input[value="30"]:checked) .sc-goal[data-minutes="30"] { display: block; }
+.scenario-page:has(input[value="15"]:checked) .sc-row30 { display: none; }
+.sc-table, .wb-page .sc-table { overflow-x: auto; margin: 8px 0; background: #fff; border-radius: 10px; }
+.sc-table table { width: 100%; border-collapse: collapse; font-size: var(--fs-14); }
+.sc-table th { text-align: left; background: #f1eef5; padding: 10px 12px; white-space: nowrap; }
+.sc-table td { padding: 11px 12px; border-bottom: 1px solid var(--jl-line); white-space: nowrap; }
+.sc-more { margin-top: 8px; }
+.sc-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--jl-purple); font-weight: 700; }
+@media (max-width: 900px) { .sc-grid { grid-template-columns: 1fr; } }
 
 /* 首頁「學習成果，成為工作方法」 */
 .sh-method { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -230,3 +237,7 @@ body:has(.jl-student) #app:focus, body:has(.jl-student) #app:focus-visible { out
 @media (max-width: 900px) { .wb-grid { grid-template-columns: 1fr; } }
 .header-actions .role-chip { white-space: nowrap; }
 @media (max-width: 660px) { .header-actions { gap: 6px; } .header-actions .tool-chip { font-size: 11px; padding: 0 7px; line-height: 1.25; white-space: normal; text-align: center; } }
+.sc-grid .jl-panel h2 { margin: 0 0 12px; }
+.sc-grid .jl-panel h3 { margin: 20px 0 8px; }
+.sc-grid .jl-panel p { margin: 0 0 8px; line-height: 1.75; }
+.sc-grid .actions { margin-top: 20px; }

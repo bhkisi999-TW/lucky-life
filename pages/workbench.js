@@ -4,7 +4,7 @@ import { TASKS, TRACK, SKILLS, WB_OPTIONS, currentTaskId, stepsOf, versionOf, ch
 import { wbRows, wbPrompt, wbObservation } from "../workbench.js";
 import { DEMO_TOOLS } from "../demo-config.js";
 import { state, mutate, say, routeParam, escape, tag, button, link, modal, registerPage, registerActions, render, app } from "../core.js";
-import { guard, contextBar, materialsHTML } from "./journey-shared.js";
+import { guard, contextBar, materialTableHTML } from "./journey-shared.js";
 
 const COACH = [
   "先看情境，再選出你最想用 AI 省下時間的環節。AI 負責重複計算與草擬，數字最後仍由你核對。",
@@ -31,7 +31,7 @@ function workbench() {
   const fixed = f.fixed === "是";
   let body = "";
   if (step === 0) {
-    body = `<h2>這週的廣告週報</h2><p>主管要比較搜尋與社群廣告，決定下週先檢查哪個渠道。請先確認你的工作目標。</p>${materialsHTML(task.materials.slice(0, 1))}
+    body = `<h2>這週的廣告週報</h2><p>主管要比較搜尋與社群廣告，決定下週先檢查哪個渠道。請先確認你的工作目標。</p>${materialTableHTML(task, f0.minutes)}
       <h3>這次最想改善哪個環節？</h3>${pick(f, "pain", WB_OPTIONS.pain)}
       <label for="wb-before">原本完成這份週報需要幾分鐘？<input id="wb-before" name="before" type="number" min="1" max="999" inputmode="numeric" value="${escape(f.before || "60")}"></label>
       <p class="jl-muted">請填你的實際估計；這是自填數字，不是系統量測。</p>`;
@@ -66,7 +66,7 @@ function workbench() {
     <div class="wb-grid"><section class="jl-panel wb-main" data-task="${task.id}">${body}<p id="wb-err" class="wb-error" role="alert"></p>
       <div class="actions">${step > 0 ? button("wb-prev", "上一步", "secondary") : link("scenario-" + task.id, "回工作情境", "secondary")}${last ? button("wb-submit", "儲存 Skill 並提交", "primary") : button("wb-next", "下一步", "primary")}</div></section>
     <aside class="wb-side"><section class="jl-panel"><span class="jl-pill">AI 教練・規則式引導</span><h2>現在要做什麼？</h2><p class="wb-coach">${COACH[step]}</p><p class="jl-muted">每一步都有明確的操作與完成條件，不用複製外部 AI 的結果。</p></section>
-    <section class="jl-panel"><h3>練習素材</h3>${materialsHTML(task.materials.slice(0, 1))}</section></aside></div>`);
+    <section class="jl-panel"><h3>練習素材</h3>${materialTableHTML(task, f0.minutes)}</section></aside></div>`);
 }
 
 const taskId = () => app.querySelector(".wb-main")?.dataset.task;

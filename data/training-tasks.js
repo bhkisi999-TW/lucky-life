@@ -126,6 +126,7 @@ export const TASK_DATA = {
       15: {
         code: "M05-15", title: "建立 AI 輔助廣告週報工作流程", brief: "在平台內請 AI 教練帶你組指令、執行、驗算，並把做法存成可重複使用的 Skill。",
         workbench: true,
+        rows: ["D01", "D02"],
         aiSteps: "2 分理解情境 → 4 分組裝指令 → 5 分平台內執行與驗證 → 4 分儲存與重用。",
         deliverable: "一份可重用的 AI 週報 Skill（指令、驗算規則、輸出格式）＋ D01 的驗算紀錄。",
         checklist: [

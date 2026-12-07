@@ -16,12 +16,11 @@ export function skillListView(nodes, prefix = "mr", compact = false) {
 }
 
 export function studentHomeView(vm) {
-  const { student, track, practice, skills, eligibility, collection, submissions } = vm;
+  const { student, track, practice, skills, submissions } = vm;
   const submitted = practice.status === "submitted";
   const underway = practice.status === "in-progress";
   const work = submissions.find(s => s.taskId === practice.taskId) ?? submissions[0];
   const ready = practice.available !== false;
-  const draw = eligibility.items.find(e => !e.used);
   const action = !ready ? button("journey-start", "這一輪還沒開放", "secondary", { disabled: true })
     : submitted ? button("journey-view-work", "查看作品", "primary", { id: escape(work?.id), disabled: !work })
     : button(underway ? "journey-continue" : "journey-start", underway ? "繼續練習" : "開始練習", "primary", { id: escape(practice.taskId) });
@@ -56,9 +55,5 @@ export function studentHomeView(vm) {
       ${link("my-results", `查看我的成果 ${icon("external")}`, "text")}
     </aside></div>
     <section class="jl-panel sh-method" aria-labelledby="sh-method-title"><div><h2 id="sh-method-title">學習成果，成為工作方法</h2><p>完成練習後，把做法存成可重複使用的 Skill，成果會留在「我的成果」。</p></div>${link("my-results", "查看我的成果", "secondary")}</section>
-    <section class="jl-panel sh-milestone" aria-labelledby="sh-milestone-title"><img src="gacha-machine.webp" alt="Lucky Life 水晶扭蛋機" width="130" height="130" loading="lazy">
-      <div><p class="jl-overline">學習里程碑</p><h2 id="sh-milestone-title">完成練習，為小屋添一件收藏。</h2><p>${draw ? `已解鎖 ${eligibility.available} 次抽取資格，看看會遇見什麼。` : collection.ownedCount ? `已收藏 ${collection.ownedCount}／${collection.total} 件物品，前往成果頁擺放收藏。` : `練習累計滿 30 分鐘，即可解鎖里程碑抽取。`}</p></div>
-      <div class="sh-milestone-action">${draw ? button("journey-draw", `抽取收藏 ${icon("capsule")}`, "primary", { id: escape(draw.id) }) : link("my-results", collection.ownedCount ? "看看狐狸的小屋" : "查看成果與收藏", "secondary")}</div>
-    </section>
   </div>`;
 }
