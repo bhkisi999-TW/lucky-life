@@ -121,7 +121,7 @@ body:has(.jl-student) #toast { color: #fff; background: #332a43; border-color: #
   body:has(.jl-student) .brand strong { font-size: 20px; }
   body:has(.jl-student) .nav { display: flex; flex-direction: column; align-items: stretch; gap: 9px; }
   body:has(.jl-student) .nav a { justify-content: flex-start; padding: 15px 17px; min-height: 54px; font-size: 16px; gap: 12px; }
-  body:has(.jl-student) .header-actions { margin-top: auto; justify-content: stretch; }
+  body:has(.jl-student) .header-actions { margin-top: auto; justify-content: stretch; flex-direction: column; align-items: stretch; gap: 8px; }
   body:has(.jl-student) .role-chip { width: 100%; justify-content: center; }
   body:has(.jl-student) :is(.main,.footer) { width: min(calc(100% - 300px),1200px); margin-left: calc(220px + (100% - 220px - min(100% - 300px,1200px))/2); margin-right: 40px; }
   body:has(.jl-student) .main { margin-top: 28px; }

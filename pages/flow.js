@@ -1,7 +1,7 @@
 // 工作流程卡：依版本 3～4 個步驟，自動保留草稿、可接續進度，最後核對驗收清單並提交
-import { TASKS, TRACK, SKILLS, currentTaskId, stepsOf, versionOf, checklistOf, selectMyResults } from "../journey.js";
+import { TASKS, TRACK, SKILLS, entryOf, currentTaskId, stepsOf, versionOf, checklistOf, selectMyResults } from "../journey.js";
 import { DEMO_TOOLS } from "../demo-config.js";
-import { state, mutate, say, routeParam, escape, tag, button, link, modal, pageHead, registerPage, registerActions, registerForms, app } from "../core.js";
+import { state, mutate, say, go, routeParam, escape, tag, button, link, modal, pageHead, registerPage, registerActions, registerForms, app } from "../core.js";
 import { guard, contextBar, materialsHTML } from "./journey-shared.js";
 
 const val = (flow, name) => escape(flow.fields?.[name] ?? "");
@@ -28,6 +28,7 @@ function flow() {
     return wrap(`<section class="jl-panel"><h2>這份練習已提交</h2><p class="jl-muted">同一份練習只能提交一次。</p><div class="actions">${link("my-results", "到我的成果查看", "primary")}</div></section>`);
   }
   const f = j.flows[task.id] ?? { step: 0, minutes: task.minutes[0], fields: {} };
+  if (entryOf(task.id, f.minutes) === "workbench") { queueMicrotask(() => go(`workbench-${task.id}`)); return wrap(`<section class="jl-panel"><p class="jl-muted">正在前往 AI 實戰工作台…</p></section>`); }
   const steps = stepsOf(task, f.minutes);
   const step = Math.min(f.step, steps.length - 1);
   const dots = steps.map((s, i) => `<li${i === step ? ' aria-current="step"' : ""} class="${i < step ? "done" : ""}"><span>${i + 1}</span>${escape(s.title)}</li>`).join("");

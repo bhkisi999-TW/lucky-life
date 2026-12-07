@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newState, apply } from "../model.js";
-import { selectStudentHome, selectMyResults, selectTrainerOverview, selectTrainerWorks, workDetail, skillDetail, stepsOf, checklistOf, normalizeJourney, SKILLS, COLLECTIBLES, TASKS, TRACK, CARD_FIELDS } from "../journey.js";
+import { selectStudentHome, selectMyResults, selectTrainerOverview, selectTrainerWorks, workDetail, skillDetail, stepsOf, entryOf, checklistOf, normalizeJourney, SKILLS, COLLECTIBLES, TASKS, TRACK, CARD_FIELDS } from "../journey.js";
 import { CHECKS } from "../checks.js";
 
 const T0 = Date.parse("2026-12-06T10:00:00Z");
@@ -40,7 +40,7 @@ test("開放的任務都有 15、30 分鐘版，各有編號、驗收清單三�
       for (const c of v.checklist) assert.ok(c.auto === null || CHECKS[c.auto], `${v.code} 檢查 ${c.auto} 要存在`);
     }
     // 每個版本都有 AI 協作記錄三欄
-    for (const m of [15, 30]) for (const k of ["prompt", "aiOut", "human"]) assert.ok(t.fields.some(d => d.key === k && (!d.when || d.when === m)));
+    for (const m of [15, 30]) for (const k of ["prompt", "aiOut", "human"]) assert.ok(t.versions[m].workbench || t.fields.some(d => d.key === k && (!d.when || d.when === m)));
   }
   assert.equal(stepsOf(TASKS.m04, 15).length, 3);
   assert.equal(stepsOf(TASKS.m05, 15).length, 4);
@@ -76,7 +76,8 @@ test("提交：必填、15 分鐘版不要求 30 分鐘欄位、要勾選確認�
 test("示範答案：四個版本的自動檢查全部通過", () => {
   for (const id of ["m04", "m05"]) for (const m of [15, 30]) {
     const items = checklistOf(TASKS[id], m, demo(id, m));
-    assert.deepEqual(items.map(i => i.status), ["pass", "pass", "pass"], `${id}-${m} ${JSON.stringify(items.flatMap(i => i.problems))}`);
+    const want = TASKS[id].versions[m].workbench ? ["pass", "self", "pass"] : ["pass", "pass", "pass"]; // 工作台版本的第 2 項要學員自己核對
+    assert.deepEqual(items.map(i => i.status), want, `${id}-${m} ${JSON.stringify(items.flatMap(i => i.problems))}`);
   }
 });
 
@@ -103,8 +104,12 @@ test("M05 自動檢查：數字重算、單位、資料 ID、期間", () => {
   assert.ok(CHECKS.m05_30_calc({ ...f, now_cpa: "TWD 258.00" }).some(x => x.includes("本週整體")));
   assert.ok(CHECKS.m05_30_calc({ ...f, prev_cpa: "TWD 219.44" }).length === 0);
   assert.ok(CHECKS.m05_30_changes({ change1: "搜尋變好了", change2: f.change2 }).length === 2);
-  assert.ok(CHECKS.m05_15_obs({ obs: "搜尋比較好" }).length === 2);
-  assert.deepEqual(CHECKS.m05_15_obs({ obs: demo("m05", 15).obs }), []);
+  // M05-15 AI 工作台：D01 的 CPA 要驗算為 200 並修正，且要保存目標與格式
+  const w = demo("m05", 15);
+  assert.deepEqual(CHECKS.m05_wb_verify(w), []);
+  assert.ok(CHECKS.m05_wb_verify({ ...w, verified: "NT$250" }).length === 1);
+  assert.ok(CHECKS.m05_wb_verify({ ...w, fixed: "" }).length === 1);
+  assert.ok(CHECKS.m05_wb_skill({ ...w, focus: "" }).length === 1);
 });
 
 test("自動檢查有問題仍可提交，結果隨作品保留", () => {
@@ -249,8 +254,8 @@ test("我的成果：最近作品在前、摘要取自學員回答、六個技�
   const r = selectMyResults(s);
   assert.equal(r.tree.nodes.length, 6);
   assert.deepEqual(r.tree.nodes.filter(n => n.lit).map(n => n.skillId), ["m04", "m05"]);
-  assert.equal(r.submissions[0].title, "寫出本週兩渠道重點");
-  assert.ok(r.submissions[0].summary.includes("D01"));
+  assert.equal(r.submissions[0].title, "建立 AI 輔助廣告週報工作流程");
+  assert.ok(r.submissions[0].summary.includes("降低轉換成本"));
   assert.ok(r.submissions[1].summary.startsWith("https://example.com/workshop"));
   assert.equal(r.progress.skills.total, 6);
 });
@@ -299,4 +304,28 @@ test("完整測試者環境：2 份作品、3 次抽取都未使用，可抽齊�
   assert.equal(s.journey.eligibilities.filter(e => !e.usedAt).length, 3);
   const got = [0.1, 0.5, 0.9].map((roll, i) => J(s, "draw", { id: ELIG(i + 1), roll }).collectibleId);
   assert.equal(new Set(got).size, 3);
+});
+
+test("AI 工作台規則模擬：第一次輸出的 D01 CPA 故意多 50，修正後是 200；指令含目標與期間", async () => {
+  const { wbRows, wbPrompt, wbObservation } = await import("../workbench.js");
+  assert.equal(wbRows(true)[0].cpa, "250.00");
+  assert.equal(wbRows(false)[0].cpa, "200.00");
+  assert.equal(wbRows(true)[1].cpa, "400.00");
+  const f = { focus: "比較點擊率（CTR）", format: "主管決策建議＋表格" };
+  assert.ok(wbPrompt(f).includes("比較點擊率（CTR）") && wbPrompt(f).includes("11-23 至 11-29"));
+  assert.ok(!wbPrompt(f).includes("驗算規則") && wbPrompt(f, true).includes("驗算規則"));
+  const o = wbObservation(f, wbRows());
+  assert.ok(o.includes("D01") && o.includes("11-23 至 11-29") && o.includes("不能直接推論因果"));
+});
+
+test("M05-15 走工作台：固定四步、送出後技能亮起", () => {
+  const s = newState();
+  assert.equal(stepsOf(TASKS.m05, 15).length, 4);
+  assert.equal(entryOf("m05", 15), "workbench");
+  assert.equal(entryOf("m05", 30), "flow");
+  assert.equal(entryOf("m04", 15), "flow");
+  const sub = submit(s, "m05", 15);
+  assert.equal(sub.code, "M05-15");
+  assert.deepEqual(sub.checks.map(c => c.status), ["pass", "self", "pass"]);
+  assert.ok(s.journey.done.includes("m05"));
 });

@@ -28,7 +28,7 @@ export function studentHomeView(vm) {
   const status = submitted ? "已提交作品" : underway ? "繼續上次練習" : ready ? "你的下一個練習" : "尚未開放";
   const description = submitted ? "作品已保留在「我的成果」，隨時可以回看。"
     : underway ? `第 ${Math.min(practice.step + 1, practice.totalSteps)} 步／共 ${practice.totalSteps} 步${practice.hasDraft ? "，草稿已保留" : ""}`
-    : practice.minutes.length > 1 ? `選擇 ${practice.minutes.join(" 或 ")} 分鐘版本，完成一份自己的作品。` : `預估 ${practice.minutes[0]} 分鐘，完成一份自己的作品。`;
+    : practice.minutes.length > 1 ? `一個工作情境・${practice.minutes.join(" 或 ")} 分鐘・產出可重複使用的工作流。` : `一個工作情境・${practice.minutes[0]} 分鐘・產出可重複使用的工作流。`;
   const units = track.units.map((u, i) => `<li class="sh-unit ${escape(u.status)}">
     <span class="sh-unit-no" aria-hidden="true">${u.status === "done" ? icon("check") : u.status === "locked" ? icon("lock") : i + 1}</span>
     <span class="sh-unit-name">${escape(u.title)}<small>${u.status === "done" ? "已完成" : u.status === "current" ? "可以練習" : "這一輪還沒開放"}</small></span>
@@ -55,6 +55,7 @@ export function studentHomeView(vm) {
       <h3>正在累積的技能</h3>${skillListView(skills.map(s => ({ skillId: s.id, name: s.name, code: s.code, lit: s.lit, status: s.status })), "sh", true)}
       ${link("my-results", `查看我的成果 ${icon("external")}`, "text")}
     </aside></div>
+    <section class="jl-panel sh-method" aria-labelledby="sh-method-title"><div><h2 id="sh-method-title">學習成果，成為工作方法</h2><p>完成練習後，把做法存成可重複使用的 Skill，成果會留在「我的成果」。</p></div>${link("my-results", "查看我的成果", "secondary")}</section>
     <section class="jl-panel sh-milestone" aria-labelledby="sh-milestone-title"><img src="gacha-machine.webp" alt="Lucky Life 水晶扭蛋機" width="130" height="130" loading="lazy">
       <div><p class="jl-overline">學習里程碑</p><h2 id="sh-milestone-title">完成練習，為小屋添一件收藏。</h2><p>${draw ? `已解鎖 ${eligibility.available} 次抽取資格，看看會遇見什麼。` : collection.ownedCount ? `已收藏 ${collection.ownedCount}／${collection.total} 件物品，前往成果頁擺放收藏。` : `練習累計滿 30 分鐘，即可解鎖里程碑抽取。`}</p></div>
       <div class="sh-milestone-action">${draw ? button("journey-draw", `抽取收藏 ${icon("capsule")}`, "primary", { id: escape(draw.id) }) : link("my-results", collection.ownedCount ? "看看狐狸的小屋" : "查看成果與收藏", "secondary")}</div>

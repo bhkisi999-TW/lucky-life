@@ -194,3 +194,39 @@ body:has(.jl-student) #app:focus, body:has(.jl-student) #app:focus-visible { out
 .btn.gold:hover { background: linear-gradient(180deg,#ffe99f,#f6bb4f); }
 .btn.gold:not(:disabled):active { transform: translateY(3px) scale(.96); box-shadow: 0 0 0 #b97a12, 0 4px 14px #f2b13d55; }
 .btn.gold svg { width: 20px; height: 20px; margin-right: .4em; vertical-align: -.2em; flex: none; }
+
+/* 工作情境（新版）：兩欄，左邊情境與素材，右邊選版本與學習目標 */
+.scenario-page .sc-head h1 { margin: 2px 0 6px; }
+.sc-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.sc-col { display: grid; gap: 16px; min-width: 0; }
+.sc-goals { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.sc-goals li { display: grid; gap: 2px; padding: 10px 8px; border: 1px solid var(--jl-line); border-radius: 12px; background: #f7f4fb; font-size: var(--fs-14); text-align: center; }
+.sc-goals b { color: var(--jl-purple); font-size: var(--fs-16); }
+@media (max-width: 900px) { .sc-grid { grid-template-columns: 1fr; } .sc-goals { grid-template-columns: repeat(2, 1fr); } }
+
+/* 首頁「學習成果，成為工作方法」 */
+.sh-method { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.sh-method h2 { margin: 0 0 4px; }
+.sh-method p { margin: 0; color: var(--jl-muted, #6b6577); }
+
+/* AI 實戰工作台 */
+.wb-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 18px; align-items: start; }
+.wb-side { display: grid; gap: 16px; min-width: 0; }
+.wb-main h2 { margin-top: 0; }
+.wb-choice { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+.wb-choice .btn { min-height: 44px; }
+.wb-prompt { white-space: pre-wrap; background: #f4f1f8; border: 1px solid var(--jl-line); border-radius: 12px; padding: 12px 14px; font: inherit; font-size: var(--fs-14); line-height: 1.7; margin: 6px 0 10px; }
+.wb-result { border: 1px solid var(--jl-line); border-left: 4px solid var(--jl-purple); border-radius: 12px; background: #faf8fd; padding: 12px 14px; margin: 12px 0; }
+.wb-result p { margin: 8px 0 0; }
+.wb-table { overflow-x: auto; margin: 8px 0; }
+.wb-table table { width: 100%; border-collapse: collapse; font-size: var(--fs-14); }
+.wb-table th, .wb-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--jl-line); }
+.wb-feedback { margin: 8px 0; padding: 8px 12px; border-radius: 10px; font-weight: 600; }
+.wb-feedback.ok { background: #e7f5ee; color: #1f6a47; }
+.wb-feedback.bad { background: #fdecef; color: #9b2c3f; }
+.wb-error { color: #9b2c3f; font-weight: 600; min-height: 1.2em; margin: 8px 0 0; }
+.wb-coach { font-size: var(--fs-16); line-height: 1.75; }
+.wb-page input[type="number"] { display: block; width: 140px; margin-top: 6px; }
+@media (max-width: 900px) { .wb-grid { grid-template-columns: 1fr; } }
+.header-actions .role-chip { white-space: nowrap; }
+@media (max-width: 660px) { .header-actions { gap: 6px; } .header-actions .tool-chip { font-size: 11px; padding: 0 7px; line-height: 1.25; white-space: normal; text-align: center; } }

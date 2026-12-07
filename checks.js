@@ -100,6 +100,12 @@ export const CHECKS = {
     }
     return out;
   },
+  // AI 實戰工作台（M05-15）：驗算 D01 的 CPA 並修正；保存分析目標與輸出格式
+  m05_wb_verify: f => [
+    ...(f.verified === "NT$200" ? [] : ["D01 的 CPA 驗算結果不是 TWD 200.00（5,000 ÷ 25）。"]),
+    ...(f.fixed === "是" ? [] : ["還沒有加入人工驗算規則並重新執行。"]),
+  ],
+  m05_wb_skill: f => (f.focus && f.format ? [] : ["還沒有選分析目標或輸出格式。"]),
   ai_record: f => {
     const out = [];
     if ([...String(f.prompt ?? "").trim()].length < 8) out.push("要附上使用過的提示或指令。");

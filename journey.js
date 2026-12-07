@@ -1,7 +1,8 @@
 // 學習旅程：資料、規則與 view-model（純邏輯，不碰畫面，可在 node 直接測試）
 // 負責人：共用（整合窗）。另一窗的頁面只讀 selectStudentHome / selectMyResults 的輸出。
 // 任務內容來自 data/training-tasks.js（培訓單位的訓練任務試算表快照）；收藏名稱仍是示範用。
-import { SKILL_ROWS, TASK_DATA, CARD_FIELDS } from "./data/training-tasks.js";
+import { SKILL_ROWS, TASK_DATA, CARD_FIELDS, WB_STEPS, WB_OPTIONS } from "./data/training-tasks.js";
+export { WB_OPTIONS };
 import { evaluateChecklist } from "./checks.js";
 
 export const STUDENT = { id: "student-01", name: "學員 01" };
@@ -43,7 +44,10 @@ export const TASKS = Object.fromEntries(Object.entries(TASK_DATA).filter(([, d])
 export const versionOf = (task, minutes) => task.versions[minutes] ?? task.versions[task.minutes[0]];
 export const unitOfTask = task => TRACK.units.find(u => u.id === task.unitId);
 // 這個版本實際會走的步驟：沒有欄位要填的步驟會跳過；最後一步一定是核對並提交
-export const stepsOf = (task, minutes) => task.steps.filter((st, i) => i === task.steps.length - 1 || task.fields.some(d => d.step === i && (!d.when || d.when === minutes)));
+// 這個版本是不是用「AI 實戰工作台」（固定四步）；是的話走 workbench 頁，不是的話走舊的填答流程頁
+export const hasWorkbench = (task, minutes) => Boolean(versionOf(task, minutes).workbench);
+export const entryOf = (taskId, minutes) => { const t = TASKS[taskId]; return t && hasWorkbench(t, minutes ?? t.minutes[0]) ? "workbench" : "flow"; };
+export const stepsOf = (task, minutes) => hasWorkbench(task, minutes) ? WB_STEPS : task.steps.filter((st, i) => i === task.steps.length - 1 || task.fields.some(d => d.step === i && (!d.when || d.when === minutes)));
 // 驗收清單的檢查結果（依目前答案）
 export const checklistOf = (task, minutes, fields) => evaluateChecklist(versionOf(task, minutes).checklist, fields);
 

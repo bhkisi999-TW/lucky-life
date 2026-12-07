@@ -25,6 +25,14 @@ const aiFields = step => [
   { key: "aiOut", label: "AI 輸出摘錄", kind: "area", step, rows: 4, min: 8, max: 600, ph: "貼上 AI 回覆中和作答有關的部分" },
   { key: "human", label: "人工查核結果", kind: "area", step, rows: 4, min: 8, max: 600, ph: "寫出你對照了哪個素材 ID、資料列或欄位；若採用原輸出，寫明核對結果" },
 ];
+// AI 實戰工作台的固定四步（15 分鐘版：2／4／5／4 分鐘）
+export const WB_STEPS = [{ id: "situation", title: "理解情境" }, { id: "prompt", title: "組裝指令" }, { id: "run", title: "執行與驗證" }, { id: "save", title: "儲存 Skill" }];
+export const WB_OPTIONS = {
+  pain: ["重複計算指標", "整理報告結論", "核對數字"],
+  focus: ["降低轉換成本（CPA）", "比較點擊率（CTR）"],
+  format: ["重點摘要＋表格", "主管決策建議＋表格"],
+  verified: ["NT$200", "NT$250", "NT$400"],
+};
 const AI_STEP = { id: "ai", title: "記錄 AI 協作與查核" };
 const REVIEW_STEP = { id: "review", title: "核對驗收清單並提交" };
 
@@ -116,13 +124,14 @@ export const TASK_DATA = {
     flow: "抄錄平台數據 → 對齊週期與口徑 → 重算指標 → 寫變動與下一步。",
     versions: {
       15: {
-        code: "M05-15", title: "寫出本週兩渠道重點", brief: "只比 D01、D02，先把兩個指標算對。",
-        aiSteps: "3 分確認口徑 → 5 分請 AI 起草比較表與說明 → 5 分用計算機重算 → 2 分寫一句觀察。",
-        deliverable: "兩渠道 CTR、CPA 對照表＋一句附資料 ID 的觀察。",
+        code: "M05-15", title: "建立 AI 輔助廣告週報工作流程", brief: "在平台內請 AI 教練帶你組指令、執行、驗算，並把做法存成可重複使用的 Skill。",
+        workbench: true,
+        aiSteps: "2 分理解情境 → 4 分組裝指令 → 5 分平台內執行與驗證 → 4 分儲存與重用。",
+        deliverable: "一份可重用的 AI 週報 Skill（指令、驗算規則、輸出格式）＋ D01 的驗算紀錄。",
         checklist: [
-          { text: "D01 為 5.00%／200.00，D02 為 2.00%／400.00，兩欄皆需標單位。", auto: "m05_15_calc" },
-          { text: "觀察指明比較期間及渠道、含有效資料 ID，並能由數字支持，未把差異寫成因果。", auto: "m05_15_obs" },
-          { text: AI_RECORD, auto: "ai_record" },
+          { text: "D01 的 CPA 已用原始資料驗算為 TWD 200.00，並修正 AI 輸出的錯誤後重新執行。", auto: "m05_wb_verify" },
+          { text: "報告觀察寫明比較期間與渠道、附有效資料 ID，沒有把差異寫成因果。", auto: null },
+          { text: "分析目標與輸出格式已保存，下週可換新資料重新使用。", auto: "m05_wb_skill" },
         ],
       },
       30: {
@@ -138,10 +147,10 @@ export const TASK_DATA = {
     },
     steps: [{ id: "calc", title: "重算渠道指標" }, { id: "write", title: "寫出變動與下一步" }, AI_STEP, REVIEW_STEP],
     fields: [
-      { key: "d01_ctr", label: "D01 CTR（含單位）", kind: "text", step: 0, max: 20, ph: "例如 12.34%" },
-      { key: "d01_cpa", label: "D01 CPA（含單位）", kind: "text", step: 0, max: 20, ph: "例如 TWD 123.45" },
-      { key: "d02_ctr", label: "D02 CTR（含單位）", kind: "text", step: 0, max: 20, ph: "例如 12.34%" },
-      { key: "d02_cpa", label: "D02 CPA（含單位）", kind: "text", step: 0, max: 20, ph: "例如 TWD 123.45" },
+      { key: "d01_ctr", when: 30, label: "D01 CTR（含單位）", kind: "text", step: 0, max: 20, ph: "例如 12.34%" },
+      { key: "d01_cpa", when: 30, label: "D01 CPA（含單位）", kind: "text", step: 0, max: 20, ph: "例如 TWD 123.45" },
+      { key: "d02_ctr", when: 30, label: "D02 CTR（含單位）", kind: "text", step: 0, max: 20, ph: "例如 12.34%" },
+      { key: "d02_cpa", when: 30, label: "D02 CPA（含單位）", kind: "text", step: 0, max: 20, ph: "例如 TWD 123.45" },
       { key: "d03_ctr", label: "D03 CTR（含單位）", kind: "text", step: 0, when: 30, max: 20, ph: "例如 12.34%" },
       { key: "d03_cpa", label: "D03 CPA（含單位）", kind: "text", step: 0, when: 30, max: 20, ph: "例如 TWD 123.45" },
       { key: "d04_ctr", label: "D04 CTR（含單位）", kind: "text", step: 0, when: 30, max: 20, ph: "例如 12.34%" },
@@ -150,23 +159,30 @@ export const TASK_DATA = {
       { key: "now_cpa", label: "本週整體 CPA（用總花費÷總轉換）", kind: "text", step: 1, when: 30, max: 20 },
       { key: "prev_ctr", label: "前週整體 CTR", kind: "text", step: 1, when: 30, max: 20 },
       { key: "prev_cpa", label: "前週整體 CPA", kind: "text", step: 1, when: 30, max: 20 },
-      { key: "obs", label: "一句觀察（寫出比較期間、渠道，並附資料 ID）", kind: "area", step: 1, when: 15, rows: 3, min: 10, max: 200 },
       { key: "change1", label: "變動一（寫出期間、資料 ID 與數字）", kind: "area", step: 1, when: 30, rows: 3, min: 10, max: 250 },
       { key: "change2", label: "變動二（寫出期間、資料 ID 與數字）", kind: "area", step: 1, when: 30, rows: 3, min: 10, max: 250 },
       { key: "verify", label: "一項後續驗證（要查哪些資料或指標）", kind: "area", step: 1, when: 30, rows: 3, min: 10, max: 250 },
-      ...aiFields(2),
+      { key: "pain", label: "這次要改善的環節", kind: "choice", options: WB_OPTIONS.pain, step: 0, when: 15, max: 20 },
+      { key: "before", label: "原本完成週報需要幾分鐘", kind: "text", step: 0, when: 15, max: 4 },
+      { key: "focus", label: "分析目標", kind: "choice", options: WB_OPTIONS.focus, step: 1, when: 15, max: 30 },
+      { key: "format", label: "輸出格式", kind: "choice", options: WB_OPTIONS.format, step: 1, when: 15, max: 30 },
+      { key: "executed", label: "已在平台內執行週報分析", kind: "choice", options: ["是"], step: 2, when: 15, max: 4 },
+      { key: "verified", label: "D01 的 CPA 驗算結果", kind: "choice", options: WB_OPTIONS.verified, step: 2, when: 15, max: 10 },
+      { key: "fixed", label: "已加入人工驗算規則並重新執行", kind: "choice", options: ["是"], step: 2, when: 15, max: 4 },
+      { key: "after", label: "AI 協作後（含查核）預估分鐘", kind: "text", step: 3, when: 15, max: 4 },
+      ...aiFields(2).map(f => ({ ...f, when: 30 })),
     ],
     demo: {
+      pain: "重複計算指標", before: "60", focus: "降低轉換成本（CPA）", format: "重點摘要＋表格", executed: "是", verified: "NT$200", fixed: "是", after: "40",
       d01_ctr: "5.00%", d01_cpa: "TWD 200.00", d02_ctr: "2.00%", d02_cpa: "TWD 400.00",
       d03_ctr: "4.00%", d03_cpa: "TWD 200.00", d04_ctr: "2.50%", d04_cpa: "TWD 250.00",
       now_ctr: "3.00%", now_cpa: "TWD 257.14", prev_ctr: "3.00%", prev_cpa: "TWD 219.44",
-      obs: "11-23 至 11-29 這週，搜尋（D01）CTR 5.00%、CPA TWD 200.00，社群（D02）CTR 2.00%、CPA TWD 400.00；社群的 CPA 較高，下週先檢查社群渠道。（示範答案）",
       change1: "搜尋：D03（11-16 至 11-22）CTR 4.00% → D01（11-23 至 11-29）5.00%，CPA 維持 TWD 200.00。（示範答案）",
       change2: "社群：D04（11-16 至 11-22）CTR 2.50% → D02（11-23 至 11-29）2.00%，CPA 由 TWD 250.00 升到 TWD 400.00；整體 CPA 由 219.44 升到 257.14，整體取自合計。（示範答案）",
       verify: "下週先查社群渠道 D02 的轉換追蹤與曝光、點擊、轉換口徑，再決定是否調整；不把差異寫成因果。（示範答案）",
       ...AI_DEMO,
     },
-    summary: f => f.obs || f.change1,
+    summary: f => f.change1 || (f.focus ? `AI Skill：${f.focus}，${f.format}` : ""),
   },
 };
 
