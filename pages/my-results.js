@@ -3,6 +3,11 @@ import { fmtDate, escape, button, link } from "../core.js";
 import { icon } from "../icons.js";
 import { skillListView } from "./student-home.js";
 
+// 收藏分類：只是畫面上的篩選，不影響資料；飾品變多時用來縮小範圍
+const FILTERS = [["all", "全部"], ["room", "小屋擺設"], ["fox", "狐狸穿戴"]];
+let filter = "all";
+export const setCollectionFilter = value => { filter = FILTERS.some(f => f[0] === value) ? value : "all"; };
+
 // 透明素材圖的象限（狐狸、星星燈）；藍色披風與穿披風的狐狸取自首頁狐狸圖 img/mascot/lucky-fox-draw.png。
 // 觀察盆栽取自驗收參考圖（正式素材：img/journey/observation-plant.png，已裁到盆底貼齊圖片底緣）。
 
@@ -58,7 +63,8 @@ export function myResultsView(vm) {
   const works = submissions.length
     ? `<ul class="mr-works">${recent.map(workCard).join("")}</ul>${older.length ? `<details class="mr-more"><summary>查看全部作品（${submissions.length} 份）</summary><ul class="mr-works">${older.map(workCard).join("")}</ul></details>` : ""}`
     : `<div class="mr-empty"><span class="jl-icon-box" aria-hidden="true">${icon("list")}</span><div><h3>完成並提交第一份練習後，作品會出現在這裡</h3><p>從一個工作情境開始，留下你的第一份成果。</p></div>${go}</div>`;
-  const items = collection.items.map(i => `<li class="mr-item ${i.owned ? "owned" : "unowned"}" data-collectible="${escape(i.id)}">
+  const sorted = [...collection.items].sort((a, b) => Number(b.owned) - Number(a.owned)); // 已取得的排前面
+  const items = sorted.map(i => `<li class="mr-item ${i.owned ? "owned" : "unowned"}" data-collectible="${escape(i.id)}"${filter !== "all" && i.slot !== filter ? " hidden" : ""}>
     <div class="mr-item-art">${art(i.id)}${!i.owned ? `<span class="mr-item-lock">${icon("lock")}尚未取得</span>` : ""}</div>
     <div class="mr-item-copy"><h3>${escape(i.name)}</h3><p>${i.slot === "fox" ? "狐狸穿戴" : "小屋擺設"}</p><span class="jl-item-state">${i.owned ? i.equipped ? (i.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用" : "用扭蛋抽取"}</span></div>
     ${i.owned ? button("journey-equip", i.slot === "fox" ? (i.equipped ? "脫下披風" : "讓狐狸穿上") : (i.equipped ? "從小屋收起" : "擺放到小屋"), i.equipped ? "secondary" : "primary", { id: escape(i.id) }) : `<span class="mr-locked-label">${icon("lock")}未收藏</span>`}</li>`).join("");
@@ -96,7 +102,9 @@ export function myResultsView(vm) {
     </section>
     ${vm.cards.length ? `<section class="jl-panel mr-cards" aria-labelledby="mr-cards-title"><div class="jl-section-title"><h2 id="mr-cards-title">我的工作流程卡</h2><span class="jl-muted">${vm.cards.length} 張</span></div>
       <ul class="mr-card-list">${vm.cards.map(c => `<li class="mr-card" data-card="${escape(c.taskId)}"><span class="jl-pill">${escape(c.code)}</span><strong>${escape(c.name)}</strong>${button("journey-card", "查看或修改", "secondary", { id: escape(c.taskId) })}</li>`).join("")}</ul></section>` : ""}
-    <section class="mr-collection" aria-labelledby="mr-collection-title"><div class="jl-section-title"><div><h2 id="mr-collection-title">我的收藏 <span class="mr-count">${collection.ownedCount}／${collection.total}</span></h2><p class="jl-muted">在這裡查看、擺放或收起收藏；抽取請到上方「里程碑扭蛋」。</p></div></div><ul class="mr-items">${items}</ul>
+    <section class="mr-collection" aria-labelledby="mr-collection-title"><div class="jl-section-title"><div><h2 id="mr-collection-title">我的收藏 <span class="mr-count">${collection.ownedCount}／${collection.total}</span></h2><p class="jl-muted">在這裡查看、擺放或收起收藏；抽取請到上方「里程碑扭蛋」。</p></div></div>
+      <div class="mr-filter" role="group" aria-label="收藏分類">${FILTERS.map(([k, name]) => `<button type="button" data-action="journey-collection-filter" data-id="${k}" aria-pressed="${filter === k}">${name} ${k === "all" ? collection.items.length : collection.items.filter(i => i.slot === k).length}</button>`).join("")}</div>
+      <ul class="mr-items">${items}</ul>
     </section>
   </div>`;
 }

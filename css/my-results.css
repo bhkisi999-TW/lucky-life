@@ -54,7 +54,7 @@
 .mr-collection { margin-top: 4px; }
 .mr-collection > .jl-section-title { margin-bottom: 18px; }
 .mr-count { font-size: 16px; color: var(--muted); margin-left: 8px; font-variant-numeric: tabular-nums; font-weight: 500; }
-.mr-items { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; list-style: none; padding: 0; margin: 0; }
+.mr-items { display: grid; grid-template-columns: repeat(auto-fill,minmax(210px,1fr)); gap: 18px; list-style: none; padding: 0; margin: 0; }
 .mr-item { min-width: 0; border: 1px solid var(--jl-line); border-radius: 13px; background: #fffefd; padding: 12px 12px 17px; display: flex; flex-direction: column; align-items: stretch; text-align: center; }
 .mr-item-art { position: relative; aspect-ratio: 1.35; background: radial-gradient(ellipse at center,#f5effa,#eae2ef); border-radius: 7px; overflow: hidden; }
 .mr-item-art .jl-sprite { width: 78%; margin: -5% auto 0; }
@@ -123,7 +123,7 @@
 .mr-more > summary { cursor: pointer; padding: 14px 0; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--jl-purple); }
 .mr-more[open] > summary { margin-bottom: 0; }
 /* 第二區：小屋＋里程碑扭蛋 */
-.mr-home { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 24px; align-items: stretch; margin-top: 22px; }
+.mr-home { display: grid; grid-template-columns: minmax(0,2.2fr) minmax(300px,1fr); gap: 24px; align-items: stretch; margin-top: 22px; }
 .mr-home-room > .jl-section-title { margin-bottom: 14px; }
 .mr-room-note { color: var(--muted); font-size: 14px; margin: 12px 0 0; }
 .mr-milestone { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 12px; padding: 22px; border-radius: 14px; background: #f0ebf5; }
@@ -134,7 +134,22 @@
 .mr-ms-meta { color: var(--muted); font-size: 13px; margin-top: 6px; }
 .mr-milestone > .btn { width: 100%; justify-content: center; min-height: 48px; }
 .mr-collection { margin-top: 22px; }
-@media (max-width: 1000px) { .mr-top { grid-template-columns: 1fr; } .mr-home { grid-template-columns: 1fr; } }
+/* 小屋要大才擺得下更多飾品：一般桌機把小屋整排放大，扭蛋框改成「左機器、右進度」橫排，機器維持原尺寸；
+   很寬的螢幕（容器夠放小屋＋390px 扭蛋框）才左右並排 */
+@media (min-width: 1500px) { .mr-home { grid-template-columns: minmax(0,1fr) 390px; } }
+@media (max-width: 1499px) {
+  .mr-home { grid-template-columns: 1fr; }
+  .mr-milestone { display: grid; grid-template-columns: minmax(170px, 210px) minmax(0, 1fr); column-gap: 28px; row-gap: 8px; text-align: center; justify-items: stretch; align-content: center; }
+  .mr-milestone > .mr-machine { grid-column: 1; grid-row: 1 / span 5; align-self: center; justify-self: center; width: 100%; }
+  .mr-milestone > :not(.mr-machine) { grid-column: 2; }
+}
+@media (max-width: 1000px) { .mr-top { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .mr-milestone { display: flex; } .mr-milestone > .mr-machine { width: min(210px, 62%); } }
+/* 收藏分類（飾品變多時用） */
+.mr-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.mr-filter button { min-height: 40px; padding: 0 16px; border-radius: 99px; border: 1px solid #d9cfe8; background: #fff; color: #5a5466; font: inherit; font-size: 14px; cursor: pointer; }
+.mr-filter button[aria-pressed="true"] { background: #4b3a74; border-color: #4b3a74; color: #fff; }
+.mr-item[hidden] { display: none; }
 @media (max-width: 540px) {
   .mr-progress { gap: 6px; }
   .mr-progress li { padding: 7px 8px; font-size: 11px; }

@@ -6,10 +6,10 @@ import { COLLECTIBLES, CARD_FIELDS, TASKS, TRACK, PRESETS, currentTaskId, select
 import { DEMO_TOOLS } from "../demo-config.js";
 import {
   state, dialog, mutate, go, say, escape, fmtDate, tag, button, link, modal,
-  registerPage, registerActions, registerNav, setDefaultView, setDrawing,
+  registerPage, registerActions, registerNav, setDefaultView, setDrawing, render,
 } from "../core.js";
 import { studentHomeView } from "./student-home.js";
-import { myResultsView } from "./my-results.js";
+import { myResultsView, setCollectionFilter } from "./my-results.js";
 import "./identity.js";
 import "./scenario.js";
 import "./flow.js";
@@ -111,6 +111,7 @@ registerActions({
   "journey-view-work": id => workModal(id),
   "journey-skill": id => skillModal(id),
   "journey-draw": id => draw(id),
+  "journey-collection-filter": id => { setCollectionFilter(id); render(); },
   "journey-equip": async id => { await mutate({ type: "journey:equip", id }); },
   "journey-switch-role": () => go("identity"),
   "journey-tools": () => toolsModal(),
