@@ -24,7 +24,8 @@ document.addEventListener("error", event => {
 const ROOM_BG = "img/journey/room-background.webp";
 const ROOM_ASSETS = "img/journey/room-assets.webp";
 
-function art(id, extra = "") {
+// 收藏的實物圖：收藏卡、小屋、抽到的彈窗都用這一個，新增飾品只要在這裡加一筆
+export function art(id, extra = "") {
   const sprite = { fox: "fox", "star-lamp": "lamp" }[id];
   if (sprite) return `<span class="jl-sprite ${sprite} ${extra}" aria-hidden="true"><img src="${ROOM_ASSETS}" alt="" width="1247" height="1261"></span>`;
   if (id === "blue-cape") return `<span class="jl-sprite cape ${extra}" aria-hidden="true"><img src="img/journey/blue-cape.png" alt="" width="234" height="234"></span>`;

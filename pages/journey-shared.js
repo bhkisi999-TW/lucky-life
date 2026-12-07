@@ -3,7 +3,6 @@ import { state, button, escape } from "../core.js";
 import { CLASS_NAME } from "../journey.js";
 
 export const role = () => state.journey?.role ?? null;
-export const MARK = { "observation-plant": "✿", "star-lamp": "★", "blue-cape": "◥" };
 
 // 頁面最上方的班級列（淺色學習空間用）
 export const contextBar = (right = "示範學習空間 · 學員 01") =>
@@ -16,8 +15,6 @@ export function guard(needed, render) {
     <div class="actions">${button("journey-switch-role", "選擇身分", "primary")}</div></section></div>`;
 }
 
-// 收藏的小圖示：藍色披風用實際素材，其他先用符號
-export const markHTML = id => id === "blue-cape" ? `<img src="img/journey/blue-cape.png" alt="" class="jr-mark-img">` : MARK[id];
 
 // 練習素材與職務依據（情境頁、流程卡共用）
 export const materialsHTML = materials => materials.map(m => `<div class="jl-mat"><h3>${escape(m.title)}</h3><ul>${m.lines.map(l => `<li>${escape(l)}</li>`).join("")}</ul></div>`).join("");

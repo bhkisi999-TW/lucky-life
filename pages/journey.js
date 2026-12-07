@@ -9,14 +9,14 @@ import {
   registerPage, registerActions, registerNav, setDefaultView, setDrawing, render,
 } from "../core.js";
 import { studentHomeView } from "./student-home.js";
-import { myResultsView, setCollectionFilter } from "./my-results.js";
+import { myResultsView, setCollectionFilter, art } from "./my-results.js";
 import "./identity.js";
 import "./scenario.js";
 import "./flow.js";
 import "./card.js";
 import "./trainer.js";
 
-import { role, guard, MARK, markHTML } from "./journey-shared.js";
+import { role, guard } from "./journey-shared.js";
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 setDefaultView("identity");
@@ -68,7 +68,7 @@ function workModal(id) {
 function resultModal(collectibleId) {
   const c = COLLECTIBLES[collectibleId];
   modal(`抽到「${c.name}」`, tag("收藏", "gold", "sparkles"), c.slot === "fox" ? "已讓狐狸穿上。" : "已擺放到狐狸的小屋。",
-    `<div class="jr-prize" data-collectible="${c.id}"><span class="jr-prize-mark" aria-hidden="true">${markHTML(c.id)}</span><strong>${c.name}</strong></div>
+    `<div class="jr-prize" data-collectible="${c.id}"><span class="jr-prize-halo" aria-hidden="true">${art(c.id)}</span><strong>${c.name}</strong></div>
      <div class="actions">${link("my-results", "到我的成果看成果樹", "primary")}</div>`);
 }
 
