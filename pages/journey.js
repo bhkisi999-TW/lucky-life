@@ -30,7 +30,7 @@ const NAV = {
     const cur = currentTaskId(state.journey);
     // 「工作流程卡」：有草稿先回草稿；沒有就看最近提交的 Skill；都沒有才去目前建議的練習
     const j = state.journey;
-    const draft = Object.keys(j.flows).find(id => !j.submissions.some(s => s.taskId === id));
+    const draft = Object.keys(j.flows)[0];
     const last = [...j.submissions].sort((a, b) => b.submittedAt - a.submittedAt)[0]?.taskId;
     const tgt = draft ?? last ?? cur;
     const tgtEntry = entryOf(tgt, j.flows[tgt]?.minutes ?? j.submissions.find(s => s.taskId === tgt)?.minutes);
@@ -89,7 +89,7 @@ function skillModal(id) {
     start: `<p>可以開始，選 15 或 30 分鐘版。</p><div class="actions">${button("journey-start", "開始練習", "primary", { id: n.taskId })}</div>`,
     continue: `<p>練習進行中，草稿已保留。</p><div class="actions">${button("journey-continue", "繼續練習", "primary", { id: n.taskId })}</div>`,
     closed: `<p class="hint">這個技能的練習這一輪還沒開放，開放後會出現在這裡。</p>`,
-    done: "",
+    done: d.canUpgrade ? `<p>你已完成 15 分鐘版，可以補做 30 分鐘版（進階）。</p><div class="actions">${button("journey-upgrade", "補做 30 分鐘版", "primary", { id: d.taskId })}</div>` : "",
   }[n.state];
   const worksBlock = works ? `<h3>作品</h3><ul class="jr-skill-works">${works}</ul>` : d.lit ? `<h3>作品</h3><p class="hint">這個技能已點亮。</p>` : "";
   const nextSection = nextBlock ? `<h3>${d.lit ? "接下來" : "下一步"}</h3>${nextBlock}` : "";

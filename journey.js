@@ -146,6 +146,12 @@ export const minutesOf = j => {
   return Object.values(per).reduce((sum, m) => sum + Math.min(m, GACHA.perSkillMax), 0);
 };
 
+// 同一技能的作品：先做 15 分鐘版，之後可以補做 30 分鐘版（進階）；兩份作品都保留，技能只點亮一次
+export const subsOf = (j, taskId) => j.submissions.filter(s => s.taskId === taskId);
+export const canUpgrade = (j, taskId) => { const subs = subsOf(j, taskId); return subs.length > 0 && !subs.some(s => Number(s.minutes) === 30); };
+// 這個練習還能不能提交：還沒做過、或只做過 15 分鐘版（只能補 30 分鐘版）；回傳可用的分鐘版或 null
+const openMinutes = (j, task) => { const subs = subsOf(j, task.id); return !subs.length ? null : canUpgrade(j, task.id) ? 30 : false; };
+
 // 累積每滿 15 分鐘解鎖 1 次抽取；資格 id 固定（ms:minutes:1…12），重複呼叫不會多發。
 // 同時依「已完成技能數」把固定解鎖的收藏放進收藏（不用抽）。
 function unlockMilestones(j, now) {
@@ -195,9 +201,9 @@ function preset(j, name, now) {
   }
 }
 
-function makeSubmission(task, fields, minutes, now) {
+function makeSubmission(task, fields, minutes, now, opts = {}) {
   return {
-    id: `sub:${STUDENT.id}:${task.id}`,
+    id: `sub:${STUDENT.id}:${task.id}${minutes === 30 && opts.upgrade ? ":30" : ""}`,
     studentId: STUDENT.id,
     taskId: task.id,
     trackId: TRACK.id,
@@ -227,10 +233,11 @@ export function applyJourney(state, input, now = Date.now()) {
     case "journey:save-draft": {
       const task = TASKS[input.taskId];
       if (!task) throw new Error("找不到這個練習。");
-      if (j.submissions.some(s => s.taskId === task.id)) throw new Error("這份練習已提交，不能再改草稿。");
+      const only = openMinutes(j, task);
+      if (only === false) throw new Error("這份練習已提交，不能再改草稿。");
       if (!unlocked(j, task)) throw new Error(NOT_OPEN);
       const prev = j.flows[task.id] ?? {};
-      const minutes = task.minutes.includes(Number(input.minutes)) ? Number(input.minutes) : prev.minutes ?? task.minutes[0];
+      const minutes = only ?? (task.minutes.includes(Number(input.minutes)) ? Number(input.minutes) : prev.minutes ?? task.minutes[0]);
       // 換成另一個分鐘版：兩個版本的題目與答案不同，所以不沿用上一版的進度與答案；
       // 上一版的草稿另外收起來（drafts），切回去時原樣恢復
       const switched = prev.minutes != null && prev.minutes !== minutes;
@@ -246,10 +253,11 @@ export function applyJourney(state, input, now = Date.now()) {
       // 驗收用：把示範答案寫進草稿並停在「檢查並提交」；不替學員提交，也不勾選確認
       const task = TASKS[input.taskId];
       if (!task) throw new Error("找不到這個練習。");
-      if (j.submissions.some(s => s.taskId === task.id)) throw new Error("這份練習已提交，不能再填入。");
+      const only = openMinutes(j, task);
+      if (only === false) throw new Error("這份練習已提交，不能再填入。");
       if (!unlocked(j, task)) throw new Error(NOT_OPEN);
       const prev = j.flows[task.id] ?? {};
-      const minutes = task.minutes.includes(Number(input.minutes)) ? Number(input.minutes) : prev.minutes ?? task.minutes[0];
+      const minutes = only ?? (task.minutes.includes(Number(input.minutes)) ? Number(input.minutes) : prev.minutes ?? task.minutes[0]);
       const fields = Object.fromEntries(task.fields.filter(d => visible(d, minutes)).map(d => [d.key, demoOf(task, minutes)[d.key]]));
       j.flows[task.id] = { step: stepsOf(task, minutes).length - 1, minutes, fields: clean(task, fields), updatedAt: now };
       return j.flows[task.id];
@@ -257,12 +265,13 @@ export function applyJourney(state, input, now = Date.now()) {
     case "journey:submit": {
       const task = TASKS[input.taskId];
       if (!task) throw new Error("找不到這個練習。");
-      if (j.submissions.some(s => s.taskId === task.id)) throw new Error("這份練習已經提交過了。");
+      const only = openMinutes(j, task);
+      if (only === false) throw new Error("這份練習已經提交過了。");
       if (!unlocked(j, task)) throw new Error(NOT_OPEN);
-      const prev = j.flows[task.id] ?? { minutes: task.minutes[0], fields: {} };
-      const flow = { ...prev, minutes: task.minutes.includes(Number(input.minutes)) ? Number(input.minutes) : prev.minutes, fields: { ...prev.fields, ...input.fields } };
+      const prev = j.flows[task.id] ?? { minutes: only ?? task.minutes[0], fields: {} };
+      const flow = { ...prev, minutes: only ?? (task.minutes.includes(Number(input.minutes)) ? Number(input.minutes) : prev.minutes), fields: { ...prev.fields, ...input.fields } };
       const fields = validateSubmission(task, flow);
-      const sub = makeSubmission(task, fields, flow.minutes, now);
+      const sub = makeSubmission(task, fields, flow.minutes, now, { upgrade: only === 30 });
       j.submissions.push(sub);
       if (!j.done.includes(task.unitId)) j.done.push(task.unitId);
       delete j.flows[task.id];
@@ -321,10 +330,10 @@ const unitStatus = (j, unit) => j.done.includes(unit.id) ? "done" : unit.open ? 
 function skillsOf(j) {
   return Object.values(SKILLS).map(k => {
     const unit = TRACK.units.find(u => u.skillId === k.id);
-    const sub = j.submissions.find(x => x.skillId === k.id);
+    const sub = [...j.submissions.filter(x => x.skillId === k.id)].sort((a, b) => b.minutes - a.minutes)[0];
     const lit = j.done.includes(unit.id);
     const status = lit ? "lit" : !unit.open ? "soon" : j.flows[unit.taskId] ? "progress" : "unlit";
-    return { id: k.id, name: k.name, code: k.code, lit, status, minutes: sub?.minutes ?? null, unitTitles: [unit.title] };
+    return { id: k.id, name: k.name, code: k.code, lit, status, minutes: sub?.minutes ?? null, canUpgrade: Boolean(unit.taskId && canUpgrade(j, unit.taskId)), unitTitles: [unit.title] };
   });
 }
 
@@ -346,7 +355,7 @@ const SUMMARY = Object.fromEntries(Object.values(TASKS).map(t => [t.id, f => f &
 const summaryOf = s => String(SUMMARY[s.taskId]?.(s.fields ?? {}) ?? "").trim();
 
 const briefSub = (s, withSummary = false) => ({
-  id: s.id, taskId: s.taskId, code: s.code, title: s.title, trackTitle: TRACK.title, skillId: s.skillId, skillName: SKILLS[s.skillId].name, submittedAt: iso(s.submittedAt),
+  id: s.id, taskId: s.taskId, code: s.code, title: s.title, trackTitle: TRACK.title, skillId: s.skillId, skillName: SKILLS[s.skillId].name, minutes: s.minutes, submittedAt: iso(s.submittedAt),
   ...(withSummary ? { summary: summaryOf(s) } : {}),
 });
 
@@ -361,13 +370,15 @@ export function practiceOf(j, taskId = currentTaskId(j)) {
   const task = TASKS[taskId];
   const submitted = j.submissions.some(s => s.taskId === taskId);
   const flow = j.flows[taskId];
+  const upgradable = canUpgrade(j, taskId);
   const ready = unlocked(j, task);
   const filled = flow && (flow.step > 0 || Object.values(flow.fields).some(v => v && v !== false));
   return {
     taskId, title: task.title, minutes: task.minutes, code: SKILLS[task.skillId].code,
-    status: submitted ? "submitted" : filled ? "in-progress" : "not-started",
+    status: filled ? "in-progress" : submitted ? "submitted" : "not-started",
+    canUpgrade: upgradable,
     available: ready,
-    step: submitted ? stepsOf(task, flow?.minutes ?? task.minutes[0]).length : flow?.step ?? 0,
+    step: submitted && !filled ? stepsOf(task, flow?.minutes ?? task.minutes[0]).length : flow?.step ?? 0,
     totalSteps: stepsOf(task, flow?.minutes ?? task.minutes[0]).length,
     hasDraft: Boolean(filled),
   };
@@ -420,7 +431,7 @@ export function selectMyResults(state) {
   const total = minutesOf(j);
   const earned = Math.min(Math.floor(total / GACHA.drawMinutes), GACHA.draws);
   const cells = Math.min(Math.floor(total / GACHA.cellMinutes), GACHA.cells);
-  const reachable = total + TRACK.units.filter(u => u.open && !j.done.includes(u.id)).length * GACHA.perSkillMax;
+  const reachable = total + TRACK.units.filter(u => u.open).reduce((t, u) => t + GACHA.perSkillMax - Math.min(GACHA.perSkillMax, subsOf(j, u.taskId).reduce((m, x) => m + x.minutes, 0)), 0);
   const slots = Array.from({ length: GACHA.draws }, (_, k) => {
     const e = j.eligibilities.find(x => x.id === `ms:minutes:${k + 1}`);
     return { index: k + 1, minutes: (k + 1) * GACHA.drawMinutes, cells: e ? 1 : 0, state: e ? (e.usedAt ? "drawn" : "ready") : "locked", collectibleId: e?.resultId ?? null, collectibleName: e?.resultId ? COLLECTIBLES[e.resultId]?.name ?? "" : "" };
@@ -521,5 +532,6 @@ export function skillDetail(state, skillId) {
     unitTitle: k.unitTitles.join("、"),
     works: j.submissions.filter(s => s.skillId === skillId).map(s => briefSub(s, true)),
     next: nextStepOf(j, skillId),
+    canUpgrade: k.canUpgrade, taskId: TRACK.units.find(u => u.skillId === skillId)?.taskId,
   };
 }

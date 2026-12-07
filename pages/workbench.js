@@ -1,6 +1,6 @@
 // AI 實戰工作台：四步完成一個工作流（理解情境 → 組裝指令 → 執行與驗證 → 儲存 Skill）。
 // AI 教練是規則模擬，不是即時模型；進度自動存成草稿，最後一步提交。
-import { TASKS, TRACK, SKILLS, currentTaskId, stepsOf, versionOf, checklistOf, selectMyResults } from "../journey.js";
+import { TASKS, TRACK, SKILLS, currentTaskId, stepsOf, versionOf, checklistOf, selectMyResults, canUpgrade } from "../journey.js";
 import { wbTable, wbPrompt, wbObservation, wbQuestions, wbFixLabel, wbFixedNote, wbMeta, wbCoach } from "../workbench.js";
 import { DEMO_TOOLS } from "../demo-config.js";
 import { state, mutate, say, routeParam, escape, tag, button, link, modal, registerPage, registerActions, render, app } from "../core.js";
@@ -17,16 +17,17 @@ function workbench() {
   const wrap = inner => `<div class="jl-student jl-side flow-page wb-page">${contextBar()}${inner}</div>`;
   if (!task) return wrap(`<section class="jl-panel"><h2>找不到這個練習</h2><div class="actions">${link("student-home", "回學員首頁")}</div></section>`);
   const j = state.journey;
-  const done = j.submissions.find(s => s.taskId === task.id);
+  // 有草稿（例如補做 30 分鐘版）就繼續編輯；沒有草稿且已提交，顯示最近一次（分鐘數最多）的作品
+  const done = j.flows[task.id] ? null : [...j.submissions.filter(s => s.taskId === task.id)].sort((a, b) => b.minutes - a.minutes)[0];
   if (done) {
     const sf = done.fields ?? {}, sm = done.minutes ?? task.minutes[0], meta = wbMeta(task.id, sm);
     const items = checklistOf(task, sm, sf).map(c => { const [cls, label] = marks[c.status]; return `<li class="fl-cl ${cls}"><span class="fl-cl-mark">${label}</span><span>${escape(c.text)}</span></li>`; }).join("");
     const ok = sf.focus && sf.format;
-    return wrap(`<section class="jl-panel"><header class="wb-saved-head"><span class="jl-pill">已儲存・可再次執行</span><h1>我的 AI Skill</h1></header><p class="jl-muted">目標、指令與查核規則都已保存，下週換新資料時照同一套流程核對。同一份練習只能提交一次。</p>
+    return wrap(`<section class="jl-panel"><header class="wb-saved-head"><span class="jl-pill">已儲存・可再次執行</span><h1>我的 AI Skill</h1></header><p class="jl-muted">目標、指令與查核規則都已保存，下週換新資料時照同一套流程核對。${done.minutes === 15 && canUpgrade(j, task.id) ? "你已完成 15 分鐘版，想用完整資料再挑戰，可以補做 30 分鐘版。" : "這個技能的兩個版本都已提交。"}</p>
       <div class="wb-result"><strong>${escape(meta.skill)}</strong><p>${escape(meta.focusTitle)}：${escape(sf.focus || "（舊版作品，沒有記錄）")}<br>輸出：${escape(sf.format || "（舊版作品，沒有記錄）")}<br>人工查核：${ok ? escape(meta.check) : "（舊版作品，沒有記錄）"}</p></div>
       ${ok ? `<h3>指令內容</h3><pre class="wb-prompt">${escape(wbPrompt(task.id, sm, sf, true))}</pre>` : '<p class="jl-muted">這份作品是舊版格式，沒有儲存指令內容。按左下「清除本次示範」再重新載入，就會看到新版。</p>'}
       <h3>驗收清單</h3><ul class="fl-checklist">${items}</ul>
-      <div class="actions">${link("my-results", "到我的成果查看", "primary")}${link("card-" + task.id, "整理成工作流程卡", "secondary")}</div></section>`);
+      <div class="actions">${done.minutes === 15 && canUpgrade(j, task.id) ? button("journey-upgrade", "補做 30 分鐘版", "primary", { id: task.id }) : ""}${link("my-results", "到我的成果查看", done.minutes === 15 && canUpgrade(j, task.id) ? "secondary" : "primary")}${link("card-" + task.id, "整理成工作流程卡", "secondary")}</div></section>`);
   }
   const f0 = j.flows[task.id] ?? { step: 0, minutes: task.minutes[0], fields: {} };
   const f = f0.fields ?? {};

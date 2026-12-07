@@ -44,7 +44,7 @@ export function studentHomeView(vm) {
     </section>
     <div class="sh-dashboard"><section class="jl-panel sh-learning" aria-labelledby="sh-units-title">
       <div class="jl-section-title"><h2 id="sh-units-title">我的學習單元</h2><span class="jl-pill">${escape(track.title)}</span></div>
-      <p class="jl-muted">六個技能由你自己選，每個技能做一次 15 或 30 分鐘版，把練習累積成看得見的能力。</p>
+      <p class="jl-muted">六個技能由你自己選，每個技能先做一次 15 或 30 分鐘版，做完 15 分鐘版還可以補做 30 分鐘版，把練習累積成看得見的能力。</p>
       <ol class="sh-units">${units}</ol>
       <div class="sh-duration">${icon("clock")}<span>目前練習預估 ${practice.minutes.join("／")} 分鐘</span></div>
     </section>

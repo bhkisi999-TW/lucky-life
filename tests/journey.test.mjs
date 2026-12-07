@@ -115,7 +115,7 @@ test("練習時間累積：每滿 15 分鐘解鎖 1 次抽取，每個技能最�
   let m = step("m04", 15, 1); assert.equal(m.cells, 1); assert.equal(m.needMinutes, 15); assert.equal(m.canEarnMore, true);
   step("m05", 30, 2); step("m01", 45, 3); step("m02", 60, 4); step("m03", 75, 5);
   m = step("m06", 90, 6);
-  assert.equal(m.canEarnMore, false, "六個技能都做過 15 分鐘版，現有規則下不能再累積");
+  assert.equal(m.canEarnMore, true, "六個技能都只做過 15 分鐘版，還能補做 30 分鐘版累積");
   assert.equal(m.maxMinutes, 180);
   assert.equal(selectMyResults(s).milestone.slots.length, 12);
 });
@@ -459,4 +459,39 @@ test("換版本後切回原版本：恢復原本的步驟與答案，另一版�
   J(s, "save-draft", { taskId: "m01", minutes: 30 });
   f = s.journey.flows.m01;
   assert.equal(f.step, 1); assert.equal(f.fields.pain, "整理回饋"); assert.equal(f.fields.vcount, "");
+});
+
+test("補做 30 分鐘版：先做 15 分鐘版，之後可補做 30；兩份作品都留著，技能只點亮一次，時間最多算 30", () => {
+  const s = newState();
+  submit(s, "m03", 15);
+  assert.equal(skillDetail(s, "m03").canUpgrade, true);
+  assert.equal(selectMyResults(s).milestone.totalMinutes, 15);
+  assert.equal(selectStudentHome(s).practice.canUpgrade === undefined, false);
+  // 補做：只能做 30 分鐘版，就算要求 15 也會是 30
+  J(s, "save-draft", { taskId: "m03", minutes: 15, step: 0, fields: {} });
+  assert.equal(s.journey.flows.m03.minutes, 30);
+  const sub = J(s, "submit", { taskId: "m03", fields: demo("m03", 30) });
+  assert.equal(sub.minutes, 30);
+  assert.equal(s.journey.submissions.filter(x => x.taskId === "m03").length, 2);
+  assert.equal(new Set(s.journey.submissions.map(x => x.id)).size, 2, "兩份作品 id 不同");
+  assert.equal(s.journey.done.filter(id => id === "m03").length, 1, "技能只點亮一次");
+  const m = selectMyResults(s).milestone;
+  assert.equal(m.totalMinutes, 30, "15＋30 最多算 30"); assert.equal(m.available, 2);
+  assert.equal(skillDetail(s, "m03").canUpgrade, false);
+  assert.equal(skillDetail(s, "m03").works.length, 2);
+  assert.equal(skillDetail(s, "m03").minutes, 30);
+  assert.throws(() => J(s, "submit", { taskId: "m03", fields: demo("m03", 30) }), /已經提交/);
+  assert.throws(() => J(s, "save-draft", { taskId: "m03", fields: {} }), /已提交/);
+  assert.equal(selectMyResults(s).collection.items.find(i => i.id === "observation-plant").owned, true);
+});
+
+test("已做 30 分鐘版不能再補 15；15 分鐘版只能補一次 30", () => {
+  const s = newState();
+  submit(s, "m02", 30);
+  assert.equal(skillDetail(s, "m02").canUpgrade, false);
+  assert.throws(() => J(s, "save-draft", { taskId: "m02", minutes: 15, fields: {} }), /已提交/);
+  const t = newState(); submit(t, "m02", 15); submit(t, "m02", 30);
+  assert.throws(() => J(t, "save-draft", { taskId: "m02", minutes: 30, fields: {} }), /已提交/);
+  assert.equal(selectMyResults(t).submissions.length, 2);
+  assert.equal(selectMyResults(t).impact.workflows, 2);
 });
