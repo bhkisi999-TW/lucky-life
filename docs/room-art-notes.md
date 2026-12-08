@@ -132,3 +132,117 @@
 - 收藏卡：新飾品圖用 `.jl-sprite.item`，四邊留 7%。
 - 檢查方式：整合分支還沒有新飾品，所以在內建瀏覽器用臨時資料呼叫 `myResultsView()`（桌面 1280×900、手機 375×812），另確認真實的空小屋畫面。25 項測試通過。
 - 未驗證：用真正的扭蛋與穿脫按鈕操作新飾品、抽取彈窗、實體手機、Safari。
+
+## 2026-12-08 狐狸避開窗戶與櫃腳（B2 版，負責人選定）
+
+以下數值**取代**本文件前面的狐狸、陰影、地毯數值（顯示程式以整合分支版本為準）。
+
+| 物件 | 原本 | 現在 |
+|---|---|---|
+| 狐狸 `.mr-room-fox` | width 47.2%、left 29.8%、bottom 5.2% | width 43.5%、left 31.4%、bottom 11% |
+| 狐狸腳下陰影 `.mr-room::before` | left 37.8%、width 35.9%、bottom 4.4% | left 38.8%、width 33%、bottom 10.2% |
+| 地毯 `.mr-room-rug` | left 27.4%、width 52%、bottom 0 | left 31.8%、width 50%、bottom 1% |
+
+- 地毯改到陰影下層，有地毯時也保留腳下陰影。
+- 沒有地毯時，狐狸同樣使用新位置與大小。
+- 檢查過：內建瀏覽器桌面寬 928px（有地毯、空小屋）、手機寬 301px（滿櫃）。38 項測試通過。實體手機與 Safari 未驗證。
+
+## 2026-12-08 收藏圖置中、開心狐狸圖
+
+- 收藏卡：圖框改為四邊留 7%、圖片完整置中（原本偏上，部分頂端或底部被裁掉）。
+- 扭蛋小圓圈與抽獎彈窗：帽子、地毯、陶杯、星夜小屋改為置中（原本貼底）。櫃子裡仍貼齊層板。
+- 新增 `img/journey/fox-happy.webp`（640×640，約 47 KB），來源 `飾品圖片/狐狸表情/02_睜眼閃亮期待_無披風_V1.png`（1254×1254）；清除透明度低於 6 的雜點後縮小。
+
+## 給整合窗口：抽獎結果視窗新版（負責人 2026-12-08 定案）
+
+要改的是 `pages/journey.js` 的 `resultModal()` 與 `css/journey.css` 的 `.jr-prize` 樣式，美術窗口沒有改這兩個檔。
+定案內容：窄版型（430px）；「收藏」與 × 在上排，「抽到『飾品名』」置中，名字用彩虹流動字；拿掉擺放說明、圓形光暈與重複的名稱；
+開心狐狸在左下、飾品在右上（視線對到飾品）；金色按鈕取代「關閉視窗」。
+
+下面的 diff 已在副本上實測：38 項測試通過、實際抽取一次、桌面 960px 與手機 375px、按鈕會關閉視窗。減少動態效果的設定與 Safari 未驗證。
+
+```diff
+--- a/pages/journey.js
++++ b/pages/journey.js
+@@ -74,9 +74,9 @@
+ 
+ function resultModal(collectibleId) {
+   const c = COLLECTIBLES[collectibleId];
+-  modal(`抽到「${c.name}」`, tag("收藏", "gold", "sparkles"), c.slot === "fox" ? "已讓狐狸穿上。" : "已擺放到狐狸的小屋。",
+-    `<div class="jr-prize" data-collectible="${c.id}"><span class="jr-prize-halo" aria-hidden="true">${art(c.id)}</span><strong>${c.name}</strong></div>
+-     <div class="actions">${button("journey-see-room", "到我的小屋看新飾品", "gold", { glyph: "home" })}</div>`);
++  modal(`抽到『<span class="jr-prize-name">${c.name}</span>』`, tag("收藏", "gold", "sparkles"), "",
++    `<div class="jr-prize" data-collectible="${c.id}"><img class="jr-prize-fox" src="img/journey/fox-happy.webp" alt="" width="640" height="640"><span class="jr-prize-item" aria-hidden="true">${art(c.id)}</span></div>
++     <div class="actions jr-prize-actions">${button("journey-see-room", "到我的小屋看新飾品", "gold", { glyph: "home" })}</div>`);
+ }
+ 
+ function skillModal(id) {
+--- a/css/journey.css
++++ b/css/journey.css
+@@ -63,10 +63,7 @@
+ .jl-draft, .jr-draft { white-space: pre-wrap; }
+ 
+ /* 抽取結果 */
+-.jr-prize { display: grid; justify-items: center; gap: 8px; padding: 18px; }
+ /* 抽到的收藏：用和「我的收藏」同一份實物圖（art()），換新飾品不用另外維護這裡 */
+-.jr-prize-halo { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #fff2a655, #ffc85722 60%, transparent 72%); box-shadow: 0 0 36px #ffc85744; }
+-.jr-prize-halo .jl-sprite { width: 128px; }
+ 
+ /* 培訓端（淺色） */
+ .tr-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+@@ -248,3 +245,21 @@
+ .wb-saved-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+ .wb-saved-head h1 { margin: 0; font-size: 28px; }
+ .wb-table td.wb-url { word-break: break-all; font-family: ui-monospace, monospace; font-size: 12px; min-width: 260px; }
++
++/* 抽獎結果視窗：窄版型；狐狸左下抬頭看右上的飾品；只留「到我的小屋」與右上角 × */
++dialog:has(.jr-prize) { width: min(430px, calc(100vw - 32px)); max-width: 430px; }
++dialog:has(.jr-prize) .modal-head { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 12px; }
++dialog:has(.jr-prize) .modal-head > div { display: contents; }
++dialog:has(.jr-prize) .modal-head .tag { grid-column: 1; grid-row: 1; justify-self: start; margin: 0; }
++dialog:has(.jr-prize) .modal-head .close { grid-column: 2; grid-row: 1; }
++dialog:has(.jr-prize) #dialog-title { grid-column: 1 / -1; grid-row: 2; margin: 0; text-align: center; font-size: 24px; text-shadow: none; }
++.jr-prize-name { background-image: var(--text-aurora); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: text-flow 8s linear infinite; }
++@media (prefers-reduced-motion: reduce) { .jr-prize-name { animation: none; } }
++.jr-prize { position: relative; width: 100%; aspect-ratio: 547 / 370; }
++.jr-prize-fox { position: absolute; left: 1%; bottom: 0; width: 53%; height: auto; }
++.jr-prize-item { position: absolute; right: 5%; top: 5%; width: 39%; aspect-ratio: 1; display: grid; place-items: center; }
++.jr-prize-item .jl-sprite { width: 96%; }
++.jr-prize-item .jl-sprite.item img { object-position: center; }
++dialog:has(.jr-prize) .jr-prize-actions { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--glass-line, #4d3b60); }
++dialog:has(.jr-prize) .jr-prize-actions .btn { width: 100%; justify-content: center; min-height: 52px; font-size: 17px; }
++dialog:has(.jr-prize) .modal-footer { display: none; }
+```
+
+## 2026-12-08 新增 11 個成就徽章圖（尚未接上畫面）
+
+- 來源：`飾品圖片/成就徽章/badge-sprite-sheet-11.png`（彩色）、`badge-sprite-sheet-11-locked.png`（未解鎖），皆為 2048×1536、白底、4 欄 3 列。
+- 處理：用彩色版算出去背範圍，兩版共用；邊緣 2px 做柔邊並扣掉白色，透明度低於 6 清除。不縮放，依圖案置中裁成 512×512 透明 PNG，放在 `img/badges/`。
+- 檢查過：深色底目視。尚未放進網站畫面測試。
+- 檔名依圖案取名，**不是徽章 id**，名稱與達成條件尚未確定。
+
+| 檔名（另有 `-locked`） | 圖案 |
+|---|---|
+| `badge-chat-heart.png` | 愛心對話框 |
+| `badge-post-pencil.png` | 圖片貼文與鉛筆 |
+| `badge-chart-search.png` | 長條圖與搜尋列 |
+| `badge-balance-scale.png` | 天秤 |
+| `badge-star-network.png` | 六角星與六個六角形 |
+| `badge-summit-flag.png` | 山頂旗子 |
+| `badge-loop-arrow.png` | 循環箭頭 |
+| `badge-open-capsule.png` | 打開的扭蛋 |
+| `badge-shelf.png` | 收藏櫃 |
+| `badge-crown.png` | 皇冠 |
+| `badge-step-card.png` | 三個圓點步驟卡 |
+
+給整合窗口：`journey.js` 的 `BADGES` 目前只有 4 個。要用這些圖需新增規則，圖檔可依 id 改名為 `badge-<id>.png` / `badge-<id>-locked.png`。名稱與條件請先和負責人確認。
+
+抽獎結果視窗的狐狸：負責人 2026-12-08 決定維持現有的 `fox-happy.webp`，不換。
+
+## 2026-12-08 披風彩蛋
+
+- 條件：小屋裡的狐狸穿著藍色披風時，點一下狐狸 → 開心眼 1 秒並輕輕跳一下。其他穿戴不觸發。
+- 圖：`img/journey/fox-cape-happy.webp`，來源 `飾品圖片/狐狸表情/03_原圖局部編修_閃亮期待_V1.png`（1333×1180），裁切框與 `fox-cape.webp` 相同（x 137、y 41、1067×1067）→ 1024×1024。
+- 程式：`pages/my-results.js` 的 `foxRoom()`，另在模組層加一個點擊監聽（超出原分工的 `foxRoom()`／`art()`，負責人 2026-12-08 同意）；樣式在 `css/my-results.css`。
+- 系統設定「減少動態效果」時只換表情、不跳。純裝飾，只支援滑鼠與觸控，不支援鍵盤。
+- 檢查過：內建瀏覽器桌面實際點擊（開心眼 1001 毫秒後恢復）、未穿披風不觸發、38 項測試通過。手機實機、Safari、減少動態效果未驗證。

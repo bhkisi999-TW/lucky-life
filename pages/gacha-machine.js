@@ -13,8 +13,9 @@ const HOME = [
 const DOME = { cx: 449, cy: 228, rx: 244, ry: 172 };
 const R = 48;
 const BALL = 96;
-// 稀有度 → 掉出來的扭蛋與光色
-export const RARITY_BALL = { common: ["ring", "#4fe0c8"], rare: ["cube", "#a98bff"], limited: ["star", "#ffc857"] };
+// 掉出來的扭蛋：5 種圖案，每次抽取隨機挑一種（只是畫面變化，和抽到什麼收藏無關）；每種有自己的光色
+export const BALL_GLOW = { ring: "#4fe0c8", cube: "#a98bff", star: "#ffc857", heart: "#ff5fb7", bolt: "#ffa53a" };
+export const RARITY_BALL = BALL_GLOW; // 舊名稱保留，避免其他檔案引用時壞掉
 
 const ballStyle = (x, y, a = 0) => `transform: translate(${(x - R) / BALL * 100}%, ${(y - R) / BALL * 100}%) rotate(${a}deg)`;
 
@@ -75,10 +76,13 @@ function churn(stage, ms) {
   });
 }
 
-// 播放整段抽扭蛋動畫（約 4.5 秒），rarity 是 common／rare／limited
-export async function playDraw(stage, rarity = "common") {
+// 播放整段抽扭蛋動畫（約 4.5 秒）；kind 不指定就從 5 種球隨機挑一種
+export async function playDraw(stage, kind = null) {
   if (!stage) return;
-  const [kind, glow] = RARITY_BALL[rarity] ?? RARITY_BALL.common;
+  const kinds = Object.keys(BALL_GLOW);
+  kind = { common: "ring", rare: "cube", limited: "star" }[kind] ?? kind; // 舊的任務抽扭蛋頁仍用稀有度指定
+  if (!kinds.includes(kind)) kind = kinds[Math.floor(Math.random() * kinds.length)];
+  const glow = BALL_GLOW[kind];
   stage.style.setProperty("--glow", glow);
   const drop = stage.querySelector(".gm-drop"), open = stage.querySelector(".gm-open"), flash = stage.querySelector(".gm-flash");
   drop.src = `${SRC}ball-${kind}.webp`;

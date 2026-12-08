@@ -236,6 +236,13 @@ test("驗收用示範狀態：zero／one／two／submitted／full", () => {
   assert.equal(selectMyResults(s).tree.decorations.find(d => d.collectibleId === "orange-scarf").equipped, true);
   assert.equal(selectMyResults(s).tree.decorations.find(d => d.collectibleId === "blue-cape").equipped, false, "穿圍巾時披風自動脫下");
   assert.equal(r.eligibility.available, 0);
+  J(s, "preset", { name: "collected" });
+  const c = selectMyResults(s);
+  assert.equal(c.collection.ownedCount, 16, "全收集示範：16 件都到手");
+  assert.equal(c.eligibility.available, 0, "全收集示範：12 次抽取都已抽完");
+  assert.equal(c.tree.doneCount ?? selectStudentHome(s).track.doneCount, 6);
+  J(s, "preset", { name: "tester" });
+  assert.equal(selectStudentHome(s).eligibility.available, 12, "預期成果示範：12 次還沒抽");
   J(s, "preset", { name: "zero" });
   assert.equal(selectStudentHome(s).track.doneCount, 0);
   assert.equal(s.journey.role, null);
@@ -374,12 +381,15 @@ test("我的成果：導入前後只用自填數字、徽章依真實紀錄、�
   J(s, "preset", { name: "tester" });
   r = selectMyResults(s);
   assert.deepEqual([r.impact.workflows, r.impact.counted, r.impact.savedMinutes, r.impact.avgBefore, r.impact.avgAfter], [6, 6, 90, 42, 27]);
-  assert.equal(r.badges.filter(b => b.earned).length, 4);
+  assert.deepEqual(r.badges.filter(b => b.earned).map(b => b.id), ["first-skill", "bug-hunter", "m01-done", "m02-done", "m03-done", "m04-done", "m05-done", "m06-done", "all-six", "first-30"]);
+  assert.equal(r.badges.length, 15);
   assert.equal(r.records.length, 6);
   assert.ok(r.records[0].text.startsWith("提交 Skill："));
+  J(s, "preset", { name: "collected" });
+  assert.deepEqual(selectMyResults(s).badges.filter(b => !b.earned).map(b => b.id), ["upgrade", "first-card"], "全收集示範：只差補做與流程卡");
   const s2 = newState(); submit(s2, "m04", 15, { after: "50" }); // 協作後比原本久：不能出現負數
   assert.equal(selectMyResults(s2).impact.savedMinutes, 0);
-  assert.deepEqual(selectMyResults(s2).badges.map(b => b.earned), [true, true, true, false]);
+  assert.deepEqual(selectMyResults(s2).badges.filter(b => b.earned).map(b => b.id), ["first-skill", "bug-hunter", "m04-done"]);
 });
 
 test("M01 工作台：驗算題答案、錯誤與修正都由規則決定，欄位順序可換", () => {

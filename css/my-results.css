@@ -30,9 +30,9 @@
 .jl-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .jl-sprite.fox-base img, .jl-sprite.fox-cape img, .jl-sprite.cape img { left: 0; top: 0; width: 100%; height: 100%; }
 .jl-sprite.star-lamp img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
-.mr-room .mr-room-fox { position: absolute; width: 47.2%; left: 29.8%; bottom: 5.2%; z-index: 2; filter: drop-shadow(0 5px 4px #3b243c26); }
-/* 空屋沒有地毯，狐狸腳下加一片接觸陰影，避免看起來飄著（在背景之上、狐狸之下） */
-.mr-room::before { content: ""; position: absolute; z-index: 1; left: 37.8%; width: 35.9%; bottom: 4.4%; height: 7.8%; background: radial-gradient(closest-side, rgba(40,18,48,.55), rgba(40,18,48,0)); pointer-events: none; }
+.mr-room .mr-room-fox { position: absolute; width: 43.5%; left: 31.4%; bottom: 11%; z-index: 2; filter: drop-shadow(0 5px 4px #3b243c26); }
+/* 狐狸腳下加一片接觸陰影，避免看起來飄著（在背景與地毯之上、狐狸之下） */
+.mr-room::before { content: ""; position: absolute; z-index: 1; left: 38.8%; width: 33%; bottom: 10.2%; height: 7.8%; background: radial-gradient(closest-side, rgba(40,18,48,.55), rgba(40,18,48,0)); pointer-events: none; }
 /* 直立收藏櫃：高度由寬度與圖片比例決定；格子內的擺設以櫃子本身為座標，底部貼齊層板 */
 .mr-room-cabinet { position: absolute; left: .9%; top: 5.7%; width: 30.3%; aspect-ratio: 600 / 1077; z-index: 1; }
 .mr-room-cabinet::before { content: ""; position: absolute; left: -10%; right: -10%; bottom: -3.5%; height: 7%; z-index: -1; background: radial-gradient(closest-side, rgba(40,18,48,.55), rgba(40,18,48,0)); }
@@ -51,8 +51,12 @@
 .mr-fox-box { aspect-ratio: 1; }
 .mr-fox-box .mr-fox-img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mr-fox-box .mr-hat { position: absolute; height: auto; }
-.mr-room-rug { position: absolute; z-index: 1; left: 27.4%; width: 52%; bottom: 0; height: auto; pointer-events: none; }
-.mr-room[data-rug]:not([data-rug=""])::before { display: none; }
+.mr-room-fox[data-egg] { cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.mr-fox-box .mr-fox-happy, .mr-fox-box.is-happy .mr-fox-img { opacity: 0; }
+.mr-fox-box.is-happy .mr-fox-happy { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .mr-room-fox.is-happy { animation: mr-fox-hop .45s ease-out; } }
+@keyframes mr-fox-hop { 35% { transform: translateY(-4%); } 70% { transform: translateY(0); } 85% { transform: translateY(-1.2%); } }
+.mr-room-rug { position: absolute; z-index: 0; left: 31.8%; width: 50%; bottom: 1%; height: auto; pointer-events: none; }
 .jl-sprite.plant { aspect-ratio: 640 / 658; overflow: visible; }
 .jl-sprite.plant img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
 .mr-draw-strip-unused { display: flex; align-items: center; gap: 12px; margin-top: 15px; padding: 12px 14px; background: #f0ebf5; border-radius: 10px; min-height: 100px; }
@@ -78,7 +82,11 @@
 .mr-items { display: grid; grid-template-columns: repeat(auto-fill,minmax(210px,1fr)); gap: 18px; list-style: none; padding: 0; margin: 0; }
 .mr-item { min-width: 0; border: 1px solid var(--jl-line); border-radius: 13px; background: #fffefd; padding: 12px 12px 17px; display: flex; flex-direction: column; align-items: stretch; text-align: center; }
 .mr-item-art { position: relative; aspect-ratio: 1.35; background: radial-gradient(ellipse at center,#f5effa,#eae2ef); border-radius: 7px; overflow: hidden; }
-.mr-item-art .jl-sprite { width: 78%; margin: -5% auto 0; }
+/* 收藏卡：圖框四邊留白，任何比例的飾品都完整置中 */
+.mr-item-art .jl-sprite { position: absolute; inset: 7%; aspect-ratio: auto; }
+.mr-item-art .jl-sprite.jl-sprite img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+/* 抽獎彈窗與扭蛋小圓圈：扁的飾品也置中（櫃子裡仍貼齊層板） */
+.jr-prize-halo .jl-sprite.item img, .mr-slot-item .jl-sprite.item img { object-position: center; }
 .mr-item.unowned .mr-item-art .jl-sprite { opacity: .4; filter: grayscale(.6); }
 .mr-item-lock { position: absolute; bottom: 9px; left: 50%; transform: translateX(-50%); display: inline-flex; gap: 5px; align-items: center; padding: 4px 10px; border-radius: 99px; background: #fffc; color: #61596b; font-size: 12px; white-space: nowrap; }
 .mr-item-copy { padding: 14px 0; }
@@ -114,7 +122,6 @@
   .mr-items { grid-template-columns: 1fr; }
   .mr-item { display: grid; grid-template-columns: 100px minmax(0,1fr); gap: 5px 15px; text-align: left; padding: 14px; align-items: center; }
   .mr-item-art { aspect-ratio: 1; grid-row: span 2; }
-  .mr-item-art .jl-sprite { width: 100%; margin: 0; }
   .mr-item-copy { padding: 0; }
   .mr-item > .btn,.mr-locked-label { width: 100%; margin-top: 5px; font-size: 14px; }
   .mr-item-lock { font-size: 12px; bottom: 5px; padding-inline: 5px; }
@@ -125,9 +132,6 @@
   .mr-draw-strip > .jl-pill { margin-left: 64px; }
 }
 
-/* 盆栽縮圖：四周留白，葉尖與盆底不貼到容器邊 */
-.mr-item-art .jl-sprite.plant { width: 80%; margin: 6% auto 0; }
-.mr-item-art .jl-sprite.star-lamp { width: 64%; margin: 5% auto 0; }
 
 
 /* 首屏：成果樹＋最近作品 */
@@ -236,3 +240,13 @@
 .mr-records li { display: flex; gap: 14px; font-size: 14px; }
 .mr-records time { color: var(--muted); flex: 0 0 auto; }
 @media (max-width: 640px) { .mr-records li { flex-direction: column; gap: 0; } }
+
+/* 狐狸小屋頁：寬螢幕也維持單欄（小屋在上，扭蛋在下） */
+.mr-house-link { margin: -2px 0 10px; }
+.mr-house-link .btn { padding-left: 0; }
+@media (min-width: 1500px) {
+  .fox-house .mr-home { grid-template-columns: 1fr; }
+  .fox-house .mr-milestone { display: grid; grid-template-columns: minmax(170px, 210px) minmax(0, 1fr); column-gap: 28px; row-gap: 8px; text-align: center; justify-items: stretch; align-content: center; }
+  .fox-house .mr-milestone > .mr-machine { grid-column: 1; grid-row: 1 / span 5; align-self: center; justify-self: center; width: 100%; }
+  .fox-house .mr-milestone > :not(.mr-machine) { grid-column: 2; }
+}
