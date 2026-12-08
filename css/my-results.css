@@ -51,6 +51,11 @@
 .mr-fox-box { aspect-ratio: 1; }
 .mr-fox-box .mr-fox-img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mr-fox-box .mr-hat { position: absolute; height: auto; }
+.mr-room-fox[data-egg] { cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.mr-fox-box .mr-fox-happy, .mr-fox-box.is-happy .mr-fox-img { opacity: 0; }
+.mr-fox-box.is-happy .mr-fox-happy { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .mr-room-fox.is-happy { animation: mr-fox-hop .45s ease-out; } }
+@keyframes mr-fox-hop { 35% { transform: translateY(-4%); } 70% { transform: translateY(0); } 85% { transform: translateY(-1.2%); } }
 .mr-room-rug { position: absolute; z-index: 0; left: 31.8%; width: 50%; bottom: 1%; height: auto; pointer-events: none; }
 .jl-sprite.plant { aspect-ratio: 640 / 658; overflow: visible; }
 .jl-sprite.plant img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
