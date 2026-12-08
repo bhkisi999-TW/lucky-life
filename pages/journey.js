@@ -29,18 +29,12 @@ registerPage("fox-house", guard("student", () => foxHouseView(selectMyResults(st
 const NAV = {
   student: () => {
     const cur = currentTaskId(state.journey);
-    // 「工作流程卡」：有草稿先回草稿；沒有就看最近提交的 Skill；都沒有才去目前建議的練習
-    const j = state.journey;
-    const draft = Object.keys(j.flows)[0];
-    const last = [...j.submissions].sort((a, b) => b.submittedAt - a.submittedAt)[0]?.taskId;
-    const tgt = draft ?? last ?? cur;
-    const tgtEntry = entryOf(tgt, j.flows[tgt]?.minutes ?? j.submissions.find(s => s.taskId === tgt)?.minutes);
     return [
       ["student-home", "學員首頁", "sparkles", "student-home"],
       [`scenario-${cur}`, "工作情境", "calendar", "scenario"],
       ["my-results", "我的成果", "book", "my-results"],
       ["fox-house", "狐狸小屋", "home", "fox-house"],
-      [`${tgtEntry}-${tgt}`, "工作流程卡", "list", tgtEntry],
+      ["cards", "工作流程卡", "list", "cards"],
     ];
   },
   trainer: () => [["trainer-overview", "班級總覽", "users", "trainer-overview"], ["trainer-works", "學員作品", "book", "trainer-works"]],
@@ -76,9 +70,9 @@ function workModal(id) {
 
 function resultModal(collectibleId) {
   const c = COLLECTIBLES[collectibleId];
-  modal(`抽到「${c.name}」`, tag("收藏", "gold", "sparkles"), c.slot === "fox" ? "已讓狐狸穿上。" : "已擺放到狐狸的小屋。",
-    `<div class="jr-prize" data-collectible="${c.id}"><span class="jr-prize-halo" aria-hidden="true">${art(c.id)}</span><strong>${c.name}</strong></div>
-     <div class="actions">${button("journey-see-room", "到狐狸小屋看新飾品", "gold", { glyph: "home" })}</div>`);
+  modal(`抽到『<span class="jr-prize-name">${c.name}</span>』`, tag("收藏", "gold", "sparkles"), "",
+    `<div class="jr-prize" data-collectible="${c.id}"><img class="jr-prize-fox" src="img/journey/fox-happy.webp" alt="" width="640" height="640"><span class="jr-prize-item" aria-hidden="true">${art(c.id)}</span></div>
+     <div class="actions jr-prize-actions">${button("journey-see-room", "到狐狸小屋看新飾品", "gold", { glyph: "home" })}</div>`);
 }
 
 function skillModal(id) {

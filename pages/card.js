@@ -1,7 +1,7 @@
 // 工作流程卡：任務提交後，把做法整理成下次可以重用的卡片（欄位與範例來自訓練任務試算表）
 import { CARD_FIELDS, TASKS, SKILLS } from "../journey.js";
 import { DEMO_TOOLS } from "../demo-config.js";
-import { state, mutate, say, go, routeParam, escape, button, link, registerPage, registerActions, registerForms, app } from "../core.js";
+import { state, mutate, say, go, routeParam, escape, button, link, fmtDate, registerPage, registerActions, registerForms, app } from "../core.js";
 import { guard, contextBar } from "./journey-shared.js";
 
 function card() {
@@ -40,10 +40,31 @@ async function save() {
   if (!cur) return;
   await mutate({ type: "journey:save-card", taskId: cur.taskId, fields: cur.fields });
   say("工作流程卡已儲存，可以在「我的成果」找到。");
-  go("my-results");
+  go("cards");
 }
 
+// 工作流程卡總覽：六個技能各一列。有卡的可以查看或修改；做完還沒整理的可以整理；還沒做的先去練習。
+function cardsOverview() {
+  const j = state.journey;
+  const rows = Object.values(TASKS).sort((a, b) => a.id.localeCompare(b.id)).map(t => {
+    const sub = j.submissions.find(s => s.taskId === t.id);
+    const c = j.cards[t.id];
+    const code = t.id.toUpperCase();
+    const status = c ? `<span class="jl-pill">已整理</span>` : sub ? `<span class="jl-pill">待整理</span>` : `<span class="jl-pill">尚未練習</span>`;
+    const body = c ? `<p class="jl-muted">${escape(c.fields.name ?? "")}・${escape(c.fields.source ?? "")}・${escape(fmtDate.format(new Date(c.savedAt)))}</p>`
+      : sub ? `<p class="jl-muted">練習已提交，還沒整理成卡片。</p>` : `<p class="jl-muted">完成這個技能的練習後，可以整理成卡片。</p>`;
+    const act = c ? button("journey-card", "查看或修改", "secondary", { id: t.id })
+      : sub ? button("journey-card", "整理成工作流程卡", "primary", { id: t.id })
+      : link(`scenario-${t.id}`, "前往練習", "ghost");
+    return `<li class="mr-card cd-row" data-card="${escape(t.id)}"><span class="jl-pill">${code}</span><div class="cd-main"><strong>${escape(t.title)}</strong>${body}</div>${status}${act}</li>`;
+  });
+  const made = Object.keys(j.cards).length;
+  return `<div class="jl-student jl-side flow-page card-page">${contextBar()}
+    <header><h1>工作流程卡</h1><p class="jl-muted">完成練習後，把做法整理成下次可以重用的卡片。已整理 ${made}／${rows.length} 張。</p></header>
+    <section class="jl-panel"><ul class="mr-card-list">${rows.join("")}</ul></section></div>`;
+}
 registerPage("card", guard("student", card));
+registerPage("cards", guard("student", cardsOverview));
 registerActions({
   "journey-card": id => go(`card-${id}`),
   "journey-card-save": save,

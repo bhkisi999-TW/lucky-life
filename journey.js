@@ -419,8 +419,19 @@ function impactOf(j) {
 export const BADGES = [
   { id: "first-skill", name: "第一份 Skill", hint: "提交第 1 份練習", test: j => j.submissions.length >= 1 },
   { id: "bug-hunter", name: "查錯高手", hint: "在工作台找出並修正 AI 的錯誤", test: j => j.submissions.some(s => s.fields?.fixed === "是") },
+  { id: "m01-done", art: "chat-heart", name: "M01 完成", hint: "點亮「從顧客回饋萃取洞察」", test: j => j.done.includes("m01") },
+  { id: "m02-done", art: "post-pencil", name: "M02 完成", hint: "點亮「品牌社群文案改寫」", test: j => j.done.includes("m02") },
+  { id: "m03-done", art: "chart-search", name: "M03 完成", hint: "點亮「把搜尋意圖轉成內容簡報」", test: j => j.done.includes("m03") },
   { id: "m04-done", name: "M04 完成", hint: "點亮「製作與驗證 UTM 追蹤連結」", test: j => j.done.includes("m04") },
   { id: "m05-done", name: "M05 完成", hint: "點亮「把廣告數據轉成週報」", test: j => j.done.includes("m05") },
+  { id: "m06-done", art: "balance-scale", name: "M06 完成", hint: "點亮「規劃單變因 A/B 測試」", test: j => j.done.includes("m06") },
+  { id: "all-six", art: "star-network", name: "六技能全亮", hint: "六個技能全部點亮", test: j => j.done.length >= 6 },
+  { id: "first-30", art: "summit-flag", name: "進階挑戰", hint: "提交第一份 30 分鐘版", test: j => j.submissions.some(s => Number(s.minutes) === 30) },
+  { id: "upgrade", art: "loop-arrow", name: "補做達人", hint: "做完 15 分鐘版後，補做 30 分鐘版", test: j => TRACK.units.some(u => j.submissions.some(s => s.taskId === u.taskId && Number(s.minutes) === 15) && j.submissions.some(s => s.taskId === u.taskId && Number(s.minutes) === 30)) },
+  { id: "first-draw", art: "open-capsule", name: "第一顆扭蛋", hint: "第一次抽扭蛋", test: j => j.eligibilities.some(e => e.usedAt) },
+  { id: "collector", art: "shelf", name: "收藏過半", hint: "收藏達 8 件", test: j => j.collection.length >= 8 },
+  { id: "all-collected", art: "crown", name: "全收集", hint: "16 件收藏全部集齊", test: j => j.collection.length >= Object.keys(COLLECTIBLES).length },
+  { id: "first-card", art: "step-card", name: "第一張流程卡", hint: "儲存第一張工作流程卡", test: j => Object.keys(j.cards).length >= 1 },
 ];
 function recordsOf(j) {
   const subs = j.submissions.map(s => ({ at: iso(s.submittedAt), time: s.submittedAt, text: `提交 Skill：${s.title}（${s.minutes} 分鐘版）` }));
@@ -468,7 +479,7 @@ export function selectMyResults(state) {
       maxMinutes: GACHA.draws * GACHA.drawMinutes,
     },
     impact: impactOf(j),
-    badges: BADGES.map(({ id, name, hint, test }) => ({ id, name, hint, earned: Boolean(test(j)) })),
+    badges: BADGES.map(({ id, art, name, hint, test }) => ({ id, art: art ?? id, name, hint, earned: Boolean(test(j)) })),
     records: recordsOf(j),
     cards: Object.entries(j.cards).map(([taskId, c]) => ({ taskId, name: c.fields.name, code: c.fields.source, savedAt: iso(c.savedAt) })),
     practice: practiceOf(j),

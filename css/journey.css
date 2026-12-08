@@ -63,10 +63,7 @@
 .jl-draft, .jr-draft { white-space: pre-wrap; }
 
 /* 抽取結果 */
-.jr-prize { display: grid; justify-items: center; gap: 8px; padding: 18px; }
 /* 抽到的收藏：用和「我的收藏」同一份實物圖（art()），換新飾品不用另外維護這裡 */
-.jr-prize-halo { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #fff2a655, #ffc85722 60%, transparent 72%); box-shadow: 0 0 36px #ffc85744; }
-.jr-prize-halo .jl-sprite { width: 128px; }
 
 /* 培訓端（淺色） */
 .tr-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
@@ -248,3 +245,24 @@ body:has(.jl-student) #app:focus, body:has(.jl-student) #app:focus-visible { out
 .wb-saved-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
 .wb-saved-head h1 { margin: 0; font-size: 28px; }
 .wb-table td.wb-url { word-break: break-all; font-family: ui-monospace, monospace; font-size: 12px; min-width: 260px; }
+
+
+/* 抽獎結果視窗：窄版型；狐狸左下抬頭看右上的飾品；只留「到我的小屋」與右上角 × */
+dialog:has(.jr-prize) { width: min(430px, calc(100vw - 32px)); max-width: 430px; }
+dialog:has(.jr-prize) .modal-head { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 12px; }
+dialog:has(.jr-prize) .modal-head > div { display: contents; }
+dialog:has(.jr-prize) .modal-head .tag { grid-column: 1; grid-row: 1; justify-self: start; margin: 0; }
+dialog:has(.jr-prize) .modal-head .close { grid-column: 2; grid-row: 1; }
+dialog:has(.jr-prize) #dialog-title { grid-column: 1 / -1; grid-row: 2; margin: 0; text-align: center; font-size: 24px; text-shadow: none; }
+.jr-prize-name { background-image: var(--text-aurora); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: text-flow 8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .jr-prize-name { animation: none; } }
+.jr-prize { position: relative; width: 100%; aspect-ratio: 547 / 370; }
+.jr-prize-fox { position: absolute; left: 1%; bottom: 0; width: 53%; height: auto; }
+.jr-prize-item { position: absolute; right: 5%; top: 5%; width: 39%; aspect-ratio: 1; display: grid; place-items: center; }
+.jr-prize-item .jl-sprite { width: 96%; }
+.jr-prize-item .jl-sprite.item img { object-position: center; }
+dialog:has(.jr-prize) .jr-prize-actions { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--glass-line, #4d3b60); }
+dialog:has(.jr-prize) .jr-prize-actions .btn { width: 100%; justify-content: center; min-height: 52px; font-size: 17px; }
+dialog:has(.jr-prize) .modal-footer { display: none; }
+.cd-row .cd-main { flex: 1 1 220px; display: grid; gap: 2px; } .cd-row .cd-main p { margin: 0; font-size: 13px; }
+.card-page > header h1 { font-size: clamp(24px, 2.4vw, 30px); margin: 0; }
