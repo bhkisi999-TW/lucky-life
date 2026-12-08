@@ -322,23 +322,31 @@ dialog #dialog-title, dialog h2 { text-wrap: balance; }
 @media (max-width: 520px) { .jr-work .sk-rows { grid-template-columns: 1fr; gap: .1rem; } .jr-work .sk-rows dd { margin-bottom: .45rem; } .jr-work .jr-tab { padding: 8px 9px; font-size: 13px; } }
 
 
-/* 檢視作品視窗：奶油淺色（只改這個視窗） */
-dialog:has(.jr-work) { background: linear-gradient(#fbf1e0, #f3e3c7); color: #3a2a18; border-color: #d9bf92; box-shadow: 0 24px 60px rgba(60, 36, 8, .35); }
-dialog:has(.jr-work) :is(h2, h3, p, dd, li, label, .jr-answers dd) { color: #3a2a18; text-shadow: none; }
-dialog:has(.jr-work) :is(.hint, .modal-head p) { color: #7c6648; }
-dialog:has(.jr-work) .modal-head .tag { background: #fff; color: #5a3a10; border-color: #d9bf92; }
-dialog:has(.jr-work) .close { background: #fff; color: #3a2a18; border-color: #d9bf92; }
-dialog:has(.jr-work) .modal-footer .btn, dialog:has(.jr-work) .modal-footer .btn.secondary { background: #fff !important; color: #3a2a18 !important; border: 1px solid #d9bf92 !important; }
-dialog:has(.jr-work) .modal-status { color: #3a2a18; }
-.jr-work .jr-tabs { border-bottom-color: #d9bf92; }
-.jr-work .jr-tab { color: #3a2a18; }
-.jr-work .jr-tab[aria-selected="true"] { box-shadow: inset 0 -3px 0 #e8923a; }
-.jr-work dt, .jr-work .sk-rows dt { color: #b0641a; }
-.jr-work .sk-steps li { background: #f9e4bf; color: #3a2a18; }
-.jr-work .sk-steps li span { background: #e8923a; color: #fff; }
-.jr-work .actions .btn.primary { background: #e8923a; color: #fff; border-color: transparent; box-shadow: 0 3px 0 #b86a1c; }
-.jr-work .actions .btn.secondary { background: #fff; color: #3a2a18; border: 1px solid #d9bf92; }
+/* 檢視作品視窗：象牙暖灰（只改這個視窗） */
+dialog:has(.jr-work) { background: linear-gradient(#fbf8f3, #f1ebe1); color: #33302b; border-color: #d9d0c0; box-shadow: 0 24px 60px rgba(40, 32, 20, .30); }
+dialog:has(.jr-work) :is(h2, h3, p, dd, li, label, .jr-answers dd) { color: #33302b; text-shadow: none; }
+dialog:has(.jr-work) :is(.hint, .modal-head p) { color: #7a7266; }
+dialog:has(.jr-work) .modal-head .tag { background: #fff; color: #33302b; border-color: #d9d0c0; }
+dialog:has(.jr-work) .close { background: #fff; color: #33302b; border-color: #d9d0c0; }
+dialog:has(.jr-work) .modal-footer .btn, dialog:has(.jr-work) .modal-footer .btn.secondary { background: #fff !important; color: #33302b !important; border: 1px solid #d9d0c0 !important; }
+dialog:has(.jr-work) .modal-status { color: #33302b; }
+.jr-work .jr-tabs { border-bottom-color: #d9d0c0; }
+.jr-work .jr-tab { color: #33302b; }
+.jr-work .jr-tab[aria-selected="true"] { box-shadow: inset 0 -3px 0 #c27a3d; }
+.jr-work dt, .jr-work .sk-rows dt { color: #8a5a2b; }
+.jr-work .sk-steps li { background: #eee3d0; color: #33302b; }
+.jr-work .sk-steps li span { background: #c27a3d; color: #fff; }
+.jr-work .actions .btn.primary { background: #c27a3d; color: #fff; border-color: transparent; box-shadow: 0 3px 0 #9a5a24; }
+.jr-work .actions .btn.secondary { background: #fff; color: #33302b; border: 1px solid #d9d0c0; }
 dialog:has(.jr-work) .fl-cl-mark { color: inherit; }
 dialog:has(.jr-work) .fl-cl.pass .fl-cl-mark { color: #426544; }
-dialog:has(.jr-work) :is(.fl-cl.warn, .fl-cl.self) .fl-cl-mark { color: #8a5a12; }
-dialog:has(.jr-work) .fl-cl.self { background: #fff; border-color: #cbb98f; }
+dialog:has(.jr-work) :is(.fl-cl.warn, .fl-cl.self) .fl-cl-mark { color: #8a5a2b; }
+dialog:has(.jr-work) .fl-cl.self { background: #fff; border-color: #d9d0c0; }
+.jr-work .jr-tab:focus-visible { outline: 2px solid #c27a3d; outline-offset: -2px; }
+dialog:has(.jr-work) .fl-cl { background: #fff; border-color: #d9d0c0; color: #33302b; }
+dialog:has(.jr-work) .fl-cl.pass { background: #eef4ea; border-color: #bfd3b3; }
+dialog:has(.jr-work) .fl-cl.warn { background: #fbf1df; border-color: #e0c48f; }
+dialog:has(.jr-work) .fl-cl.self { background: #fff; border-style: dashed; border-color: #d9d0c0; }
+dialog:has(.jr-work) .fl-cl.pass .fl-cl-mark { color: #40663a; }
+dialog:has(.jr-work) .fl-cl ul { color: #8a5a2b; }
+dialog:has(.jr-work) .modal-head .tag { background: #fff; }
