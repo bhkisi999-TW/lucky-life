@@ -60,6 +60,17 @@ export function art(id, extra = "") {
 const FOX_BODY = { "blue-cape": "fox-cape.webp", "orange-scarf": "fox-scarf.webp", "traveler-pack": "fox-backpack.webp" };
 const FOX_HAT = { "forest-beret": ["green-beret.webp", 640, 408, "left:37%;top:12%;width:39.9%"], "wine-beret": ["wine-beret.webp", 640, 404, "left:35.3%;top:9.8%;width:41.9%"] };
 const RUGS = ["rug-purple", "rug-navy"];
+// 彩蛋：穿藍色披風時點一下狐狸，換成開心眼 1 秒並跳一下（純裝飾，不記錄、不影響任何資料）
+let eggTimer;
+document.addEventListener("click", event => {
+  const fox = event.target.closest?.(".mr-room-fox[data-egg]");
+  if (!fox) return;
+  clearTimeout(eggTimer);
+  fox.classList.remove("is-happy");
+  void fox.offsetWidth; // 連點時讓跳躍動畫重新開始
+  fox.classList.add("is-happy");
+  eggTimer = setTimeout(() => fox.classList.remove("is-happy"), 1000);
+});
 // 收藏櫃 2 欄 4 層，每件擺設有固定格子：[欄中心, 層板 bottom]
 const CELLS = { "observation-plant": [27.5, 74.35], "star-lamp": [72.5, 74.35], "sand-hourglass": [27.5, 52.2], "forest-star-mug": [72.5, 52.2],
   "star-notebook": [27.5, 30.9], "star-compass": [72.5, 30.9], "starnight-lamp": [27.5, 8.2], "moonboat-lamp": [72.5, 8.2] };
@@ -73,7 +84,8 @@ function foxRoom(decorations) {
   const cabinet = decorations.some(d => d.slot === "room");
   const names = equipped.map(d => escape(d.name)).join("、");
   const hat = hatId ? FOX_HAT[hatId] : null;
-  const fox = `<span class="mr-room-fox mr-fox-box" aria-hidden="true"><img class="mr-fox-img" src="img/journey/${bodyId ? FOX_BODY[bodyId] : "fox-base.webp"}" alt="" width="1024" height="1024">${hat ? `<img class="mr-hat" src="img/journey/${hat[0]}" alt="" width="${hat[1]}" height="${hat[2]}" style="${hat[3]}">` : ""}</span>`;
+  const egg = bodyId === "blue-cape";
+  const fox = `<span class="mr-room-fox mr-fox-box"${egg ? " data-egg" : ""} aria-hidden="true"><img class="mr-fox-img" src="img/journey/${bodyId ? FOX_BODY[bodyId] : "fox-base.webp"}" alt="" width="1024" height="1024">${egg ? `<img class="mr-fox-img mr-fox-happy" src="img/journey/fox-cape-happy.webp" alt="" width="1024" height="1024">` : ""}${hat ? `<img class="mr-hat" src="img/journey/${hat[0]}" alt="" width="${hat[1]}" height="${hat[2]}" style="${hat[3]}">` : ""}</span>`;
   return `<div class="mr-room" data-body="${bodyId ?? ""}" data-hat="${hatId ?? ""}" data-rug="${rugId ?? ""}" data-bg="${starry ? "starry" : "default"}" role="img" aria-label="狐狸的小屋${equipped.length ? `，已使用${names}` : "，尚未擺放收藏"}">
     <p class="mr-room-fallback"><span class="ld">小屋圖片載入中…</span><span class="bk">小屋圖片暫時載入不了。請重新整理頁面；你的收藏仍保留在下方，可照常擺放。</span></p>
     <img class="mr-room-bg" src="${starry ? ROOM_BG_STARRY : ROOM_BG}" alt="" width="1586" height="992">
