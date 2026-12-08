@@ -146,3 +146,70 @@
 - 地毯改到陰影下層，有地毯時也保留腳下陰影。
 - 沒有地毯時，狐狸同樣使用新位置與大小。
 - 檢查過：內建瀏覽器桌面寬 928px（有地毯、空小屋）、手機寬 301px（滿櫃）。38 項測試通過。實體手機與 Safari 未驗證。
+
+## 2026-12-08 收藏圖置中、開心狐狸圖
+
+- 收藏卡：圖框改為四邊留 7%、圖片完整置中（原本偏上，部分頂端或底部被裁掉）。
+- 扭蛋小圓圈與抽獎彈窗：帽子、地毯、陶杯、星夜小屋改為置中（原本貼底）。櫃子裡仍貼齊層板。
+- 新增 `img/journey/fox-happy.webp`（640×640，約 47 KB），來源 `飾品圖片/狐狸表情/02_睜眼閃亮期待_無披風_V1.png`（1254×1254）；清除透明度低於 6 的雜點後縮小。
+
+## 給整合窗口：抽獎結果視窗新版（負責人 2026-12-08 定案）
+
+要改的是 `pages/journey.js` 的 `resultModal()` 與 `css/journey.css` 的 `.jr-prize` 樣式，美術窗口沒有改這兩個檔。
+定案內容：窄版型（430px）；「收藏」與 × 在上排，「抽到『飾品名』」置中，名字用彩虹流動字；拿掉擺放說明、圓形光暈與重複的名稱；
+開心狐狸在左下、飾品在右上（視線對到飾品）；金色按鈕取代「關閉視窗」。
+
+下面的 diff 已在副本上實測：38 項測試通過、實際抽取一次、桌面 960px 與手機 375px、按鈕會關閉視窗。減少動態效果的設定與 Safari 未驗證。
+
+```diff
+--- a/pages/journey.js
++++ b/pages/journey.js
+@@ -74,9 +74,9 @@
+ 
+ function resultModal(collectibleId) {
+   const c = COLLECTIBLES[collectibleId];
+-  modal(`抽到「${c.name}」`, tag("收藏", "gold", "sparkles"), c.slot === "fox" ? "已讓狐狸穿上。" : "已擺放到狐狸的小屋。",
+-    `<div class="jr-prize" data-collectible="${c.id}"><span class="jr-prize-halo" aria-hidden="true">${art(c.id)}</span><strong>${c.name}</strong></div>
+-     <div class="actions">${button("journey-see-room", "到我的小屋看新飾品", "gold", { glyph: "home" })}</div>`);
++  modal(`抽到『<span class="jr-prize-name">${c.name}</span>』`, tag("收藏", "gold", "sparkles"), "",
++    `<div class="jr-prize" data-collectible="${c.id}"><img class="jr-prize-fox" src="img/journey/fox-happy.webp" alt="" width="640" height="640"><span class="jr-prize-item" aria-hidden="true">${art(c.id)}</span></div>
++     <div class="actions jr-prize-actions">${button("journey-see-room", "到我的小屋看新飾品", "gold", { glyph: "home" })}</div>`);
+ }
+ 
+ function skillModal(id) {
+--- a/css/journey.css
++++ b/css/journey.css
+@@ -63,10 +63,7 @@
+ .jl-draft, .jr-draft { white-space: pre-wrap; }
+ 
+ /* 抽取結果 */
+-.jr-prize { display: grid; justify-items: center; gap: 8px; padding: 18px; }
+ /* 抽到的收藏：用和「我的收藏」同一份實物圖（art()），換新飾品不用另外維護這裡 */
+-.jr-prize-halo { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #fff2a655, #ffc85722 60%, transparent 72%); box-shadow: 0 0 36px #ffc85744; }
+-.jr-prize-halo .jl-sprite { width: 128px; }
+ 
+ /* 培訓端（淺色） */
+ .tr-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+@@ -248,3 +245,21 @@
+ .wb-saved-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+ .wb-saved-head h1 { margin: 0; font-size: 28px; }
+ .wb-table td.wb-url { word-break: break-all; font-family: ui-monospace, monospace; font-size: 12px; min-width: 260px; }
++
++/* 抽獎結果視窗：窄版型；狐狸左下抬頭看右上的飾品；只留「到我的小屋」與右上角 × */
++dialog:has(.jr-prize) { width: min(430px, calc(100vw - 32px)); max-width: 430px; }
++dialog:has(.jr-prize) .modal-head { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 12px; }
++dialog:has(.jr-prize) .modal-head > div { display: contents; }
++dialog:has(.jr-prize) .modal-head .tag { grid-column: 1; grid-row: 1; justify-self: start; margin: 0; }
++dialog:has(.jr-prize) .modal-head .close { grid-column: 2; grid-row: 1; }
++dialog:has(.jr-prize) #dialog-title { grid-column: 1 / -1; grid-row: 2; margin: 0; text-align: center; font-size: 24px; text-shadow: none; }
++.jr-prize-name { background-image: var(--text-aurora); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: text-flow 8s linear infinite; }
++@media (prefers-reduced-motion: reduce) { .jr-prize-name { animation: none; } }
++.jr-prize { position: relative; width: 100%; aspect-ratio: 547 / 370; }
++.jr-prize-fox { position: absolute; left: 1%; bottom: 0; width: 53%; height: auto; }
++.jr-prize-item { position: absolute; right: 5%; top: 5%; width: 39%; aspect-ratio: 1; display: grid; place-items: center; }
++.jr-prize-item .jl-sprite { width: 96%; }
++.jr-prize-item .jl-sprite.item img { object-position: center; }
++dialog:has(.jr-prize) .jr-prize-actions { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--glass-line, #4d3b60); }
++dialog:has(.jr-prize) .jr-prize-actions .btn { width: 100%; justify-content: center; min-height: 52px; font-size: 17px; }
++dialog:has(.jr-prize) .modal-footer { display: none; }
+```
