@@ -8,6 +8,17 @@ const FILTERS = [["all", "全部"], ["room", "小屋擺設"], ["fox", "狐狸穿
 const SLOT_NAMES = { room: "小屋擺設", fox: "狐狸穿戴", rug: "地毯", bg: "特殊背景" };
 // 已經有圖的收藏；其餘還在美術窗口製作，先顯示「圖片製作中」，也不放進小屋
 let filter = "all";
+// 換裝列：貼在小屋下面，點小圖就穿上／收起，不用往下捲。分頁狀態在重畫時保留
+const DRESS_TABS = [["fox", "穿戴"], ["room", "擺設"], ["rug", "地毯"], ["bg", "背景"]];
+let dressTab = "fox";
+document.addEventListener("click", event => {
+  const tab = event.target.closest?.("[data-dress-tab]");
+  if (!tab) return;
+  dressTab = tab.dataset.dressTab;
+  const bar = tab.closest(".mr-dress");
+  for (const t of bar.querySelectorAll("[data-dress-tab]")) t.setAttribute("aria-pressed", String(t === tab));
+  for (const list of bar.querySelectorAll("[data-dress-list]")) list.hidden = list.dataset.dressList !== dressTab;
+});
 let treeOpen = false; // 「其餘技能」展開狀態，重畫畫面時保留
 document.addEventListener("toggle", e => { if (e.target.matches?.(".mr-tree-more")) treeOpen = e.target.open; }, true);
 const TREE_SHOWN = 6; // 成果樹最多直接顯示幾個（進行中、已點亮優先），其餘收合
@@ -153,8 +164,12 @@ function parts(vm) {
       ${works}
     </section>
 `;
+  const dress = `<div class="mr-dress">
+        <div class="mr-dress-tabs" role="group" aria-label="換裝分類">${DRESS_TABS.map(([k, name]) => `<button type="button" data-dress-tab="${k}" aria-pressed="${dressTab === k}">${name}</button>`).join("")}</div>
+        ${DRESS_TABS.map(([k, name]) => { const own = collection.items.filter(i => i.slot === k && i.owned); return `<div data-dress-list="${k}"${dressTab === k ? "" : " hidden"}>${own.length ? `<ul class="mr-dress-list">${own.map(i => `<li><button type="button" class="mr-dress-item" data-action="journey-equip" data-id="${escape(i.id)}" aria-pressed="${Boolean(i.equipped)}"><span class="mr-item-art">${art(i.id)}</span><span class="mr-dress-name">${escape(i.name)}</span></button></li>`).join("")}</ul>` : `<p class="jl-muted">還沒有${name}類的收藏。</p>`}</div>`; }).join("")}
+      </div>`;
   const home = `    <section class="jl-panel mr-home" aria-labelledby="mr-house-title"><div class="mr-home-room"><div class="jl-section-title"><h2 id="mr-house-title">目前的小屋</h2><span class="jl-pill">已使用 ${equipped.length} 件</span></div>
-      ${foxRoom(tree.decorations)}<p class="mr-room-note">${roomNote}</p></div>
+      ${foxRoom(tree.decorations)}${dress}<p class="mr-room-note">${roomNote}</p></div>
       <div class="mr-milestone"><img class="mr-machine" src="gacha-machine.webp" alt="" width="900" height="900"><h3>里程碑扭蛋</h3><p class="mr-ms-status" data-eligible="${draw ? "1" : "0"}">${status}</p>
         <ol class="mr-slots" aria-label="扭蛋進度：每 15 分鐘抽 1 顆，共 12 顆">${milestone.slots.map(slotCard).join("")}</ol>
         <p class="mr-ms-meta">累計 ${milestone.totalMinutes}／${milestone.maxMinutes} 分鐘・已取得 ${progress.collection.owned}／${progress.collection.total} 件收藏<br>每 15 分鐘抽 1 顆，12 顆全抽到就集滿；另有 4 件在完成技能時直接解鎖。</p>${mAction}</div>
