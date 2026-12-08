@@ -246,3 +246,43 @@
 - 程式：`pages/my-results.js` 的 `foxRoom()`，另在模組層加一個點擊監聽（超出原分工的 `foxRoom()`／`art()`，負責人 2026-12-08 同意）；樣式在 `css/my-results.css`。
 - 系統設定「減少動態效果」時只換表情、不跳。純裝飾，只支援滑鼠與觸控，不支援鍵盤。
 - 檢查過：內建瀏覽器桌面實際點擊（開心眼 1001 毫秒後恢復）、未穿披風不觸發、38 項測試通過。手機實機、Safari、減少動態效果未驗證。
+
+## 給整合窗口：抽獎視窗「再抽下一顆」按鈕（負責人 2026-12-08 定案 A1）
+
+- 還有抽取資格時：金色「再抽下一顆（還剩 N 顆）」在上，亮紫色「到狐狸小屋看新飾品」在下。
+- 沒有剩餘資格時：維持原本只有一顆金色按鈕。
+- 按鈕帶指定的資格 id，連點不會多扣。
+- 已在 main（b6691b3）的副本驗證：38 項測試通過、連點兩下只扣 1 次、最後一顆只剩單一按鈕、看小屋按鈕會關閉視窗（內建瀏覽器 460 寬）。桌面寬度、手機實機、Safari 未驗證。
+- 套用方式：把下面的 diff 套到 `pages/journey.js` 與 `css/journey.css`。
+
+```diff
+diff --git a/css/journey.css b/css/journey.css
+index 04dcb2c..c955204 100644
+--- a/css/journey.css
++++ b/css/journey.css
+@@ -264,5 +264,7 @@ dialog:has(.jr-prize) #dialog-title { grid-column: 1 / -1; grid-row: 2; margin:
+ dialog:has(.jr-prize) .jr-prize-actions { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--glass-line, #4d3b60); }
+ dialog:has(.jr-prize) .jr-prize-actions .btn { width: 100%; justify-content: center; min-height: 52px; font-size: 17px; }
+ dialog:has(.jr-prize) .modal-footer { display: none; }
++dialog:has(.jr-prize) .jr-prize-actions { display: grid; gap: 12px; }
++dialog:has(.jr-prize) .jr-prize-actions .btn.jr-prize-room { background: linear-gradient(#8461da, #6a49bd); color: #fff; border-color: transparent; box-shadow: 0 4px 0 #46308a; }
+ .cd-row .cd-main { flex: 1 1 220px; display: grid; gap: 2px; } .cd-row .cd-main p { margin: 0; font-size: 13px; }
+ .card-page > header h1 { font-size: clamp(24px, 2.4vw, 30px); margin: 0; }
+diff --git a/pages/journey.js b/pages/journey.js
+index 26be0c7..95592ae 100644
+--- a/pages/journey.js
++++ b/pages/journey.js
+@@ -70,9 +70,11 @@ function workModal(id) {
+ 
+ function resultModal(collectibleId) {
+   const c = COLLECTIBLES[collectibleId];
++  // 還有抽取資格時，多一顆「再抽下一顆」；帶著指定的資格 id，連點不會多扣
++  const rest = state.journey.eligibilities.filter(e => !e.usedAt);
+   modal(`抽到『<span class="jr-prize-name">${c.name}</span>』`, tag("收藏", "gold", "sparkles"), "",
+     `<div class="jr-prize" data-collectible="${c.id}"><img class="jr-prize-fox" src="img/journey/fox-happy.webp" alt="" width="640" height="640"><span class="jr-prize-item" aria-hidden="true">${art(c.id)}</span></div>
+-     <div class="actions jr-prize-actions">${button("journey-see-room", "到狐狸小屋看新飾品", "gold", { glyph: "home" })}</div>`);
++     <div class="actions jr-prize-actions">${rest.length ? button("journey-draw", `再抽下一顆（還剩 ${rest.length} 顆）`, "gold", { id: rest[0].id }) + button("journey-see-room", "到狐狸小屋看新飾品", "secondary jr-prize-room", { glyph: "home" }) : button("journey-see-room", "到狐狸小屋看新飾品", "gold", { glyph: "home" })}</div>`);
+ }
+ 
+ function skillModal(id) {
+```
