@@ -1,13 +1,13 @@
 // 學習旅程：資料、規則與 view-model（純邏輯，不碰畫面，可在 node 直接測試）
 // 負責人：共用（整合窗）。另一窗的頁面只讀 selectStudentHome / selectMyResults 的輸出。
 // 任務內容來自 data/training-tasks.js（培訓單位的訓練任務試算表快照）；收藏名稱仍是示範用。
-import { SKILL_ROWS, TASK_DATA, CARD_FIELDS, WB_STEPS, WB_OPTIONS } from "./data/training-tasks.js";
+import { SKILL_ROWS, TASK_DATA, WB_STEPS, WB_OPTIONS } from "./data/training-tasks.js";
+import { skillCardOf } from "./skill-card.js";
 export { WB_OPTIONS };
 import { evaluateChecklist } from "./checks.js";
 
 export const STUDENT = { id: "student-01", name: "學員 01" };
 export const CLASS_NAME = "AI 行銷實戰班"; // Demo 班級名稱
-export { CARD_FIELDS };
 
 // 六個技能各是一個單元，學員自己選要練哪一個（不用依序）；open＝這一輪有開放練習。
 // 每個技能做一次，可選 15 或 30 分鐘版；提交後技能點亮。
@@ -85,7 +85,7 @@ export function newJourney() {
   return {
     role: null,
     done: [],                    // 第一次使用的學員：0／6，已完成的技能（單元）
-    cards: {},                   // taskId → 工作流程卡 { fields, savedAt }
+    cards: {},                   // taskId → AI Skill 卡的選填「個人化調整」{ fields:{tweak}, savedAt }；卡片本身由提交內容自動產生
     flows: {},                   // taskId → { step, minutes, fields, updatedAt }
     submissions: [],
     eligibilities: [],           // { id, milestoneId, unlockedAt, usedAt, resultId }
@@ -283,17 +283,12 @@ export function applyJourney(state, input, now = Date.now()) {
       unlockMilestones(j, now);
       return sub;
     }
-    case "journey:save-card": {
+    case "journey:save-tweak": {
       const sub = j.submissions.find(s => s.taskId === input.taskId);
-      if (!sub) throw new Error("請先提交這份練習，再整理工作流程卡。");
-      const fields = {};
-      for (const def of CARD_FIELDS) {
-        const v = text(input.fields?.[def.key], def.max);
-        if (!v) throw new Error(`請填寫「${def.label}」。`);
-        fields[def.key] = v;
-      }
-      j.cards[sub.taskId] = { fields, savedAt: now };
-      return j.cards[sub.taskId];
+      if (!sub) throw new Error("請先提交這份練習，才有 AI Skill 卡。");
+      const tweak = text(input.tweak, 200);
+      if (tweak) j.cards[sub.taskId] = { fields: { tweak }, savedAt: now }; else delete j.cards[sub.taskId];
+      return j.cards[sub.taskId] ?? null;
     }
     case "journey:draw": {
       const e = j.eligibilities.find(item => item.id === input.id);
@@ -432,7 +427,7 @@ export const BADGES = [
   { id: "first-draw", art: "open-capsule", name: "第一顆扭蛋", hint: "第一次抽扭蛋", test: j => j.eligibilities.some(e => e.usedAt) },
   { id: "collector", art: "shelf", name: "收藏過半", hint: "收藏達 8 件", test: j => j.collection.length >= 8 },
   { id: "all-collected", art: "crown", name: "全收集", hint: "16 件收藏全部集齊", test: j => j.collection.length >= Object.keys(COLLECTIBLES).length },
-  { id: "first-card", art: "step-card", name: "第一張流程卡", hint: "儲存第一張工作流程卡", test: j => Object.keys(j.cards).length >= 1 },
+  { id: "first-card", art: "step-card", name: "第一張 Skill 卡", hint: "在 AI Skill 卡寫下一行個人化調整", test: j => Object.values(j.cards).some(c => c.fields?.tweak) },
 ];
 function recordsOf(j) {
   const subs = j.submissions.map(s => ({ at: iso(s.submittedAt), time: s.submittedAt, text: `提交 Skill：${s.title}（${s.minutes} 分鐘版）` }));
@@ -482,7 +477,7 @@ export function selectMyResults(state) {
     impact: impactOf(j),
     badges: BADGES.map(({ id, art, name, hint, test }) => ({ id, art: art ?? id, name, hint, earned: Boolean(test(j)) })),
     records: recordsOf(j),
-    cards: Object.entries(j.cards).map(([taskId, c]) => ({ taskId, name: c.fields.name, code: c.fields.source, savedAt: iso(c.savedAt) })),
+    cards: skillCardsOf(j).map(c => ({ taskId: c.taskId, name: c.name, code: c.code, rows: c.rows, steps: c.steps, tweak: c.tweak })),
     practice: practiceOf(j),
     currentTaskId: currentTaskId(j),
   };
@@ -525,11 +520,20 @@ export function selectTrainerWorks(state) {
   };
 }
 
+// 每個技能取分鐘數最多的那一份提交來產生 AI Skill 卡
+export const latestSub = (j, taskId) => [...j.submissions.filter(s => s.taskId === taskId)].sort((a, b) => b.minutes - a.minutes)[0];
+export function skillCardsOf(j) {
+  return Object.keys(TASKS).sort().map(id => latestSub(j, id)).filter(Boolean).map(sub => skillCardOf(sub, j.cards[sub.taskId]?.fields?.tweak));
+}
+export function skillCardFor(state, taskId) {
+  const j = normalizeJourney(state), sub = latestSub(j, taskId);
+  return sub ? { ...skillCardOf(sub, j.cards[taskId]?.fields?.tweak), submissionId: sub.id } : null;
+}
 export function workDetail(state, id) {
   const j = normalizeJourney(state);
   const s = j.submissions.find(item => item.id === id);
   if (!s) return null;
-  return { ...briefSub(s, true), taskId: s.taskId, studentName: STUDENT.name, minutes: s.minutes, fields: s.fields, checks: s.checks ?? [], card: j.cards[s.taskId] ? { ...j.cards[s.taskId].fields, savedAt: iso(j.cards[s.taskId].savedAt) } : null };
+  return { ...briefSub(s, true), taskId: s.taskId, studentName: STUDENT.name, minutes: s.minutes, fields: s.fields, checks: s.checks ?? [], card: (() => { const c = skillCardOf(latestSub(j, s.taskId), j.cards[s.taskId]?.fields?.tweak); return { taskId: c.taskId, name: c.name, code: c.code, rows: c.rows, steps: c.steps, tweak: c.tweak }; })() };
 }
 
 // 這個技能的下一步：可開始／可繼續／這一輪未開放／已完成（與學員首頁用同一套單元狀態）

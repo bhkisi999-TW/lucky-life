@@ -97,21 +97,20 @@ function foxRoom(decorations) {
   </div>`;
 }
 
-const workCard = (s, cardIds = new Set()) => `<li class="mr-work" data-work="${escape(s.id)}"><span class="jl-icon-box" aria-hidden="true">${icon("list")}</span>
+const workCard = s => `<li class="mr-work" data-work="${escape(s.id)}"><span class="jl-icon-box" aria-hidden="true">${icon("list")}</span>
   <div class="mr-work-copy"><div class="mr-work-top"><h3>${escape(s.title)}</h3><span class="jl-pill">${escape(s.skillName)}・${s.minutes} 分鐘版</span></div>
   ${s.summary ? `<p>${escape(s.summary)}</p>` : `<p class="mr-work-none">查看完整練習內容</p>`}
   <div class="mr-work-meta"><span class="jl-status">${icon("check")}已提交</span><time datetime="${escape(s.submittedAt)}">${fmtDate.format(new Date(s.submittedAt))}</time></div></div>
-  <div class="mr-work-actions">${button("journey-view-work", "查看作品", "secondary", { id: escape(s.id) })}${button("journey-card", cardIds.has(s.taskId) ? "查看流程卡" : "整理成工作流程卡", "ghost", { id: escape(s.taskId) })}</div></li>`;
+  <div class="mr-work-actions">${button("journey-view-work", "查看作品", "secondary", { id: escape(s.id) })}${button("journey-card", "查看 AI Skill 卡", "ghost", { id: escape(s.taskId) })}</div></li>`;
 
 function parts(vm) {
   const { submissions, tree, collection, eligibility, progress, milestone, practice, impact: im, badges, records } = vm;
   const draw = eligibility.items.find(e => !e.used);
   const equipped = tree.decorations.filter(d => d.equipped);
   const recent = submissions.slice(0, 3), older = submissions.slice(3);
-  const cardIds = new Set(vm.cards.map(c => c.taskId));
   const go = button(practice.status === "in-progress" ? "journey-continue" : "journey-start", practice.status === "in-progress" ? "繼續練習" : "開始練習", "primary", { id: escape(practice.taskId) });
   const works = submissions.length
-    ? `<ul class="mr-works">${recent.map(w => workCard(w, cardIds)).join("")}</ul>${older.length ? `<details class="mr-more"><summary>查看全部作品（${submissions.length} 份）</summary><ul class="mr-works">${older.map(w => workCard(w, cardIds)).join("")}</ul></details>` : ""}`
+    ? `<ul class="mr-works">${recent.map(w => workCard(w)).join("")}</ul>${older.length ? `<details class="mr-more"><summary>查看全部作品（${submissions.length} 份）</summary><ul class="mr-works">${older.map(w => workCard(w)).join("")}</ul></details>` : ""}`
     : `<div class="mr-empty"><span class="jl-icon-box" aria-hidden="true">${icon("list")}</span><div><h3>完成並提交第一份練習後，作品會出現在這裡</h3><p>從一個工作情境開始，留下你的第一份成果。</p></div>${go}</div>`;
   const sorted = [...collection.items].sort((a, b) => Number(b.owned) - Number(a.owned)); // 已取得的排前面
   const items = sorted.map(i => `<li class="mr-item ${i.owned ? "owned" : "unowned"}" data-collectible="${escape(i.id)}"${filter !== "all" && i.slot !== filter ? " hidden" : ""}>
@@ -161,8 +160,8 @@ function parts(vm) {
         <p class="mr-ms-meta">累計 ${milestone.totalMinutes}／${milestone.maxMinutes} 分鐘・已取得 ${progress.collection.owned}／${progress.collection.total} 件收藏<br>每 15 分鐘抽 1 顆，12 顆全抽到就集滿；另有 4 件在完成技能時直接解鎖。</p>${mAction}</div>
     </section>
 `;
-  const cards = `    ${vm.cards.length ? `<section class="jl-panel mr-cards" aria-labelledby="mr-cards-title"><div class="jl-section-title"><h2 id="mr-cards-title">我的工作流程卡</h2><span class="jl-muted">${vm.cards.length} 張</span></div>
-      <ul class="mr-card-list">${vm.cards.map(c => `<li class="mr-card" data-card="${escape(c.taskId)}"><span class="jl-pill">${escape(c.code)}</span><strong>${escape(c.name)}</strong>${button("journey-card", "查看或修改", "secondary", { id: escape(c.taskId) })}</li>`).join("")}</ul></section>` : ""}
+  const cards = `    ${vm.cards.length ? `<section class="jl-panel mr-cards" aria-labelledby="mr-cards-title"><div class="jl-section-title"><h2 id="mr-cards-title">我的 AI Skill 卡</h2><span class="jl-muted">${vm.cards.length} 張</span></div>
+      <ul class="mr-card-list">${vm.cards.map(c => `<li class="mr-card" data-card="${escape(c.taskId)}"><span class="jl-pill">${escape(c.code)}</span><strong>${escape(c.name)}</strong>${button("journey-card", "查看 Skill 卡", "secondary", { id: escape(c.taskId) })}</li>`).join("")}</ul></section>` : ""}
 `;
   const coll = `    <section class="mr-collection" aria-labelledby="mr-collection-title"><div class="jl-section-title"><div><h2 id="mr-collection-title">我的收藏 <span class="mr-count">${collection.ownedCount}／${collection.total}</span></h2><p class="jl-muted">在這裡查看、擺放或收起收藏；抽取請到上方「里程碑扭蛋」。</p></div></div>
       <div class="mr-filter" role="group" aria-label="收藏分類">${FILTERS.map(([k, name]) => `<button type="button" data-action="journey-collection-filter" data-id="${k}" aria-pressed="${filter === k}">${name} ${k === "all" ? collection.items.length : collection.items.filter(i => i.slot === k).length}</button>`).join("")}</div>

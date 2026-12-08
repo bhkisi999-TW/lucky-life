@@ -294,3 +294,64 @@ dialog:has(.jr-prize) .jr-prize-actions .btn.jr-prize-room { background: linear-
 
 dialog #dialog-title, dialog h2 { text-wrap: balance; }
 @media (max-width: 360px) { #main-nav a { font-size: 11px; padding-inline: 3px; letter-spacing: 0; } }
+
+/* AI Skill 卡 */
+.jl-student .sk-card h2 { font-size: 1rem; margin: 1.1rem 0 .4rem; }
+.jl-student .sk-name { font-size: 1.1rem; }
+.jl-student .sk-rows { display: grid; grid-template-columns: 5.5em 1fr; gap: .45rem .9rem; margin: 0; }
+.jl-student .sk-rows dt { font-weight: 700; color: var(--jl-accent, #6b4fd1); }
+.jl-student .sk-rows dd { margin: 0; overflow-wrap: anywhere; }
+.jl-student .sk-steps { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; margin: 0; padding: 0; }
+.jl-student .sk-steps li { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .75rem .3rem .35rem; border-radius: 999px; background: rgba(120, 100, 220, .14); }
+.jl-student .sk-steps li span { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #6b4fd1; color: #fff; font-size: .8rem; font-weight: 700; }
+.jl-student .sk-card textarea { width: 100%; box-sizing: border-box; }
+@media (max-width: 520px) { .jl-student .sk-rows { grid-template-columns: 1fr; gap: .1rem; } .jl-student .sk-rows dd { margin-bottom: .5rem; } }
+
+/* 檢視作品視窗：分頁 */
+#dialog-title:focus { outline: none; }
+.jr-work .jr-tabs { display: flex; gap: 4px; margin: 4px 0 12px; border-bottom: 1px solid rgba(255, 255, 255, .22); }
+.jr-work .jr-tab { appearance: none; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 10px 10px 0 0; cursor: pointer; opacity: .75; min-height: 40px; }
+.jr-work .jr-tab[aria-selected="true"] { opacity: 1; font-weight: 700; box-shadow: inset 0 -3px 0 #ffb84d; }
+.jr-work .jr-panel[hidden] { display: none; }
+.jr-work .sk-rows { display: grid; grid-template-columns: 5em 1fr; gap: .4rem .9rem; margin: 0; }
+.jr-work .sk-rows dt { margin: 0; }
+.jr-work h3 { font-size: 15px; margin: 14px 0 6px; }
+.jr-work .sk-steps { display: flex; flex-wrap: wrap; gap: .45rem; list-style: none; margin: 0; padding: 0; }
+.jr-work .sk-steps li { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .7rem .25rem .3rem; border-radius: 999px; background: rgba(255, 255, 255, .1); font-size: 13px; }
+.jr-work .sk-steps li span { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #ffb84d; color: #222; font-size: .78rem; font-weight: 700; }
+@media (max-width: 520px) { .jr-work .sk-rows { grid-template-columns: 1fr; gap: .1rem; } .jr-work .sk-rows dd { margin-bottom: .45rem; } .jr-work .jr-tab { padding: 8px 9px; font-size: 13px; } }
+
+
+/* 檢視作品視窗：象牙暖灰（只改這個視窗） */
+dialog:has(.jr-work) { background: linear-gradient(#fbf8f3, #f1ebe1); color: #33302b; border-color: #d9d0c0; box-shadow: 0 24px 60px rgba(40, 32, 20, .30); }
+dialog:has(.jr-work) :is(h2, h3, p, dd, li, label, .jr-answers dd) { color: #33302b; text-shadow: none; }
+dialog:has(.jr-work) :is(.hint, .modal-head p) { color: #7a7266; }
+dialog:has(.jr-work) .modal-head .tag { background: #fff; color: #33302b; border-color: #d9d0c0; }
+dialog:has(.jr-work) .close { background: #fff; color: #33302b; border-color: #d9d0c0; }
+dialog:has(.jr-work) .modal-footer .btn, dialog:has(.jr-work) .modal-footer .btn.secondary { background: #fff !important; color: #33302b !important; border: 1px solid #d9d0c0 !important; }
+dialog:has(.jr-work) .modal-status { color: #33302b; }
+.jr-work .jr-tabs { border-bottom-color: #d9d0c0; }
+.jr-work .jr-tab { color: #33302b; }
+.jr-work .jr-tab[aria-selected="true"] { box-shadow: inset 0 -3px 0 #c27a3d; }
+.jr-work dt, .jr-work .sk-rows dt { color: #8a5a2b; }
+.jr-work .sk-steps li { background: #eee3d0; color: #33302b; }
+.jr-work .sk-steps li span { background: #c27a3d; color: #fff; }
+.jr-work .actions .btn.primary { background: #c27a3d; color: #fff; border-color: transparent; box-shadow: 0 3px 0 #9a5a24; }
+.jr-work .actions .btn.secondary { background: #fff; color: #33302b; border: 1px solid #d9d0c0; }
+dialog:has(.jr-work) .fl-cl-mark { color: inherit; }
+dialog:has(.jr-work) .fl-cl.pass .fl-cl-mark { color: #426544; }
+dialog:has(.jr-work) :is(.fl-cl.warn, .fl-cl.self) .fl-cl-mark { color: #8a5a2b; }
+dialog:has(.jr-work) .fl-cl.self { background: #fff; border-color: #d9d0c0; }
+.jr-work .jr-tab:focus-visible { outline: 2px solid #c27a3d; outline-offset: -2px; }
+dialog:has(.jr-work) .fl-cl { background: #fff; border-color: #d9d0c0; color: #33302b; }
+dialog:has(.jr-work) .fl-cl.pass { background: #eef4ea; border-color: #bfd3b3; }
+dialog:has(.jr-work) .fl-cl.warn { background: #fbf1df; border-color: #e0c48f; }
+dialog:has(.jr-work) .fl-cl.self { background: #fff; border-style: dashed; border-color: #d9d0c0; }
+dialog:has(.jr-work) .fl-cl.pass .fl-cl-mark { color: #40663a; }
+dialog:has(.jr-work) .fl-cl ul { color: #8a5a2b; }
+dialog:has(.jr-work) .modal-head .tag { background: #fff; }
+/* 驗收卡：象牙底＋左側色條（和視窗同色系，不再是整塊淺綠） */
+dialog:has(.jr-work) .fl-cl { background: #fffdf9; border: 1px solid #e4dccd; border-left-width: 5px; border-radius: 10px; }
+dialog:has(.jr-work) .fl-cl.pass { background: #fffdf9; border-color: #e4dccd; border-left-color: #6aa56f; }
+dialog:has(.jr-work) .fl-cl.warn { background: #fffaf0; border-color: #e4dccd; border-left-color: #d9962f; }
+dialog:has(.jr-work) .fl-cl.self { background: #f7f2e9; border: 1px dashed #cdbfa6; border-left: 5px solid #c27a3d; }

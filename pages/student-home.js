@@ -37,11 +37,11 @@ export function studentHomeView(vm) {
   }).join("");
   return `<div class="student-home jl-student jl-side jl-aurora">
     <div class="jl-context"><span>${escape(vm.className)}</span><span class="jl-demo">示範學習空間 · ${escape(student.name)}</span></div>
-    <header class="sh-welcome"><div><h1>今天，練習一件工作。</h1><p>每次練習，留下一份自己的成果。</p></div>
+    <header class="sh-welcome"><div><h1>今天，練習一件工作。</h1><p><span class="nb">每次練習，</span><span class="nb">留下一份自己的成果。</span></p></div>
       <div class="sh-welcome-art" aria-hidden="true"><img class="sh-capsule" src="img/gacha/ball-star.webp" width="110" height="110" alt=""><span class="sh-fox"><img src="img/mascot/lucky-fox-draw.png" alt="" width="740" height="400"></span></div>
     </header>
     <section class="sh-resume jl-panel" aria-labelledby="sh-practice-title"><span class="jl-icon-box" aria-hidden="true">${icon(submitted ? "check" : "list")}</span>
-      <div class="sh-resume-copy"><p class="jl-overline">${status}</p><h2 id="sh-practice-title">${submitted ? "做得好，作品都留在「我的成果」" : escape(practice.title)}</h2><p>${description}</p>${versionLines}</div>${action}
+      <div class="sh-resume-copy"><p class="jl-overline">${status}</p><h2 id="sh-practice-title">${submitted ? "<span class=\"nb\">做得好，</span><span class=\"nb\">作品都留在「我的成果」</span>" : escape(practice.title)}</h2><p>${description}</p>${versionLines}</div>${action}
     </section>
     <div class="sh-dashboard"><section class="jl-panel sh-learning" aria-labelledby="sh-units-title">
       <div class="jl-section-title"><h2 id="sh-units-title">我的學習單元</h2><span class="jl-pill">${escape(track.title)}</span></div>
