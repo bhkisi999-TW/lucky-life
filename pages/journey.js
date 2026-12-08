@@ -9,7 +9,7 @@ import {
   registerPage, registerActions, registerNav, setDefaultView, setDrawing, render,
 } from "../core.js";
 import { studentHomeView } from "./student-home.js";
-import { myResultsView, setCollectionFilter, art } from "./my-results.js";
+import { myResultsView, foxHouseView, setCollectionFilter, art } from "./my-results.js";
 import "./identity.js";
 import "./scenario.js";
 import "./flow.js";
@@ -23,6 +23,7 @@ const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 setDefaultView("identity");
 registerPage("student-home", guard("student", () => studentHomeView(selectStudentHome(state))));
 registerPage("my-results", guard("student", () => myResultsView(selectMyResults(state))));
+registerPage("fox-house", guard("student", () => foxHouseView(selectMyResults(state))));
 
 // [網址, 名稱, 圖示, 對應頁面]；工作情境與流程卡會帶到「目前該做的練習」
 const NAV = {
@@ -38,6 +39,7 @@ const NAV = {
       ["student-home", "學員首頁", "sparkles", "student-home"],
       [`scenario-${cur}`, "工作情境", "calendar", "scenario"],
       ["my-results", "我的成果", "book", "my-results"],
+      ["fox-house", "狐狸小屋", "home", "fox-house"],
       [`${tgtEntry}-${tgt}`, "工作流程卡", "list", tgtEntry],
     ];
   },
@@ -76,7 +78,7 @@ function resultModal(collectibleId) {
   const c = COLLECTIBLES[collectibleId];
   modal(`抽到「${c.name}」`, tag("收藏", "gold", "sparkles"), c.slot === "fox" ? "已讓狐狸穿上。" : "已擺放到狐狸的小屋。",
     `<div class="jr-prize" data-collectible="${c.id}"><span class="jr-prize-halo" aria-hidden="true">${art(c.id)}</span><strong>${c.name}</strong></div>
-     <div class="actions">${button("journey-see-room", "到我的小屋看新飾品", "gold", { glyph: "home" })}</div>`);
+     <div class="actions">${button("journey-see-room", "到狐狸小屋看新飾品", "gold", { glyph: "home" })}</div>`);
 }
 
 function skillModal(id) {
@@ -112,10 +114,10 @@ async function draw(id) {
   resultModal(result.collectibleId);
 }
 
-// 關閉抽取結果後，前往（或停留在）我的成果，並平滑捲動到「狐狸的小屋」
+// 關閉抽取結果後，前往（或停留在）狐狸小屋，並平滑捲動到小屋畫面
 function seeRoom() {
   if (dialog.open) dialog.close();
-  if (location.hash.slice(1) !== "my-results") go("my-results");
+  if (location.hash.slice(1) !== "fox-house") go("fox-house");
   let tries = 0;
   const tick = () => {
     const h = document.querySelector("#mr-house-title");
@@ -148,8 +150,8 @@ registerActions({
 // ---------------------------------------------------------------- 驗收工具（只在示範預覽，開關在 demo-config.js）
 const PRESET_INFO = {
   zero: ["清除本次示範", "回到第一次使用的學員：沒有進度、作品、收藏，也沒有抽取資格。", "student-home", "已清除，回到 0／6，第一次使用的狀態。"],
-  collected: ["載入全收集示範", "六個技能都已提交 30 分鐘版，累計 180 分鐘，12 次抽取都已抽完，16 件收藏全部到手。用來檢查小屋、收藏頁與全部飾品的完整樣子。", "my-results", "已載入全收集示範：6 份作品、16 件收藏全部到手。"],
-  tester: ["載入預期成果示範", "六個技能都已提交 30 分鐘版，累計 180 分鐘，12 次抽取都還沒抽，已解鎖觀察盆栽、兩張地毯與星夜小屋。可以直接看成果、抽取、擺放收藏，再用右上角切到培訓端看六份作品。", "my-results", "已載入預期成果：6 份作品、12 次抽取尚未使用。"],
+  collected: ["載入全收集示範", "六個技能都已提交 30 分鐘版，累計 180 分鐘，12 次抽取都已抽完，16 件收藏全部到手。用來檢查小屋、收藏頁與全部飾品的完整樣子。", "fox-house", "已載入全收集示範：6 份作品、16 件收藏全部到手。"],
+  tester: ["載入預期成果示範", "六個技能都已提交 30 分鐘版，累計 180 分鐘，12 次抽取都還沒抽，已解鎖觀察盆栽、兩張地毯與星夜小屋。可以直接看成果、抽取、擺放收藏，再用右上角切到培訓端看六份作品。", "fox-house", "已載入預期成果：6 份作品、12 次抽取尚未使用。"],
 };
 const hasProgress = j => Boolean(j.done.length || j.submissions.length || j.collection.length || j.eligibilities.length || Object.keys(j.flows).length);
 

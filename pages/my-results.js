@@ -91,7 +91,7 @@ const workCard = s => `<li class="mr-work" data-work="${escape(s.id)}"><span cla
   <div class="mr-work-meta"><span class="jl-status">${icon("check")}已提交</span><time datetime="${escape(s.submittedAt)}">${fmtDate.format(new Date(s.submittedAt))}</time></div></div>
   ${button("journey-view-work", "查看作品", "secondary", { id: escape(s.id) })}</li>`;
 
-export function myResultsView(vm) {
+function parts(vm) {
   const { submissions, tree, collection, eligibility, progress, milestone, practice, impact: im, badges, records } = vm;
   const draw = eligibility.items.find(e => !e.used);
   const equipped = tree.decorations.filter(d => d.equipped);
@@ -128,31 +128,55 @@ export function myResultsView(vm) {
     <details class="mr-fold"><summary>成就徽章（${earnedBadges}／${badges.length}）</summary><ul class="mr-badges">${badges.map(b => `<li class="mr-badge${b.earned ? " on" : ""}"><span class="mr-badge-art" aria-hidden="true"><img src="img/badges/badge-${escape(b.id)}${b.earned ? "" : "-locked"}.png" alt="" width="512" height="512"></span><strong>${escape(b.name)}</strong><small>${b.earned ? "已達成" : escape(b.hint)}</small></li>`).join("")}</ul></details>
     <details class="mr-fold"><summary>使用紀錄（${records.length} 筆）</summary>${records.length ? `<ul class="mr-records">${records.map(r => `<li><time datetime="${escape(r.at)}">${fmtDate.format(new Date(r.at))}</time><span>${escape(r.text)}</span></li>`).join("")}</ul>` : '<p class="jl-muted">還沒有紀錄。</p>'}</details>
   </section>`;
-  return `<div class="my-results jl-student jl-side">
-    <div class="jl-context"><span>${escape(vm.className)}</span><span class="jl-demo">示範學習空間 · 學員 01</span></div>
-    <header class="mr-heading"><div><h1>我的成果</h1><p>做過的練習，成為看得見的成長。</p></div>${link("student-home", "回學員首頁", "text")}</header>
-    ${impact}
-    <div class="mr-top"><section class="jl-panel mr-tree-panel" aria-labelledby="mr-tree-title"><div class="jl-section-title"><h2 id="mr-tree-title">成果樹</h2></div>
+  const top = `    <div class="mr-top"><section class="jl-panel mr-tree-panel" aria-labelledby="mr-tree-title"><div class="jl-section-title"><h2 id="mr-tree-title">成果樹</h2></div>
       <ul class="mr-progress" aria-label="三種進度">
         <li class="p-skills"><strong>${progress.skills.lit}／${progress.skills.total}</strong>已點亮技能</li>
         <li class="p-units"><strong>${progress.minutes.total}</strong>練習分鐘</li>
         <li class="p-items"><strong>${progress.collection.owned}／${progress.collection.total}</strong>已取得收藏</li></ul>
+      <p class="mr-house-link">${link("fox-house", `到狐狸小屋布置收藏（${progress.collection.owned}／${progress.collection.total}）`, "text")}</p>
       ${treeView(tree.nodes)}
     </section>
     <section class="jl-panel mr-works-panel" aria-labelledby="mr-works-title"><div class="jl-section-title"><h2 id="mr-works-title">最近提交的作品</h2><span class="jl-muted">${submissions.length} 份作品</span></div>
       ${works}
     </section></div>
-    <section class="jl-panel mr-home" aria-labelledby="mr-house-title"><div class="mr-home-room"><div class="jl-section-title"><h2 id="mr-house-title">狐狸的小屋</h2><span class="jl-pill">已使用 ${equipped.length} 件</span></div>
+`;
+  const home = `    <section class="jl-panel mr-home" aria-labelledby="mr-house-title"><div class="mr-home-room"><div class="jl-section-title"><h2 id="mr-house-title">目前的小屋</h2><span class="jl-pill">已使用 ${equipped.length} 件</span></div>
       ${foxRoom(tree.decorations)}<p class="mr-room-note">${roomNote}</p></div>
       <div class="mr-milestone"><img class="mr-machine" src="gacha-machine.webp" alt="" width="900" height="900"><h3>里程碑扭蛋</h3><p class="mr-ms-status" data-eligible="${draw ? "1" : "0"}">${status}</p>
         <ol class="mr-slots" aria-label="扭蛋進度：每 15 分鐘抽 1 顆，共 12 顆">${milestone.slots.map(slotCard).join("")}</ol>
         <p class="mr-ms-meta">累計 ${milestone.totalMinutes}／${milestone.maxMinutes} 分鐘・已取得 ${progress.collection.owned}／${progress.collection.total} 件收藏<br>每 15 分鐘抽 1 顆，12 顆全抽到就集滿；另有 4 件在完成技能時直接解鎖。</p>${mAction}</div>
     </section>
-    ${vm.cards.length ? `<section class="jl-panel mr-cards" aria-labelledby="mr-cards-title"><div class="jl-section-title"><h2 id="mr-cards-title">我的工作流程卡</h2><span class="jl-muted">${vm.cards.length} 張</span></div>
+`;
+  const cards = `    ${vm.cards.length ? `<section class="jl-panel mr-cards" aria-labelledby="mr-cards-title"><div class="jl-section-title"><h2 id="mr-cards-title">我的工作流程卡</h2><span class="jl-muted">${vm.cards.length} 張</span></div>
       <ul class="mr-card-list">${vm.cards.map(c => `<li class="mr-card" data-card="${escape(c.taskId)}"><span class="jl-pill">${escape(c.code)}</span><strong>${escape(c.name)}</strong>${button("journey-card", "查看或修改", "secondary", { id: escape(c.taskId) })}</li>`).join("")}</ul></section>` : ""}
-    <section class="mr-collection" aria-labelledby="mr-collection-title"><div class="jl-section-title"><div><h2 id="mr-collection-title">我的收藏 <span class="mr-count">${collection.ownedCount}／${collection.total}</span></h2><p class="jl-muted">在這裡查看、擺放或收起收藏；抽取請到上方「里程碑扭蛋」。</p></div></div>
+`;
+  const coll = `    <section class="mr-collection" aria-labelledby="mr-collection-title"><div class="jl-section-title"><div><h2 id="mr-collection-title">我的收藏 <span class="mr-count">${collection.ownedCount}／${collection.total}</span></h2><p class="jl-muted">在這裡查看、擺放或收起收藏；抽取請到上方「里程碑扭蛋」。</p></div></div>
       <div class="mr-filter" role="group" aria-label="收藏分類">${FILTERS.map(([k, name]) => `<button type="button" data-action="journey-collection-filter" data-id="${k}" aria-pressed="${filter === k}">${name} ${k === "all" ? collection.items.length : collection.items.filter(i => i.slot === k).length}</button>`).join("")}</div>
       <ul class="mr-items">${items}</ul>
     </section>
+`;
+  const ctx = `<div class="jl-context"><span>${escape(vm.className)}</span><span class="jl-demo">示範學習空間 · 學員 01</span></div>`;
+  return { ctx, impact, top, home, cards, coll };
+}
+
+export function myResultsView(vm) {
+  const x = parts(vm);
+  return `<div class="my-results jl-student jl-side">
+    ${x.ctx}
+    <header class="mr-heading"><div><h1>我的成果</h1><p>做過的練習，成為看得見的成長。</p></div>${link("student-home", "回學員首頁", "text")}</header>
+    ${x.impact}
+    ${x.top}
+    ${x.cards}
+  </div>`;
+}
+
+// 狐狸小屋：小屋、里程碑扭蛋、收藏（單欄由上往下），從「我的成果」拆出來獨立成頁
+export function foxHouseView(vm) {
+  const x = parts(vm);
+  return `<div class="my-results fox-house jl-student jl-side">
+    ${x.ctx}
+    <header class="mr-heading"><div><h1>狐狸小屋</h1><p>用練習得到的收藏，布置狐狸的小屋。</p></div>${link("student-home", "回學員首頁", "text")}</header>
+    ${x.home}
+    ${x.coll}
   </div>`;
 }

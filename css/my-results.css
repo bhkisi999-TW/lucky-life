@@ -236,3 +236,13 @@
 .mr-records li { display: flex; gap: 14px; font-size: 14px; }
 .mr-records time { color: var(--muted); flex: 0 0 auto; }
 @media (max-width: 640px) { .mr-records li { flex-direction: column; gap: 0; } }
+
+/* 狐狸小屋頁：寬螢幕也維持單欄（小屋在上，扭蛋在下） */
+.mr-house-link { margin: -2px 0 10px; }
+.mr-house-link .btn { padding-left: 0; }
+@media (min-width: 1500px) {
+  .fox-house .mr-home { grid-template-columns: 1fr; }
+  .fox-house .mr-milestone { display: grid; grid-template-columns: minmax(170px, 210px) minmax(0, 1fr); column-gap: 28px; row-gap: 8px; text-align: center; justify-items: stretch; align-content: center; }
+  .fox-house .mr-milestone > .mr-machine { grid-column: 1; grid-row: 1 / span 5; align-self: center; justify-self: center; width: 100%; }
+  .fox-house .mr-milestone > :not(.mr-machine) { grid-column: 2; }
+}
