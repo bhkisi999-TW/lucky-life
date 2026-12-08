@@ -172,9 +172,9 @@ registerActions({
 
 // ---------------------------------------------------------------- 驗收工具（只在示範預覽，開關在 demo-config.js）
 const PRESET_INFO = {
-  zero: ["清除本次示範", "回到第一次使用的學員：沒有進度、作品、收藏，也沒有抽取資格。", "student-home", "已清除，回到 0／6，第一次使用的狀態。"],
+  zero: ["清除本次示範", "回到第一次使用的學員：沒有進度、作品、收藏，也沒有抽取資格。", null, "已清除，回到 0／6，第一次使用的狀態。"],
   collected: ["載入全收集示範", "六個技能都已提交 30 分鐘版，累計 180 分鐘，12 次抽取都已抽完，16 件收藏全部到手。用來檢查小屋、收藏頁與全部飾品的完整樣子。", "fox-house", "已載入全收集示範：6 份作品、16 件收藏全部到手。"],
-  tester: ["載入預期成果示範", "六個技能都已提交 30 分鐘版，累計 180 分鐘，12 次抽取都還沒抽，已解鎖觀察盆栽、兩張地毯與星夜小屋。可以直接看成果、抽取、擺放收藏，再用右上角切到培訓端看六份作品。", "fox-house", "已載入預期成果：6 份作品、12 次抽取尚未使用。"],
+  tester: ["載入預期成果示範", "六個技能都已提交 30 分鐘版，累計 180 分鐘，12 次抽取都還沒抽，已解鎖觀察盆栽、兩張地毯與星夜小屋。可以直接看成果、抽取、擺放收藏，再用右上角切到培訓端看六份作品。", null, "已載入預期成果：6 份作品、12 次抽取尚未使用。"],
 };
 const hasProgress = j => Boolean(j.done.length || j.submissions.length || j.collection.length || j.eligibilities.length || Object.keys(j.flows).length);
 
@@ -184,10 +184,12 @@ function confirmPreset(name) {
      <div class="actions">${button("journey-preset-confirm", name === "zero" ? "確認清除" : "確定載入", "primary", { id: name })}${button("close", "取消", "ghost")}</div>`);
 }
 async function applyPreset(name) {
+  // 只有「全收集示範」要帶去狐狸小屋（切到學員身分）；其他示範載入後留在原本的頁面與身分，只更新數字
+  const target = PRESET_INFO[name][2];
   await mutate({ type: "journey:preset", name });
-  await mutate({ type: "journey:role", role: "student" });
+  if (target) await mutate({ type: "journey:role", role: "student" });
   dialog.close();
-  go(PRESET_INFO[name][2]);
+  if (target) go(target);
   say(PRESET_INFO[name][3]);
 }
 if (DEMO_TOOLS) document.querySelectorAll("[data-demo-tool]").forEach(el => { el.hidden = false; });

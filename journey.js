@@ -511,6 +511,48 @@ export function selectTrainerOverview(state) {
   };
 }
 
+// 培訓成效儀表板：只用這個瀏覽器裡「學員 01」真實留下的紀錄（提交、分鐘版、自動檢查結果）。
+// 示範名單（學員 02～04）只有人數，沒有任何作品細節，不納入；沒有的資料一律回傳 null，畫面顯示「尚無資料」。
+export function selectTrainerDashboard(state) {
+  const j = normalizeJourney(state);
+  const units = TRACK.units.filter(u => u.open);
+  const skills = units.map(u => {
+    const subs = subsOf(j, u.taskId);
+    const checks = subs.flatMap(x => x.checks ?? []);
+    const count = st => checks.filter(c => c.status === st).length;
+    return {
+      id: u.id, code: SKILLS[u.skillId].code, name: u.title,
+      started: subs.length > 0 || Boolean(j.flows[u.taskId]), submitted: subs.length > 0, lit: j.done.includes(u.id),
+      has15: subs.some(x => Number(x.minutes) === 15), has30: subs.some(x => Number(x.minutes) === 30),
+      minutes: Math.min(subs.reduce((a, x) => a + (Number(x.minutes) || 0), 0), GACHA.perSkillMax),
+      pass: count("pass"), warn: count("warn"), self: count("self"),
+    };
+  });
+  const sum = k => skills.reduce((a, x) => a + x[k], 0);
+  const n = f => skills.filter(f).length;
+  const total = skills.length;
+  const auto = sum("pass") + sum("warn");
+  // 前後工時：只用學員自己填的「原本需要」與「AI 協作後預估」分鐘（尚未經培訓單位驗證）；兩個都有填的作品才計入，負節省保留
+  const work = j.submissions.map(x => ({ id: x.id, code: x.code, title: x.title, skillId: x.skillId, before: Number(x.fields?.before), after: Number(x.fields?.after) }))
+    .filter(r => r.before > 0 && r.after >= 0 && Number.isFinite(r.after));
+  const beforeSum = work.reduce((a, r) => a + r.before, 0);
+  const savedMin = work.reduce((a, r) => a + (r.before - r.after), 0);
+  const timed = new Set(work.map(r => r.skillId));
+  for (const k of skills) k.timed = timed.has(units.find(u => u.id === k.id).skillId);
+  return {
+    className: CLASS_NAME, student: STUDENT.name, total, skills, work,
+    totals: {
+      savedMin, beforeSum, saveRate: beforeSum ? Math.round(savedMin / beforeSum * 1000) / 10 : null, timed: skills.filter(k => k.timed).length,
+      lit: n(x => x.lit), submitted: n(x => x.submitted), started: n(x => x.started), upgraded: n(x => x.has30),
+      allClear: n(x => x.submitted && x.warn === 0),
+      works: j.submissions.length,
+      minutes: skills.reduce((a, x) => a + x.minutes, 0), maxMinutes: total * GACHA.perSkillMax,
+      pass: sum("pass"), warn: sum("warn"), self: sum("self"),
+      autoPassRate: auto ? Math.round(sum("pass") / auto * 100) : null,
+    },
+  };
+}
+
 export function selectTrainerWorks(state) {
   const j = normalizeJourney(state);
   return {

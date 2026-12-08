@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newState, apply } from "../model.js";
-import { selectStudentHome, selectMyResults, selectTrainerOverview, selectTrainerWorks, workDetail, skillDetail, stepsOf, entryOf, demoOf, checklistOf, normalizeJourney, SKILLS, COLLECTIBLES, TASKS, TRACK, skillCardFor } from "../journey.js";
+import { selectStudentHome, selectMyResults, selectTrainerOverview, selectTrainerDashboard, selectTrainerWorks, workDetail, skillDetail, stepsOf, entryOf, demoOf, checklistOf, normalizeJourney, SKILLS, COLLECTIBLES, TASKS, TRACK, skillCardFor } from "../journey.js";
 import { CHECKS } from "../checks.js";
 import { wbTable, intentOf, INTENT_KW, abCount } from "../workbench.js";
 
@@ -520,4 +520,29 @@ test("已做 30 分鐘版不能再補 15；15 分鐘版只能補一次 30", () =
   assert.throws(() => J(t, "save-draft", { taskId: "m02", minutes: 30, fields: {} }), /已提交/);
   assert.equal(selectMyResults(t).submissions.length, 2);
   assert.equal(selectMyResults(t).impact.workflows, 2);
+});
+
+test("培訓成效儀表板：只算學員 01 的真實紀錄，沒有紀錄就是 null，不編數字", () => {
+  const z = newState();
+  const d0 = selectTrainerDashboard(z);
+  assert.equal(d0.total, 6);
+  assert.equal(d0.totals.autoPassRate, null, "沒提交時不顯示通過率");
+  assert.equal(d0.totals.minutes, 0);
+  const s = newState(); J(s, "preset", { name: "submitted" });
+  const d = selectTrainerDashboard(s);
+  assert.equal(d.totals.lit, 2);
+  assert.equal(d.totals.works, 2);
+  assert.equal(d.totals.minutes, 60);
+  assert.equal(d.totals.upgraded, 2);
+  assert.equal(d.totals.pass + d.totals.warn + d.totals.self, d.skills.reduce((a, x) => a + x.pass + x.warn + x.self, 0));
+});
+
+test("培訓成效儀表板：前後工時只算學員自填的兩個分鐘都有的作品，節省率照實計算", () => {
+  const s = newState(); J(s, "preset", { name: "submitted" });
+  const d = selectTrainerDashboard(s);
+  const exp = d.work.reduce((a, r) => a + r.before - r.after, 0);
+  assert.equal(d.totals.savedMin, exp);
+  assert.equal(d.totals.beforeSum, d.work.reduce((a, r) => a + r.before, 0));
+  assert.ok(d.work.every(r => r.before > 0 && Number.isFinite(r.after)));
+  assert.equal(selectTrainerDashboard(newState()).totals.saveRate, null, "沒有資料不顯示節省率");
 });
