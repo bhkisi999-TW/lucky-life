@@ -321,27 +321,3 @@ dialog #dialog-title, dialog h2 { text-wrap: balance; }
 .jr-work .sk-steps li span { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #ffb84d; color: #222; font-size: .78rem; font-weight: 700; }
 @media (max-width: 520px) { .jr-work .sk-rows { grid-template-columns: 1fr; gap: .1rem; } .jr-work .sk-rows dd { margin-bottom: .45rem; } .jr-work .jr-tab { padding: 8px 9px; font-size: 13px; } }
 
-/* 暖色：檢視作品視窗與 AI Skill 卡（米白底、琥珀強調） */
-dialog:has(.jr-work) { background: #fffaf1; color: #2a2536; border-color: #e5d9c3; box-shadow: 0 24px 60px rgba(40, 24, 8, .35); }
-dialog:has(.jr-work) .hint, dialog:has(.jr-work) .modal-head p { color: #6b6150; }
-dialog:has(.jr-work) #dialog-title { color: #2a2536; text-shadow: none; }
-dialog:has(.jr-work) .modal-head .tag { background: #f1e6d0; color: #5a3d10; border-color: #e5d9c3; }
-dialog:has(.jr-work) .close { background: #f4e8d2; color: #2a2536; border-color: #e5d9c3; }
-dialog:has(.jr-work) .modal-footer .btn { background: #f4e8d2; color: #2a2536; border-color: #e5d9c3; }
-dialog:has(.jr-work) .modal-status { color: #2a2536; }
-.jr-work .jr-tabs { border-bottom-color: #e5d9c3; }
-.jr-work .jr-tab { color: #2a2536; }
-.jr-work .jr-tab[aria-selected="true"] { box-shadow: inset 0 -3px 0 #f6a93b; }
-.jr-work dt, .jr-work .sk-rows dt, .jl-student .sk-rows dt { color: #a8631a; }
-.jr-work .sk-steps li, .jl-student .sk-steps li { background: #f4e8d2; color: #2a2536; }
-.jr-work .sk-steps li span, .jl-student .sk-steps li span { background: #f6a93b; color: #2a2536; }
-.jr-work .actions .btn.primary, .jl-student .sk-card .btn.primary { background: #f6a93b; color: #2a2536; border-color: transparent; box-shadow: 0 3px 0 #c9791a; }
-.jr-work .actions .btn.secondary, .jl-student .sk-card .btn.secondary { background: #fff; color: #2a2536; border: 1px solid #e5d9c3; }
-.jl-student .sk-card { background: #fffaf1; border-color: #e5d9c3; }
-.jr-work .fl-cl.self { background: #fff; border-color: #cbb98f; } .jr-work .fl-cl.self .fl-cl-mark { color: #8a5a12; }
-dialog:has(.jr-work) :is(dd, h3, p, li, .jr-answers dd, .sk-rows dd) { color: #2a2536; }
-dialog:has(.jr-work) .hint, dialog:has(.jr-work) .modal-head p { color: #6b6150; }
-dialog:has(.jr-work) .modal-footer .btn, dialog:has(.jr-work) .modal-footer .btn.secondary { background: #f4e8d2 !important; color: #2a2536 !important; border: 1px solid #e5d9c3 !important; }
-dialog:has(.jr-work) .fl-cl-mark { color: inherit; }
-dialog:has(.jr-work) .fl-cl.pass .fl-cl-mark { color: #426544; } dialog:has(.jr-work) .fl-cl.warn .fl-cl-mark, dialog:has(.jr-work) .fl-cl.self .fl-cl-mark { color: #8a5a12; }
-dialog:has(.jr-work) .sk-steps li span { color: #2a2536; }
