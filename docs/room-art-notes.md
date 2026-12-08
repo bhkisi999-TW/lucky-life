@@ -246,3 +246,122 @@
 - 程式：`pages/my-results.js` 的 `foxRoom()`，另在模組層加一個點擊監聽（超出原分工的 `foxRoom()`／`art()`，負責人 2026-12-08 同意）；樣式在 `css/my-results.css`。
 - 系統設定「減少動態效果」時只換表情、不跳。純裝飾，只支援滑鼠與觸控，不支援鍵盤。
 - 檢查過：內建瀏覽器桌面實際點擊（開心眼 1001 毫秒後恢復）、未穿披風不觸發、38 項測試通過。手機實機、Safari、減少動態效果未驗證。
+
+## 給整合窗口：抽獎視窗「再抽下一顆」按鈕（負責人 2026-12-08 定案 A1）
+
+- 還有抽取資格時：金色「再抽下一顆（還剩 N 顆）」在上，亮紫色「到狐狸小屋看新飾品」在下。
+- 沒有剩餘資格時：維持原本只有一顆金色按鈕。
+- 按鈕帶指定的資格 id，連點不會多扣。
+- 已在 main（b6691b3）的副本驗證：38 項測試通過、連點兩下只扣 1 次、最後一顆只剩單一按鈕、看小屋按鈕會關閉視窗（內建瀏覽器 460 寬）。桌面寬度、手機實機、Safari 未驗證。
+- 套用方式：把下面的 diff 套到 `pages/journey.js` 與 `css/journey.css`。
+
+```diff
+diff --git a/css/journey.css b/css/journey.css
+index 04dcb2c..c955204 100644
+--- a/css/journey.css
++++ b/css/journey.css
+@@ -264,5 +264,7 @@ dialog:has(.jr-prize) #dialog-title { grid-column: 1 / -1; grid-row: 2; margin:
+ dialog:has(.jr-prize) .jr-prize-actions { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--glass-line, #4d3b60); }
+ dialog:has(.jr-prize) .jr-prize-actions .btn { width: 100%; justify-content: center; min-height: 52px; font-size: 17px; }
+ dialog:has(.jr-prize) .modal-footer { display: none; }
++dialog:has(.jr-prize) .jr-prize-actions { display: grid; gap: 12px; }
++dialog:has(.jr-prize) .jr-prize-actions .btn.jr-prize-room { background: linear-gradient(#8461da, #6a49bd); color: #fff; border-color: transparent; box-shadow: 0 4px 0 #46308a; }
+ .cd-row .cd-main { flex: 1 1 220px; display: grid; gap: 2px; } .cd-row .cd-main p { margin: 0; font-size: 13px; }
+ .card-page > header h1 { font-size: clamp(24px, 2.4vw, 30px); margin: 0; }
+diff --git a/pages/journey.js b/pages/journey.js
+index 26be0c7..95592ae 100644
+--- a/pages/journey.js
++++ b/pages/journey.js
+@@ -70,9 +70,11 @@ function workModal(id) {
+ 
+ function resultModal(collectibleId) {
+   const c = COLLECTIBLES[collectibleId];
++  // 還有抽取資格時，多一顆「再抽下一顆」；帶著指定的資格 id，連點不會多扣
++  const rest = state.journey.eligibilities.filter(e => !e.usedAt);
+   modal(`抽到『<span class="jr-prize-name">${c.name}</span>』`, tag("收藏", "gold", "sparkles"), "",
+     `<div class="jr-prize" data-collectible="${c.id}"><img class="jr-prize-fox" src="img/journey/fox-happy.webp" alt="" width="640" height="640"><span class="jr-prize-item" aria-hidden="true">${art(c.id)}</span></div>
+-     <div class="actions jr-prize-actions">${button("journey-see-room", "到狐狸小屋看新飾品", "gold", { glyph: "home" })}</div>`);
++     <div class="actions jr-prize-actions">${rest.length ? button("journey-draw", `再抽下一顆（還剩 ${rest.length} 顆）`, "gold", { id: rest[0].id }) + button("journey-see-room", "到狐狸小屋看新飾品", "secondary jr-prize-room", { glyph: "home" }) : button("journey-see-room", "到狐狸小屋看新飾品", "gold", { glyph: "home" })}</div>`);
+ }
+ 
+ function skillModal(id) {
+```
+
+## 給整合窗口：狐狸小屋「下方換裝列」（負責人 2026-12-08 定案 A）
+
+- 問題：換穿戴要捲到很下面按按鈕，再捲回來看小屋，無法比較。
+- 做法：小屋下面加一排小圖（穿戴／擺設／地毯／背景），點一下就穿上或收起；只列出已取得的收藏。小屋依視窗高度縮放，扭蛋區移到下方（寬度 701px 以上改單欄）。下方「我的收藏」清單保留。
+- 只動 `pages/my-results.js`、`css/my-results.css`，沿用現有的 `journey-equip` 動作，不用改規則。
+- 已在 main（b04545a）的副本驗證：38 項測試通過；1200×720 點圍巾與地毯會立即更新、捲動位置不變、分頁保留；375×812 無水平捲動。
+- 未驗證：手機實機、Safari、鍵盤操作（點擊後畫面重畫，焦點不會留在原按鈕，和現有收藏按鈕相同）。
+- 套用方式：套用下面的 diff。
+
+```diff
+diff --git a/css/my-results.css b/css/my-results.css
+index 5f5087b..c48b718 100644
+--- a/css/my-results.css
++++ b/css/my-results.css
+@@ -244,7 +244,7 @@
+ /* 狐狸小屋頁：寬螢幕也維持單欄（小屋在上，扭蛋在下） */
+ .mr-house-link { margin: -2px 0 10px; }
+ .mr-house-link .btn { padding-left: 0; }
+-@media (min-width: 1500px) {
++@media (min-width: 701px) {
+   .fox-house .mr-home { grid-template-columns: 1fr; }
+   .fox-house .mr-milestone { display: grid; grid-template-columns: minmax(170px, 210px) minmax(0, 1fr); column-gap: 28px; row-gap: 8px; text-align: center; justify-items: stretch; align-content: center; }
+   .fox-house .mr-milestone > .mr-machine { grid-column: 1; grid-row: 1 / span 5; align-self: center; justify-self: center; width: 100%; }
+@@ -255,3 +255,17 @@
+ .mr-work.is-new { outline: 2px solid var(--gold, #f2b544); outline-offset: 2px; border-radius: 12px; }
+ .mr-work-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+ .mr-top.solo { grid-template-columns: 1fr; }
++
++/* 狐狸小屋換裝列：小屋依視窗高度縮放，讓小屋和飾品同時看得到 */
++.fox-house .mr-home-room { width: 100%; max-width: clamp(340px, calc((100vh - 300px) * 1.5), 680px); margin-inline: auto; min-width: 0; }
++.mr-dress { margin-top: 12px; }
++.mr-dress-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
++.mr-dress-tabs button { min-height: 44px; padding: 0 18px; border-radius: 99px; border: 1px solid #d6cde4; background: #fff; color: var(--jl-purple); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
++.mr-dress-tabs button[aria-pressed="true"] { background: var(--jl-purple); border-color: var(--jl-purple); color: #fff; }
++.mr-dress-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
++.mr-dress-item { position: relative; display: block; width: 100%; height: 100%; padding: 4px 4px 6px; border-radius: 12px; border: 3px solid transparent; box-shadow: 0 0 0 1px #ddd5e8 inset; background: #fff; font: inherit; cursor: pointer; }
++.mr-dress-item .mr-item-art { display: block; aspect-ratio: 1.15; }
++.mr-dress-name { display: block; margin-top: 4px; font-size: 12px; line-height: 1.3; color: var(--ink); }
++.mr-dress-item[aria-pressed="true"] { border-color: #6a49bd; box-shadow: none; }
++.mr-dress-item[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: #6a49bd; color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
++
+diff --git a/pages/my-results.js b/pages/my-results.js
+index abf3a44..6ba8680 100644
+--- a/pages/my-results.js
++++ b/pages/my-results.js
+@@ -8,6 +8,17 @@ const FILTERS = [["all", "全部"], ["room", "小屋擺設"], ["fox", "狐狸穿
+ const SLOT_NAMES = { room: "小屋擺設", fox: "狐狸穿戴", rug: "地毯", bg: "特殊背景" };
+ // 已經有圖的收藏；其餘還在美術窗口製作，先顯示「圖片製作中」，也不放進小屋
+ let filter = "all";
++// 換裝列：貼在小屋下面，點小圖就穿上／收起，不用往下捲。分頁狀態在重畫時保留
++const DRESS_TABS = [["fox", "穿戴"], ["room", "擺設"], ["rug", "地毯"], ["bg", "背景"]];
++let dressTab = "fox";
++document.addEventListener("click", event => {
++  const tab = event.target.closest?.("[data-dress-tab]");
++  if (!tab) return;
++  dressTab = tab.dataset.dressTab;
++  const bar = tab.closest(".mr-dress");
++  for (const t of bar.querySelectorAll("[data-dress-tab]")) t.setAttribute("aria-pressed", String(t === tab));
++  for (const list of bar.querySelectorAll("[data-dress-list]")) list.hidden = list.dataset.dressList !== dressTab;
++});
+ let treeOpen = false; // 「其餘技能」展開狀態，重畫畫面時保留
+ document.addEventListener("toggle", e => { if (e.target.matches?.(".mr-tree-more")) treeOpen = e.target.open; }, true);
+ const TREE_SHOWN = 6; // 成果樹最多直接顯示幾個（進行中、已點亮優先），其餘收合
+@@ -154,8 +165,12 @@ function parts(vm) {
+       ${works}
+     </section>
+ `;
++  const dress = `<div class="mr-dress">
++        <div class="mr-dress-tabs" role="group" aria-label="換裝分類">${DRESS_TABS.map(([k, name]) => `<button type="button" data-dress-tab="${k}" aria-pressed="${dressTab === k}">${name}</button>`).join("")}</div>
++        ${DRESS_TABS.map(([k, name]) => { const own = collection.items.filter(i => i.slot === k && i.owned); return `<div data-dress-list="${k}"${dressTab === k ? "" : " hidden"}>${own.length ? `<ul class="mr-dress-list">${own.map(i => `<li><button type="button" class="mr-dress-item" data-action="journey-equip" data-id="${escape(i.id)}" aria-pressed="${Boolean(i.equipped)}"><span class="mr-item-art">${art(i.id)}</span><span class="mr-dress-name">${escape(i.name)}</span></button></li>`).join("")}</ul>` : `<p class="jl-muted">還沒有${name}類的收藏。</p>`}</div>`; }).join("")}
++      </div>`;
+   const home = `    <section class="jl-panel mr-home" aria-labelledby="mr-house-title"><div class="mr-home-room"><div class="jl-section-title"><h2 id="mr-house-title">目前的小屋</h2><span class="jl-pill">已使用 ${equipped.length} 件</span></div>
+-      ${foxRoom(tree.decorations)}<p class="mr-room-note">${roomNote}</p></div>
++      ${foxRoom(tree.decorations)}${dress}<p class="mr-room-note">${roomNote}</p></div>
+       <div class="mr-milestone"><img class="mr-machine" src="gacha-machine.webp" alt="" width="900" height="900"><h3>里程碑扭蛋</h3><p class="mr-ms-status" data-eligible="${draw ? "1" : "0"}">${status}</p>
+         <ol class="mr-slots" aria-label="扭蛋進度：每 15 分鐘抽 1 顆，共 12 顆">${milestone.slots.map(slotCard).join("")}</ol>
+         <p class="mr-ms-meta">累計 ${milestone.totalMinutes}／${milestone.maxMinutes} 分鐘・已取得 ${progress.collection.owned}／${progress.collection.total} 件收藏<br>每 15 分鐘抽 1 顆，12 顆全抽到就集滿；另有 4 件在完成技能時直接解鎖。</p>${mAction}</div>
+```
