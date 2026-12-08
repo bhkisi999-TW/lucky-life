@@ -50,13 +50,13 @@ registerNav(current => {
 });
 
 const shortLabel = label => label.replace(/（.*?）/g, "").replace(/[？?：:].*$/, "");
-const CHECK_MARK = { pass: "自動檢查通過", warn: "需要檢查", self: "請自行核對" };
+const CHECK_MARK = { pass: "系統檢查・通過", warn: "系統檢查・需要檢查", self: "人工查核・請自行核對" };
 function workModal(id) {
   const w = workDetail(state, id);
   if (!w) return say("找不到這份作品。");
   const task = TASKS[w.taskId];
   const rows = task.fields.filter(d => w.fields[d.key]).map(d => `<dt>${escape(shortLabel(d.label))}</dt><dd${d.kind === "area" ? ' class="jr-draft"' : ""}>${escape(w.fields[d.key])}</dd>`).join("");
-  const checks = w.checks.length ? `<h3>驗收清單的自動檢查</h3><ul class="fl-checklist">${w.checks.map(c => `<li class="fl-cl ${c.status}"><span class="fl-cl-mark">${CHECK_MARK[c.status]}</span><span>${escape(c.text)}</span>${c.problems.length ? `<ul>${c.problems.map(x => `<li>${escape(x)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ul>` : "";
+  const checks = w.checks.length ? `<h3>驗收清單（系統檢查與人工查核）</h3><ul class="fl-checklist">${w.checks.map(c => `<li class="fl-cl ${c.status}"><span class="fl-cl-mark">${CHECK_MARK[c.status]}</span><span>${escape(c.text)}</span>${c.problems.length ? `<ul>${c.problems.map(x => `<li>${escape(x)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ul>` : "";
   const cardBlock = w.card
     ? `<h3>工作流程卡</h3><dl class="fl-example">${CARD_FIELDS.map(def => `<dt>${escape(def.label)}</dt><dd>${escape(w.card[def.key] ?? "")}</dd>`).join("")}</dl>`
     : role() === "student" ? `<div class="actions">${button("journey-card", "整理成工作流程卡", "secondary", { id: w.taskId })}</div>` : `<p class="hint">學員還沒有整理工作流程卡。</p>`;
@@ -70,9 +70,11 @@ function workModal(id) {
 
 function resultModal(collectibleId) {
   const c = COLLECTIBLES[collectibleId];
+  // 還有抽取資格時，多一顆「再抽下一顆」；帶著指定的資格 id，連點不會多扣
+  const rest = state.journey.eligibilities.filter(e => !e.usedAt);
   modal(`抽到『<span class="jr-prize-name">${c.name}</span>』`, tag("收藏", "gold", "sparkles"), "",
     `<div class="jr-prize" data-collectible="${c.id}"><img class="jr-prize-fox" src="img/journey/fox-happy.webp" alt="" width="640" height="640"><span class="jr-prize-item" aria-hidden="true">${art(c.id)}</span></div>
-     <div class="actions jr-prize-actions">${button("journey-see-room", "到狐狸小屋看新飾品", "gold", { glyph: "home" })}</div>`);
+     <div class="actions jr-prize-actions">${rest.length ? button("journey-draw", `再抽下一顆（還剩 ${rest.length} 顆）`, "gold", { id: rest[0].id }) + button("journey-see-room", "到狐狸小屋看新飾品", "secondary jr-prize-room", { glyph: "home" }) : button("journey-see-room", "到狐狸小屋看新飾品", "gold", { glyph: "home" })}</div>`);
 }
 
 function skillModal(id) {
@@ -109,6 +111,23 @@ async function draw(id) {
 }
 
 // 關閉抽取結果後，前往（或停留在）狐狸小屋，並平滑捲動到小屋畫面
+// 提交成功視窗的「查看剛提交的作品」：到我的成果，定位並標示這一筆作品（不管近期有沒有其他作品）
+function openWork(id) {
+  if (dialog.open) dialog.close();
+  if (location.hash.slice(1) !== "my-results") go("my-results");
+  let tries = 0;
+  const tick = () => {
+    let li = [...document.querySelectorAll("[data-work]")].find(el => el.dataset.work === id);
+    if (!li) { if (tries++ < 60) requestAnimationFrame(tick); return; }
+    const hidden = li.closest("details"); if (hidden) hidden.open = true; // 作品在「查看全部」裡也要打開
+    document.querySelectorAll(".mr-work.is-new").forEach(el => el.classList.remove("is-new"));
+    li.classList.add("is-new");
+    li.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    li.querySelector("button, a")?.focus({ preventScroll: true });
+  };
+  requestAnimationFrame(tick);
+}
+
 function seeRoom() {
   if (dialog.open) dialog.close();
   if (location.hash.slice(1) !== "fox-house") go("fox-house");
@@ -126,6 +145,7 @@ function seeRoom() {
 
 registerActions({
   "journey-see-room": seeRoom,
+  "journey-open-work": openWork,
   "journey-continue": id => go(`${entryOf(id, state.journey.flows[id]?.minutes)}-${id}`),
   "journey-start": id => go(`scenario-${id}`),
   "journey-view-work": id => workModal(id),

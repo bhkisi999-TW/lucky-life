@@ -37,7 +37,7 @@ function flow() {
     body = task.fields.filter(d => d.step === task.steps.indexOf(steps[step]) && visible(d, f.minutes)).map(d => fieldHTML(d, f)).join("");
   } else {
     const rows = task.fields.filter(d => visible(d, f.minutes)).map(d => `<dt>${escape(d.label.replace(/（.*?）/g, "").replace(/[？?：:].*$/, ""))}</dt><dd class="jr-draft">${val(f, d.key) || "（未填）"}</dd>`).join("");
-    const marks = { pass: ["pass", "自動檢查通過"], warn: ["warn", "需要檢查"], self: ["self", "請自行核對"] };
+    const marks = { pass: ["pass", "系統檢查・通過"], warn: ["warn", "系統檢查・需要檢查"], self: ["self", "人工查核・請自行核對"] };
     const list = checklistOf(task, f.minutes, f.fields ?? {}).map(c => { const [cls, label] = marks[c.status]; return `<li class="fl-cl ${cls}"><span class="fl-cl-mark">${label}</span><span>${escape(c.text)}</span>${c.problems.length ? `<ul>${c.problems.map(x => `<li>${escape(x)}</li>`).join("")}</ul>` : ""}</li>`; }).join("");
     body = `<div class="fl-review"><h3>驗收勾選清單</h3><ul class="fl-checklist">${list}</ul>
       <p class="jl-muted">自動檢查只看得出網址、數字、格式和資料 ID；其他項目請你自己逐項對照。有「需要檢查」時可以回上一步修改，也可以照樣提交，培訓單位會看到檢查結果。</p>
@@ -123,10 +123,10 @@ async function submit() {
     : m.canEarnMore ? `累計 ${m.totalMinutes} 分鐘，再 ${m.needMinutes} 分鐘可抽下一顆。`
     : `累計 ${m.totalMinutes} 分鐘，這一輪開放的技能都完成了，沒有更多抽取。`;
   const warn = sub.checks.filter(c => c.status === "warn").length;
-  modal("提交完成", tag("已提交", "success", "check"), `「${sub.title}」已送出（${sub.minutes} 分鐘版），技能「${skill.name}」亮起。`,
-    `<p>已點亮 ${j.done.length}／${TRACK.units.length} 個技能。${gacha}</p>
+  modal(`${sub.taskId.toUpperCase()} 已儲存到我的成果`, tag("已提交", "success", "check"), `「${sub.title}」已送出（${sub.minutes} 分鐘版），技能「${skill.name}」亮起。`,
+    `<p>已點亮 ${j.done.length}／${TRACK.units.length} 個技能，這次練習 ${sub.minutes} 分鐘。${gacha}</p>
      ${warn ? `<p class="hint">自動檢查有 ${warn} 項「需要檢查」，結果已隨作品保留，培訓單位看得到。</p>` : ""}
-     <div class="actions">${button("journey-card", "整理成工作流程卡", "primary", { id: sub.taskId })}${e ? button("journey-draw", "立即抽取收藏", "secondary", { id: e.id }) : next ? link(`scenario-${next.taskId}`, `再練一個技能：${escape(next.title)}`, "secondary") : ""}${link("my-results", "查看我的成果", "ghost")}</div>`);
+     <div class="actions">${button("journey-open-work", "查看剛提交的作品", "primary", { id: sub.id })}${e ? button("journey-draw", "立即抽取收藏", "secondary", { id: e.id }) : ""}${next ? link(`scenario-${next.taskId}`, `再練一個技能：${escape(next.title)}`, "ghost") : ""}</div>`);
 }
 
 registerPage("flow", guard("student", flow));

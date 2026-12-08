@@ -31,7 +31,7 @@ body:has(.jl-student) #toast { color: #fff; background: #332a43; border-color: #
 
 .jl-student { display: grid; gap: 22px; padding-bottom: 12px; }
 .jl-student :is(h1,h2,h3,strong,.btn) { font-family: var(--font-body); }
-.jl-student h1 { font-size: clamp(28px,3.1vw,40px); line-height: 1.35; letter-spacing: -.035em; font-weight: 800; }
+.jl-student h1 { font-size: var(--h1-fluid); line-height: 1.35; letter-spacing: -.035em; font-weight: 800; }
 .jl-student h2 { font-size: 20px; line-height: 1.5; font-weight: 750; }
 .jl-student h3 { font-size: 16px; line-height: 1.5; font-weight: 700; }
 .jl-student p { line-height: 1.7; }
@@ -153,7 +153,7 @@ body:has(.jl-student) #toast { color: #fff; background: #332a43; border-color: #
   .jl-student .jl-context { align-items: flex-start; gap: 6px; font-size: 14px; }
   .jl-student .jl-demo { text-align: right; max-width: 145px; }
   .jl-student .sh-welcome { gap: 0; min-height: 112px; }
-  .sh-welcome h1 { font-size: 28px; max-width: 8em; }
+  .sh-welcome h1 { max-width: 8.5em; }
   .sh-welcome p { font-size: 14px; max-width: 14em; }
   .sh-welcome-art { width: 86px; }
   .sh-welcome-art .sh-capsule { position: absolute; left: -18px; top: 0; width: 55px; }
@@ -180,3 +180,12 @@ body:has(.jl-student) #toast { color: #fff; background: #332a43; border-color: #
 .sh-unit-link:hover .sh-unit-name, .sh-unit-link:focus-visible .sh-unit-name { color: var(--jl-purple); }
 .sh-unit.go .sh-unit-state { font-size: 13px; font-weight: 700; color: var(--jl-purple); border: 1px solid #d2c4e1; background: #f6f2fb; padding: 6px 14px; border-radius: 999px; }
 @media (max-width: 640px) { .sh-unit.go .sh-unit-state { display: inline-block; padding: 4px 10px; font-size: 12px; } .sh-unit-link { gap: 10px; } }
+
+/* 進度摘要（取代重複的技能清單）與版本說明 */
+.sh-chips { list-style: none; margin: 14px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sh-chip { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #e3dff0); font-size: .8125rem; color: var(--muted); background: #fff; }
+.sh-chip b { color: var(--ink, #241d3a); }
+.sh-chip.lit { border-color: #8d6cd9; background: #f3edff; color: #4a2fa0; }
+.sh-chip.lit span::before { content: "✓ "; }
+.sh-versions { margin: 8px 0 0; padding-left: 1.1em; font-size: .875rem; color: var(--muted); display: grid; gap: 4px; }
+.sh-versions strong { color: inherit; }
