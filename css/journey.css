@@ -172,7 +172,7 @@ body:has(.jl-student) #app:focus, body:has(.jl-student) #app:focus-visible { out
 .fl-cl-mark { font-size: 12px; font-weight: 700; }
 .fl-cl.pass { border-color: #b5cca4; background: #f3f8ee; } .fl-cl.pass .fl-cl-mark { color: #426544; }
 .fl-cl.warn { border-color: #e0b97a; background: #fff8ea; } .fl-cl.warn .fl-cl-mark { color: #8a5a12; }
-.fl-cl.self .fl-cl-mark { color: #674087; }
+.fl-cl.self .fl-cl-mark { color: #674087; } .fl-cl.self { border-style: dashed; }
 .fl-cl ul { margin: 2px 0 0; padding-inline-start: 1.2em; color: #8a5a12; }
 .fl-example { display: grid; gap: 2px; margin: 10px 0 0; }
 .fl-example dt { font-weight: 700; margin-top: 8px; font-size: 14px; }
@@ -236,14 +236,14 @@ body:has(.jl-student) #app:focus, body:has(.jl-student) #app:focus-visible { out
 .wb-page input[type="number"] { display: block; width: 140px; margin-top: 6px; }
 @media (max-width: 900px) { .wb-grid { grid-template-columns: 1fr; } }
 .header-actions .role-chip { white-space: nowrap; }
-@media (max-width: 660px) { .header-actions { gap: 6px; } .header-actions .tool-chip { font-size: 11px; padding: 0 7px; line-height: 1.25; white-space: normal; text-align: center; } }
+@media (max-width: 660px) { .header-actions { gap: 6px; flex-wrap: wrap; justify-content: flex-end; } .header-actions .tool-chip { font-size: 11px; padding: 0 8px; min-height: 32px; line-height: 1.25; white-space: nowrap; text-align: center; } }
 .sc-grid .jl-panel h2 { margin: 0 0 12px; }
 .sc-grid .jl-panel h3 { margin: 20px 0 8px; }
 .sc-grid .jl-panel p { margin: 0 0 8px; line-height: 1.75; }
 .sc-grid .actions { margin-top: 20px; }
 
 .wb-saved-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
-.wb-saved-head h1 { margin: 0; font-size: 28px; }
+.wb-saved-head h1 { margin: 0; font-size: var(--h1-fluid); }
 .wb-table td.wb-url { word-break: break-all; font-family: ui-monospace, monospace; font-size: 12px; min-width: 260px; }
 
 
@@ -265,4 +265,30 @@ dialog:has(.jr-prize) .jr-prize-actions { margin-top: 20px; padding-top: 14px; b
 dialog:has(.jr-prize) .jr-prize-actions .btn { width: 100%; justify-content: center; min-height: 52px; font-size: 17px; }
 dialog:has(.jr-prize) .modal-footer { display: none; }
 .cd-row .cd-main { flex: 1 1 220px; display: grid; gap: 2px; } .cd-row .cd-main p { margin: 0; font-size: 13px; }
-.card-page > header h1 { font-size: clamp(24px, 2.4vw, 30px); margin: 0; }
+.card-page > header h1 { font-size: var(--h1-fluid); margin: 0; }
+
+/* 練習工作台：進度文字、欄位錯誤、素材收合 */
+.wb-progress { margin: 0 0 6px; font-size: .875rem; font-weight: 700; color: var(--muted, #6b6480); }
+.wb-mat-link { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0 14px; }
+.wb-error.wb-field-error { min-height: 0; margin: 4px 0 0; }
+.wb-error.wb-field-error:empty { display: none; }
+[aria-invalid="true"] { outline: 2px solid #c0485f; outline-offset: 2px; border-radius: 10px; }
+.wb-materials > summary { cursor: pointer; list-style: none; }
+.wb-materials > summary h3 { display: inline; margin: 0; }
+.wb-materials[open] > summary { margin-bottom: 10px; }
+.tr-totals small { display: block; margin-top: 4px; font-size: .75rem; color: var(--muted, #6b6480); }
+
+/* 工作流程卡：進階欄位與驗收工具收合 */
+.fl-adv, .fl-demo-tools { margin-top: 14px; }
+.fl-adv > summary, .fl-demo-tools > summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.fl-demo-tools { font-size: .875rem; }
+
+/* 流體字級：同一組層級（主標、區塊標題）在窄手機到桌面平順過渡；最小與最大用 rem，保留瀏覽器文字放大 */
+:root { --h1-fluid: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem); --h2-fluid: clamp(1.125rem, 1rem + .6vw, 1.5rem); }
+.jl-student :is(.jl-panel > h2, section > h2, .jl-section-title h2) { font-size: var(--h2-fluid); }
+.trainer-page h1, .scenario-page .sc-head h1, .wb-page > header h1 { font-size: var(--h1-fluid); }
+/* 平衡式換行：只用在短標題與卡片標題；長內文、作品全文、表格維持自然換行 */
+.jl-student :is(h1, h2, h3), .mr-work-top h3, .sh-unit-name, .mr-card strong, .cd-row strong, .jl-skill-copy strong { text-wrap: balance; }
+
+dialog #dialog-title, dialog h2 { text-wrap: balance; }
+@media (max-width: 360px) { #main-nav a { font-size: 11px; padding-inline: 3px; letter-spacing: 0; } }
