@@ -27,6 +27,7 @@ export function studentHomeView(vm) {
   const description = submitted ? "可以回頭看自己的 Skill、作品和飾品，新的練習開放後會出現在這裡。"
     : underway ? `第 ${Math.min(practice.step + 1, practice.totalSteps)} 步／共 ${practice.totalSteps} 步${practice.hasDraft ? "，草稿已保留" : ""}`
     : practice.minutes.length > 1 ? `一個工作情境・${practice.minutes.join(" 或 ")} 分鐘・產出可重複使用的工作流。` : `一個工作情境・${practice.minutes[0]} 分鐘・產出可重複使用的工作流。`;
+  const versionLines = ready && practice.versions?.length > 1 && !submitted ? `<ul class="sh-versions">${practice.versions.map(v => `<li><strong>${v.minutes} 分鐘版</strong>：${escape(v.brief)}</li>`).join("")}</ul>` : "";
   const units = track.units.map((u, i) => {
     const go = u.status === "current" && u.taskId;
     const inner = `<span class="sh-unit-no" aria-hidden="true">${u.status === "done" ? icon("check") : u.status === "locked" ? icon("lock") : i + 1}</span>
@@ -40,7 +41,7 @@ export function studentHomeView(vm) {
       <div class="sh-welcome-art" aria-hidden="true"><img class="sh-capsule" src="img/gacha/ball-star.webp" width="110" height="110" alt=""><span class="sh-fox"><img src="img/mascot/lucky-fox-draw.png" alt="" width="740" height="400"></span></div>
     </header>
     <section class="sh-resume jl-panel" aria-labelledby="sh-practice-title"><span class="jl-icon-box" aria-hidden="true">${icon(submitted ? "check" : "list")}</span>
-      <div class="sh-resume-copy"><p class="jl-overline">${status}</p><h2 id="sh-practice-title">${submitted ? "做得好，作品都留在「我的成果」" : escape(practice.title)}</h2><p>${description}</p></div>${action}
+      <div class="sh-resume-copy"><p class="jl-overline">${status}</p><h2 id="sh-practice-title">${submitted ? "做得好，作品都留在「我的成果」" : escape(practice.title)}</h2><p>${description}</p>${versionLines}</div>${action}
     </section>
     <div class="sh-dashboard"><section class="jl-panel sh-learning" aria-labelledby="sh-units-title">
       <div class="jl-section-title"><h2 id="sh-units-title">我的學習單元</h2><span class="jl-pill">${escape(track.title)}</span></div>
@@ -52,7 +53,7 @@ export function studentHomeView(vm) {
       <div class="sh-progress-number"><strong>${track.doneCount}<span>／${track.total}</span></strong><span>個技能已完成</span></div>
       <div class="sh-bar" role="progressbar" aria-label="單元完成進度" aria-valuenow="${track.percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(0, Math.min(100, track.percent))}%"></i></div>
       <div class="sh-progress-meta"><span>${track.percent}% 完成</span><span>${submissions.length} 份作品</span></div>
-      <h3>正在累積的技能</h3>${skillListView(skills.map(s => ({ skillId: s.id, name: s.name, code: s.code, lit: s.lit, status: s.status })), "sh", true)}
+      <ul class="sh-chips" aria-label="六個技能的完成狀況">${skills.map(s => `<li class="sh-chip ${s.lit ? "lit" : ""}"><b>${escape(s.code)}</b><span>${s.lit ? "已點亮" : s.status === "progress" ? "進行中" : "未點亮"}</span></li>`).join("")}</ul>
       ${link("my-results", `查看我的成果 ${icon("external")}`, "text")}
     </aside></div>
     <section class="jl-panel sh-method" aria-labelledby="sh-method-title"><div><h2 id="sh-method-title">學習成果，成為工作方法</h2><p>完成練習後，把做法存成可重複使用的 Skill，成果會留在「我的成果」。</p></div>${link("my-results", "查看我的成果", "secondary")}</section>

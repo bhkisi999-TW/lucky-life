@@ -1,7 +1,7 @@
 /* 成果、作品與小屋：只在 .my-results 內生效，讀取同一份收藏狀態。 */
 .my-results .mr-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 15px; margin: 0; }
 .my-results .mr-heading > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; }
-.my-results .mr-heading h1 { font-size: clamp(24px,2.4vw,30px); margin: 0; }
+.my-results .mr-heading h1 { font-size: var(--h1-fluid); margin: 0; }
 .mr-heading p { font-size: 15px; color: var(--muted); margin: 0; }
 .my-results .jl-context { padding-bottom: 10px; font-size: 14px; }
 .mr-tree-more { margin-top: 8px; border: 1px dashed #cbc3e4; border-radius: 12px; padding: 0 14px; }
@@ -250,3 +250,8 @@
   .fox-house .mr-milestone > .mr-machine { grid-column: 1; grid-row: 1 / span 5; align-self: center; justify-self: center; width: 100%; }
   .fox-house .mr-milestone > :not(.mr-machine) { grid-column: 2; }
 }
+
+/* 剛提交的作品：到「我的成果」後標示這一筆 */
+.mr-work.is-new { outline: 2px solid var(--gold, #f2b544); outline-offset: 2px; border-radius: 12px; }
+.mr-work-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mr-top.solo { grid-template-columns: 1fr; }

@@ -388,6 +388,7 @@ export function practiceOf(j, taskId = currentTaskId(j)) {
     step: submitted && !filled ? stepsOf(task, flow?.minutes ?? task.minutes[0]).length : flow?.step ?? 0,
     totalSteps: stepsOf(task, flow?.minutes ?? task.minutes[0]).length,
     hasDraft: Boolean(filled),
+    versions: task.minutes.map(m => ({ minutes: m, brief: versionOf(task, m).brief, deliverable: versionOf(task, m).deliverable })),
   };
 }
 
@@ -507,6 +508,7 @@ export function selectTrainerOverview(state) {
     students,
     totals: {
       students: students.length,
+      demoStudents: students.filter(x => !x.live).length,
       submissions: j.submissions.length,
       finished: students.filter(s => s.doneCount >= total).length,
       averagePercent: Math.round(sum / (students.length * total) * 100),

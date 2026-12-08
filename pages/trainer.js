@@ -17,10 +17,10 @@ function overview() {
     <div class="jl-context"><span>${escape(vm.className)}</span><span class="jl-demo">培訓單位 · 示範資料</span></div>
     <header><h1>班級總覽</h1><p class="jl-muted">${escape(vm.track.title)}　只有「學員 01」是即時資料，其餘為示範名單。</p></header>
     <section class="tr-totals" aria-label="班級統計">
-      <div class="jl-panel"><strong>${t.students}</strong><span>學員人數</span></div>
-      <div class="jl-panel"><strong>${t.finished}</strong><span>已完成 ${vm.track.open} 個開放技能</span></div>
-      <div class="jl-panel"><strong>${t.submissions}</strong><span>已提交作品</span></div>
-      <div class="jl-panel"><strong>${t.averagePercent}%</strong><span>平均進度</span></div>
+      <div class="jl-panel"><strong>${t.students}</strong><span>學員人數</span><small>${t.students - t.demoStudents} 位即時資料、${t.demoStudents} 位示範名單</small></div>
+      <div class="jl-panel"><strong>${t.finished}／${t.students}</strong><span>位完成全部 ${vm.track.open} 項技能</span><small>含示範名單</small></div>
+      <div class="jl-panel"><strong>${t.submissions}</strong><span>份已提交作品</span><small>只計即時學員的提交</small></div>
+      <div class="jl-panel"><strong>${t.averagePercent}%</strong><span>平均進度</span><small>${t.students} 位學員、含示範名單</small></div>
     </section>
     <section class="jl-panel" aria-label="學員進度"><h2>學員進度</h2><ul class="tr-students">${rows}</ul></section>
   </div>`;
