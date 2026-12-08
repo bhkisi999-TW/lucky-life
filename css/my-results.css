@@ -256,8 +256,8 @@
 .mr-work-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .mr-top.solo { grid-template-columns: 1fr; }
 
-/* 狐狸小屋換裝列：小屋依視窗高度縮放，讓小屋和飾品同時看得到 */
-.fox-house .mr-home-room { width: 100%; max-width: clamp(340px, calc((100vh - 300px) * 1.5), 680px); margin-inline: auto; min-width: 0; }
+/* 狐狸小屋換裝列：小屋維持整排大小（和下方扭蛋框同寬），換裝列接在小屋下面 */
+.fox-house .mr-home-room { min-width: 0; }
 .mr-dress { margin-top: 12px; }
 .mr-dress-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .mr-dress-tabs button { min-height: 44px; padding: 0 18px; border-radius: 99px; border: 1px solid #d6cde4; background: #fff; color: var(--jl-purple); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }

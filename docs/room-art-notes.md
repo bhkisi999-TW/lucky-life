@@ -365,3 +365,10 @@ index abf3a44..6ba8680 100644
          <ol class="mr-slots" aria-label="扭蛋進度：每 15 分鐘抽 1 顆，共 12 顆">${milestone.slots.map(slotCard).join("")}</ol>
          <p class="mr-ms-meta">累計 ${milestone.totalMinutes}／${milestone.maxMinutes} 分鐘・已取得 ${progress.collection.owned}／${progress.collection.total} 件收藏<br>每 15 分鐘抽 1 顆，12 顆全抽到就集滿；另有 4 件在完成技能時直接解鎖。</p>${mAction}</div>
 ```
+
+### 換裝列調整：小屋放回原本大小（負責人指示）
+
+- 原因：小屋縮小後（最寬 680px），和下方扭蛋框不同寬，整頁看起來不一致。
+- 改法：`css/my-results.css` 拿掉 `.fox-house .mr-home-room` 的 `max-width`／`margin-inline`／`width`，只留 `min-width: 0`。換裝列本身不變。已直接改在本分支。
+- 實測（1512×812）：小屋 1148×765，和扭蛋框同寬；沒有橫向捲動。測試 41 項通過。
+- 取捨：這個視窗高度下，小屋和飾品卡無法同時完整入鏡；往下捲到換裝列時，仍看得到小屋下半部與狐狸。
