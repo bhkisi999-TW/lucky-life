@@ -30,9 +30,9 @@
 .jl-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .jl-sprite.fox-base img, .jl-sprite.fox-cape img, .jl-sprite.cape img { left: 0; top: 0; width: 100%; height: 100%; }
 .jl-sprite.star-lamp img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
-.mr-room .mr-room-fox { position: absolute; width: 47.2%; left: 29.8%; bottom: 5.2%; z-index: 2; filter: drop-shadow(0 5px 4px #3b243c26); }
-/* 空屋沒有地毯，狐狸腳下加一片接觸陰影，避免看起來飄著（在背景之上、狐狸之下） */
-.mr-room::before { content: ""; position: absolute; z-index: 1; left: 37.8%; width: 35.9%; bottom: 4.4%; height: 7.8%; background: radial-gradient(closest-side, rgba(40,18,48,.55), rgba(40,18,48,0)); pointer-events: none; }
+.mr-room .mr-room-fox { position: absolute; width: 43.5%; left: 31.4%; bottom: 11%; z-index: 2; filter: drop-shadow(0 5px 4px #3b243c26); }
+/* 狐狸腳下加一片接觸陰影，避免看起來飄著（在背景與地毯之上、狐狸之下） */
+.mr-room::before { content: ""; position: absolute; z-index: 1; left: 38.8%; width: 33%; bottom: 10.2%; height: 7.8%; background: radial-gradient(closest-side, rgba(40,18,48,.55), rgba(40,18,48,0)); pointer-events: none; }
 /* 直立收藏櫃：高度由寬度與圖片比例決定；格子內的擺設以櫃子本身為座標，底部貼齊層板 */
 .mr-room-cabinet { position: absolute; left: .9%; top: 5.7%; width: 30.3%; aspect-ratio: 600 / 1077; z-index: 1; }
 .mr-room-cabinet::before { content: ""; position: absolute; left: -10%; right: -10%; bottom: -3.5%; height: 7%; z-index: -1; background: radial-gradient(closest-side, rgba(40,18,48,.55), rgba(40,18,48,0)); }
@@ -51,8 +51,7 @@
 .mr-fox-box { aspect-ratio: 1; }
 .mr-fox-box .mr-fox-img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mr-fox-box .mr-hat { position: absolute; height: auto; }
-.mr-room-rug { position: absolute; z-index: 1; left: 27.4%; width: 52%; bottom: 0; height: auto; pointer-events: none; }
-.mr-room[data-rug]:not([data-rug=""])::before { display: none; }
+.mr-room-rug { position: absolute; z-index: 0; left: 31.8%; width: 50%; bottom: 1%; height: auto; pointer-events: none; }
 .jl-sprite.plant { aspect-ratio: 640 / 658; overflow: visible; }
 .jl-sprite.plant img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
 .mr-draw-strip-unused { display: flex; align-items: center; gap: 12px; margin-top: 15px; padding: 12px 14px; background: #f0ebf5; border-radius: 10px; min-height: 100px; }
