@@ -56,14 +56,24 @@ function workModal(id) {
   if (!w) return say("找不到這份作品。");
   const task = TASKS[w.taskId];
   const rows = task.fields.filter(d => w.fields[d.key]).map(d => `<dt>${escape(shortLabel(d.label))}</dt><dd${d.kind === "area" ? ' class="jr-draft"' : ""}>${escape(w.fields[d.key])}</dd>`).join("");
-  const checks = w.checks.length ? `<h3>驗收清單（系統檢查與人工查核）</h3><ul class="fl-checklist">${w.checks.map(c => `<li class="fl-cl ${c.status}"><span class="fl-cl-mark">${CHECK_MARK[c.status]}</span><span>${escape(c.text)}</span>${c.problems.length ? `<ul>${c.problems.map(x => `<li>${escape(x)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ul>` : "";
-  const cardBlock = `<h3>AI Skill 卡</h3><p class="hint">${escape(w.card.name)}已自動產生，可以直接重複使用。</p>${role() === "student" ? `<div class="actions">${button("journey-card", "查看 AI Skill 卡", "secondary", { id: w.taskId })}</div>` : `<dl class="fl-example">${w.card.rows.map(([k, v]) => `<dt>${escape(k)}</dt><dd>${escape(v)}</dd>`).join("")}</dl>`}`;
-  modal(w.title, tag(`${escape(w.studentName)}・${escape(w.code)}`, "rare"), `提交於 ${fmtDate.format(new Date(w.submittedAt))}（${w.minutes} 分鐘版）`,
+  const checks = w.checks.length ? `<ul class="fl-checklist">${w.checks.map(c => `<li class="fl-cl ${c.status}"><span class="fl-cl-mark">${CHECK_MARK[c.status]}</span><span>${escape(c.text)}</span>${c.problems.length ? `<ul>${c.problems.map(x => `<li>${escape(x)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ul>` : `<p class="hint">這份作品沒有驗收紀錄。</p>`;
+  const k = w.card;
+  const skillTab = `<dl class="sk-rows">${k.rows.map(([a, v]) => `<dt>${escape(a)}</dt><dd>${escape(v)}</dd>`).join("")}</dl>
+    <h3>工作流程</h3><ol class="sk-steps">${k.steps.map((t, i) => `<li><span>${i + 1}</span>${escape(t)}</li>`).join("")}</ol>
+    ${k.tweak ? `<h3>個人化調整</h3><p>${escape(k.tweak)}</p>` : ""}
+    ${role() === "student" ? `<div class="actions">${button("journey-skill-copy", "複製 Skill", "primary", { id: w.taskId })}${button("journey-card", "到 Skill 卡頁調整", "secondary", { id: w.taskId })}</div>` : ""}`;
+  const tabs = [["skill", "AI Skill 卡", skillTab], ["checks", "驗收紀錄", checks], ["answers", "我的答案", `<dl class="jr-answers">${rows}</dl>`]];
+  modal(w.title, tag(`${escape(w.studentName)}・${escape(w.code)}`, "rare"), `${escape(w.skillName)}・${w.minutes} 分鐘版・提交於 ${fmtDate.format(new Date(w.submittedAt))}`,
     `<div class="jr-work" data-task="${escape(w.taskId)}">
-      <p class="hint">技能：${escape(w.skillName)}</p>
-      ${checks}<h3>學員的答案</h3><dl>${rows}</dl>${cardBlock}
+      <div class="jr-tabs" role="tablist" aria-label="作品內容">${tabs.map(([key, name], i) => `<button type="button" role="tab" id="jr-tab-${key}" class="jr-tab" aria-selected="${i === 0}" aria-controls="jr-panel-${key}" data-action="journey-work-tab" data-id="${key}" tabindex="${i === 0 ? 0 : -1}">${name}</button>`).join("")}</div>
+      ${tabs.map(([key, , html], i) => `<section role="tabpanel" id="jr-panel-${key}" class="jr-panel" aria-labelledby="jr-tab-${key}"${i ? " hidden" : ""}>${html}</section>`).join("")}
       <p class="hint">練習用模擬資料。</p>
     </div>`);
+}
+
+function workTab(key) {
+  document.querySelectorAll(".jr-tab").forEach(t => { const on = t.dataset.id === key; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
+  document.querySelectorAll(".jr-panel").forEach(p => { p.hidden = p.id !== `jr-panel-${key}`; });
 }
 
 function resultModal(collectibleId) {
@@ -144,6 +154,7 @@ function seeRoom() {
 registerActions({
   "journey-see-room": seeRoom,
   "journey-open-work": openWork,
+  "journey-work-tab": workTab,
   "journey-continue": id => go(`${entryOf(id, state.journey.flows[id]?.minutes)}-${id}`),
   "journey-start": id => go(`scenario-${id}`),
   "journey-view-work": id => workModal(id),

@@ -29,7 +29,7 @@ export function skillCardOf(sub, tweak = "") {
   const prompt = wbPrompt(sub.taskId, sub.minutes, f, true);
   const p = parsePrompt(prompt);
   const rows = [["角色", p.role], ["輸入", p.input], ["目標", p.goal || f.focus || ""], ["規則", p.rule], ["輸出", p.out || f.format || ""], ["限制", p.limit], ["驗算規則", p.verify]]
-    .filter(([, v]) => v).map(([k, v]) => [k, cut(v, k === "規則" ? 200 : 140)]);
+    .filter(([, v]) => v).map(([k, v]) => [k, cut(v, k === "規則" ? 110 : 140)]);
   const steps = ["請 AI 依設定起草", "依驗算規則回查原始資料", "發現不一致先修正再交付", "人工逐項核對後才使用"];
   const t = String(tweak ?? "").trim();
   const text = `【${meta.skill}】\n${rows.map(([k, v]) => `${k}：${v}`).join("\n")}\n工作流程：${steps.map((s, i) => `${i + 1}. ${s}`).join(" ")}${t ? `\n個人化調整：${t}` : ""}\n\n完整指令：\n${prompt}`;

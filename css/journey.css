@@ -306,3 +306,17 @@ dialog #dialog-title, dialog h2 { text-wrap: balance; }
 .jl-student .sk-steps li span { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #6b4fd1; color: #fff; font-size: .8rem; font-weight: 700; }
 .jl-student .sk-card textarea { width: 100%; box-sizing: border-box; }
 @media (max-width: 520px) { .jl-student .sk-rows { grid-template-columns: 1fr; gap: .1rem; } .jl-student .sk-rows dd { margin-bottom: .5rem; } }
+
+/* 檢視作品視窗：分頁 */
+#dialog-title:focus { outline: none; }
+.jr-work .jr-tabs { display: flex; gap: 4px; margin: 4px 0 12px; border-bottom: 1px solid rgba(255, 255, 255, .22); }
+.jr-work .jr-tab { appearance: none; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 10px 10px 0 0; cursor: pointer; opacity: .75; min-height: 40px; }
+.jr-work .jr-tab[aria-selected="true"] { opacity: 1; font-weight: 700; box-shadow: inset 0 -3px 0 #ffb84d; }
+.jr-work .jr-panel[hidden] { display: none; }
+.jr-work .sk-rows { display: grid; grid-template-columns: 5em 1fr; gap: .4rem .9rem; margin: 0; }
+.jr-work .sk-rows dt { margin: 0; }
+.jr-work h3 { font-size: 15px; margin: 14px 0 6px; }
+.jr-work .sk-steps { display: flex; flex-wrap: wrap; gap: .45rem; list-style: none; margin: 0; padding: 0; }
+.jr-work .sk-steps li { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .7rem .25rem .3rem; border-radius: 999px; background: rgba(255, 255, 255, .1); font-size: 13px; }
+.jr-work .sk-steps li span { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #ffb84d; color: #222; font-size: .78rem; font-weight: 700; }
+@media (max-width: 520px) { .jr-work .sk-rows { grid-template-columns: 1fr; gap: .1rem; } .jr-work .sk-rows dd { margin-bottom: .45rem; } .jr-work .jr-tab { padding: 8px 9px; font-size: 13px; } }
