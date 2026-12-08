@@ -213,3 +213,28 @@
 +dialog:has(.jr-prize) .jr-prize-actions .btn { width: 100%; justify-content: center; min-height: 52px; font-size: 17px; }
 +dialog:has(.jr-prize) .modal-footer { display: none; }
 ```
+
+## 2026-12-08 新增 11 個成就徽章圖（尚未接上畫面）
+
+- 來源：`飾品圖片/成就徽章/badge-sprite-sheet-11.png`（彩色）、`badge-sprite-sheet-11-locked.png`（未解鎖），皆為 2048×1536、白底、4 欄 3 列。
+- 處理：用彩色版算出去背範圍，兩版共用；邊緣 2px 做柔邊並扣掉白色，透明度低於 6 清除。不縮放，依圖案置中裁成 512×512 透明 PNG，放在 `img/badges/`。
+- 檢查過：深色底目視。尚未放進網站畫面測試。
+- 檔名依圖案取名，**不是徽章 id**，名稱與達成條件尚未確定。
+
+| 檔名（另有 `-locked`） | 圖案 |
+|---|---|
+| `badge-chat-heart.png` | 愛心對話框 |
+| `badge-post-pencil.png` | 圖片貼文與鉛筆 |
+| `badge-chart-search.png` | 長條圖與搜尋列 |
+| `badge-balance-scale.png` | 天秤 |
+| `badge-star-network.png` | 六角星與六個六角形 |
+| `badge-summit-flag.png` | 山頂旗子 |
+| `badge-loop-arrow.png` | 循環箭頭 |
+| `badge-open-capsule.png` | 打開的扭蛋 |
+| `badge-shelf.png` | 收藏櫃 |
+| `badge-crown.png` | 皇冠 |
+| `badge-step-card.png` | 三個圓點步驟卡 |
+
+給整合窗口：`journey.js` 的 `BADGES` 目前只有 4 個。要用這些圖需新增規則，圖檔可依 id 改名為 `badge-<id>.png` / `badge-<id>-locked.png`。名稱與條件請先和負責人確認。
+
+抽獎結果視窗的狐狸：負責人 2026-12-08 決定維持現有的 `fox-happy.webp`，不換。
