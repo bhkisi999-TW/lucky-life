@@ -27,7 +27,7 @@ function workbench() {
       <div class="wb-result"><strong>${escape(meta.skill)}</strong><p>${escape(meta.focusTitle)}：${escape(sf.focus || "（舊版作品，沒有記錄）")}<br>輸出：${escape(sf.format || "（舊版作品，沒有記錄）")}<br>人工查核：${ok ? escape(meta.check) : "（舊版作品，沒有記錄）"}</p></div>
       ${ok ? `<h3>指令內容</h3><pre class="wb-prompt">${escape(wbPrompt(task.id, sm, sf, true))}</pre>` : '<p class="jl-muted">這份作品是舊版格式，沒有儲存指令內容。按左下「清除本次示範」再重新載入，就會看到新版。</p>'}
       <h3>驗收清單</h3><ul class="fl-checklist">${items}</ul>
-      <div class="actions">${done.minutes === 15 && canUpgrade(j, task.id) ? button("journey-upgrade", "補做 30 分鐘版", "primary", { id: task.id }) : ""}${link("my-results", "到我的成果查看", done.minutes === 15 && canUpgrade(j, task.id) ? "secondary" : "primary")}${link("card-" + task.id, "整理成工作流程卡", "secondary")}</div></section>`);
+      <div class="actions">${done.minutes === 15 && canUpgrade(j, task.id) ? button("journey-upgrade", "補做 30 分鐘版", "primary", { id: task.id }) : ""}${link("my-results", "到我的成果查看", done.minutes === 15 && canUpgrade(j, task.id) ? "secondary" : "primary")}${link("card-" + task.id, "查看 AI Skill 卡", "secondary")}</div></section>`);
   }
   const f0 = j.flows[task.id] ?? { step: 0, minutes: task.minutes[0], fields: {} };
   const f = f0.fields ?? {};

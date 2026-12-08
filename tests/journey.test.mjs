@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newState, apply } from "../model.js";
-import { selectStudentHome, selectMyResults, selectTrainerOverview, selectTrainerWorks, workDetail, skillDetail, stepsOf, entryOf, demoOf, checklistOf, normalizeJourney, SKILLS, COLLECTIBLES, TASKS, TRACK, CARD_FIELDS } from "../journey.js";
+import { selectStudentHome, selectMyResults, selectTrainerOverview, selectTrainerWorks, workDetail, skillDetail, stepsOf, entryOf, demoOf, checklistOf, normalizeJourney, SKILLS, COLLECTIBLES, TASKS, TRACK, skillCardFor } from "../journey.js";
 import { CHECKS } from "../checks.js";
 import { wbTable, intentOf, INTENT_KW, abCount } from "../workbench.js";
 
@@ -11,7 +11,6 @@ const J = (s, type, extra = {}, now = T0) => apply(s, { type: `journey:${type}`,
 const demo = (id, minutes, checked = true) => { const dm = demoOf(TASKS[id], minutes); return { ...Object.fromEntries(TASKS[id].fields.filter(d => !d.when || d.when === minutes).map(d => [d.key, dm[d.key]])), checked }; };
 const submit = (s, id, minutes, patch = {}, now = T0) => { J(s, "save-draft", { taskId: id, minutes, step: 0, fields: {} }, now); return J(s, "submit", { taskId: id, fields: { ...demo(id, minutes), ...patch } }, now); };
 const ELIG = n => `ms:minutes:${n}`;
-const cardFields = () => Object.fromEntries(CARD_FIELDS.map(d => [d.key, d.example]));
 
 test("第一次使用的學員從 0／6 開始：六個技能、全部開放、沒有進度與收藏", () => {
   const s = newState();
@@ -291,16 +290,28 @@ test("我的成果：最近作品在前、摘要取自學員回答、六個技�
   assert.equal(r.progress.skills.total, 6);
 });
 
-test("工作流程卡：要先提交；九個欄位都要填；存好後學員與培訓端都看得到", () => {
+test("AI Skill 卡：提交就自動產生；個人化調整選填，存好後學員與培訓端都看得到", () => {
   const s = newState();
-  assert.throws(() => J(s, "save-card", { taskId: "m04", fields: cardFields() }), /先提交/);
+  assert.equal(selectMyResults(s).cards.length, 0);
+  assert.throws(() => J(s, "save-tweak", { taskId: "m04", tweak: "x" }), /先提交/);
   const sub = submit(s, "m04", 30);
-  assert.throws(() => J(s, "save-card", { taskId: "m04", fields: { ...cardFields(), steps: "" } }), /執行步驟/);
-  assert.equal(workDetail(s, sub.id).card, null);
-  J(s, "save-card", { taskId: "m04", fields: { ...cardFields(), source: "M04-30" } }, T0 + 1000);
-  assert.equal(workDetail(s, sub.id).card.name, "跨渠道活動 UTM 產製與檢查");
+  const card = workDetail(s, sub.id).card;
+  assert.equal(card.code, "M04-30");
+  assert.deepEqual(card.rows.map(r => r[0]), ["角色", "輸入", "目標", "規則", "輸出", "限制", "驗算規則"]);
   assert.equal(selectMyResults(s).cards[0].code, "M04-30");
-  assert.equal(CARD_FIELDS.length, 9);
+  assert.equal(selectMyResults(s).badges.find(b => b.id === "first-card").earned, false);
+  J(s, "save-tweak", { taskId: "m04", tweak: "新增渠道時先請負責人確認" }, T0 + 1000);
+  assert.equal(workDetail(s, sub.id).card.tweak, "新增渠道時先請負責人確認");
+  assert.ok(skillCardFor(s, "m04").text.includes("個人化調整：新增渠道時先請負責人確認"));
+  assert.equal(selectMyResults(s).badges.find(b => b.id === "first-card").earned, true);
+});
+
+test("AI Skill 卡：六個技能都能拆出完整欄位，沒有空白", () => {
+  const s = newState();
+  for (const id of Object.keys(TASKS)) submit(s, id, 15);
+  const cards = selectMyResults(s).cards;
+  assert.equal(cards.length, 6);
+  for (const c of cards) { assert.ok(c.rows.length >= 6, c.code); for (const [k, v] of c.rows) assert.ok(v.length > 1, c.code + k); }
 });
 
 test("培訓端讀到與學員同一筆提交，總覽以開放的技能計算", () => {
@@ -386,7 +397,7 @@ test("我的成果：導入前後只用自填數字、徽章依真實紀錄、�
   assert.equal(r.records.length, 6);
   assert.ok(r.records[0].text.startsWith("提交 Skill："));
   J(s, "preset", { name: "collected" });
-  assert.deepEqual(selectMyResults(s).badges.filter(b => !b.earned).map(b => b.id), ["upgrade", "first-card"], "全收集示範：只差補做與流程卡");
+  assert.deepEqual(selectMyResults(s).badges.filter(b => !b.earned).map(b => b.id), ["upgrade", "first-card"], "全收集示範：只差補做與 Skill 卡調整");
   const s2 = newState(); submit(s2, "m04", 15, { after: "50" }); // 協作後比原本久：不能出現負數
   assert.equal(selectMyResults(s2).impact.savedMinutes, 0);
   assert.deepEqual(selectMyResults(s2).badges.filter(b => b.earned).map(b => b.id), ["first-skill", "bug-hunter", "m04-done"]);

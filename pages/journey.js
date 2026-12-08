@@ -2,7 +2,7 @@
 // 負責人：整合窗。學員首頁與我的成果的畫面在 pages/student-home.js、pages/my-results.js（另一窗）。
 import { icon } from "../icons.js";
 import { machineHTML, playDraw } from "./gacha-machine.js";
-import { COLLECTIBLES, CARD_FIELDS, TASKS, entryOf, TRACK, PRESETS, currentTaskId, selectStudentHome, selectMyResults, workDetail, skillDetail } from "../journey.js";
+import { COLLECTIBLES, TASKS, entryOf, TRACK, PRESETS, currentTaskId, selectStudentHome, selectMyResults, workDetail, skillDetail } from "../journey.js";
 import { DEMO_TOOLS } from "../demo-config.js";
 import {
   state, dialog, mutate, go, say, escape, fmtDate, tag, button, link, modal,
@@ -57,9 +57,7 @@ function workModal(id) {
   const task = TASKS[w.taskId];
   const rows = task.fields.filter(d => w.fields[d.key]).map(d => `<dt>${escape(shortLabel(d.label))}</dt><dd${d.kind === "area" ? ' class="jr-draft"' : ""}>${escape(w.fields[d.key])}</dd>`).join("");
   const checks = w.checks.length ? `<h3>驗收清單（系統檢查與人工查核）</h3><ul class="fl-checklist">${w.checks.map(c => `<li class="fl-cl ${c.status}"><span class="fl-cl-mark">${CHECK_MARK[c.status]}</span><span>${escape(c.text)}</span>${c.problems.length ? `<ul>${c.problems.map(x => `<li>${escape(x)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ul>` : "";
-  const cardBlock = w.card
-    ? `<h3>工作流程卡</h3><dl class="fl-example">${CARD_FIELDS.map(def => `<dt>${escape(def.label)}</dt><dd>${escape(w.card[def.key] ?? "")}</dd>`).join("")}</dl>`
-    : role() === "student" ? `<div class="actions">${button("journey-card", "整理成工作流程卡", "secondary", { id: w.taskId })}</div>` : `<p class="hint">學員還沒有整理工作流程卡。</p>`;
+  const cardBlock = `<h3>AI Skill 卡</h3><p class="hint">${escape(w.card.name)}已自動產生，可以直接重複使用。</p>${role() === "student" ? `<div class="actions">${button("journey-card", "查看 AI Skill 卡", "secondary", { id: w.taskId })}</div>` : `<dl class="fl-example">${w.card.rows.map(([k, v]) => `<dt>${escape(k)}</dt><dd>${escape(v)}</dd>`).join("")}</dl>`}`;
   modal(w.title, tag(`${escape(w.studentName)}・${escape(w.code)}`, "rare"), `提交於 ${fmtDate.format(new Date(w.submittedAt))}（${w.minutes} 分鐘版）`,
     `<div class="jr-work" data-task="${escape(w.taskId)}">
       <p class="hint">技能：${escape(w.skillName)}</p>

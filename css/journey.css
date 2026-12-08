@@ -294,3 +294,15 @@ dialog:has(.jr-prize) .jr-prize-actions .btn.jr-prize-room { background: linear-
 
 dialog #dialog-title, dialog h2 { text-wrap: balance; }
 @media (max-width: 360px) { #main-nav a { font-size: 11px; padding-inline: 3px; letter-spacing: 0; } }
+
+/* AI Skill 卡 */
+.jl-student .sk-card h2 { font-size: 1rem; margin: 1.1rem 0 .4rem; }
+.jl-student .sk-name { font-size: 1.1rem; }
+.jl-student .sk-rows { display: grid; grid-template-columns: 5.5em 1fr; gap: .45rem .9rem; margin: 0; }
+.jl-student .sk-rows dt { font-weight: 700; color: var(--jl-accent, #6b4fd1); }
+.jl-student .sk-rows dd { margin: 0; overflow-wrap: anywhere; }
+.jl-student .sk-steps { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; margin: 0; padding: 0; }
+.jl-student .sk-steps li { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .75rem .3rem .35rem; border-radius: 999px; background: rgba(120, 100, 220, .14); }
+.jl-student .sk-steps li span { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #6b4fd1; color: #fff; font-size: .8rem; font-weight: 700; }
+.jl-student .sk-card textarea { width: 100%; box-sizing: border-box; }
+@media (max-width: 520px) { .jl-student .sk-rows { grid-template-columns: 1fr; gap: .1rem; } .jl-student .sk-rows dd { margin-bottom: .5rem; } }

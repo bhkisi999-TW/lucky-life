@@ -1,101 +1,62 @@
-// 工作流程卡：任務提交後，把做法整理成下次可以重用的卡片（欄位與範例來自訓練任務試算表）
-import { CARD_FIELDS, TASKS, SKILLS } from "../journey.js";
-import { DEMO_TOOLS } from "../demo-config.js";
-import { state, mutate, say, go, routeParam, escape, button, link, fmtDate, registerPage, registerActions, registerForms, app } from "../core.js";
+// AI Skill 卡：提交練習後系統自動產生，學員不用再填表；只有「個人化調整」是選填的一行。
+// 頁籤名稱仍叫「工作流程卡」，頁面裡呈現的是每個技能的 AI Skill 卡。
+import { TASKS, skillCardFor } from "../journey.js";
+import { state, mutate, say, go, routeParam, escape, button, link, registerPage, registerActions, registerForms, app } from "../core.js";
 import { guard, contextBar } from "./journey-shared.js";
+
+const wrap = inner => `<div class="jl-student jl-side flow-page card-page">${contextBar()}${inner}</div>`;
 
 function card() {
   const taskId = routeParam();
-  const j = state.journey;
-  const sub = j.submissions.find(s => s.taskId === taskId);
-  const wrap = inner => `<div class="jl-student jl-side flow-page card-page">${contextBar()}${inner}</div>`;
-  if (!sub) return wrap(`<section class="jl-panel"><h2>先提交練習，才能整理工作流程卡</h2><p class="jl-muted">卡片是把「通過驗收的做法」整理成下次可以重用的版本。</p><div class="actions">${link("student-home", "回學員首頁", "primary")}</div></section>`);
-  const saved = j.cards[taskId]?.fields ?? { source: sub.code };
-  const ADV = ["inputs", "checks", "template", "tweak"]; // 進階欄位收合；全部九個仍然都要填
-  const field = def => {
-    const v = escape(saved[def.key] ?? (def.key === "source" ? sub.code : ""));
-    const ph = escape(def.hint);
-    const input = def.kind === "area"
-      ? `<textarea name="${def.key}" rows="3" maxlength="${def.max}" placeholder="${ph}" aria-describedby="card-err-${def.key}">${v}</textarea>`
-      : `<input name="${def.key}" maxlength="${def.max}" autocomplete="off" value="${v}"${def.readonly ? " readonly" : ""} placeholder="${ph}" aria-describedby="card-err-${def.key}">`;
-    return `<label>${escape(def.label)}<small class="fl-hint">${escape(def.hint)}</small>${input}</label><p id="card-err-${def.key}" class="wb-error wb-field-error" role="alert"></p>`;
-  };
-  const basic = CARD_FIELDS.filter(d => !ADV.includes(d.key)).map(field).join("");
-  const adv = CARD_FIELDS.filter(d => ADV.includes(d.key)).map(field).join("");
-  const filledAdv = ADV.every(k => saved[k]);
-  const example = CARD_FIELDS.map(def => `<dt>${escape(def.label)}</dt><dd>${escape(def.example)}</dd>`).join("");
-  return wrap(`<header><h1>工作流程卡</h1><p class="jl-muted"><span class="jl-pill">${escape(sub.code)}</span> ${escape(sub.title)}　${j.cards[taskId] ? `<span class="jl-pill">已整理</span>` : ""}</p>
-    <p>任務驗收通過後，把做法整理成下次可以重用的卡片。先填上面的基本欄位，下面的進階欄位也要填完才能儲存。</p></header>
-    <form class="jl-panel fl-form" data-form="journey-card" data-task="${escape(taskId)}" novalidate>
-      <h2>${escape(SKILLS[sub.skillId].name)}</h2>${basic}
-      <details class="fl-adv"${filledAdv ? "" : ""}><summary>進階欄位（${ADV.length} 個，也要填）</summary>${adv}</details>
-      <div class="actions">${button("journey-card-save", "儲存卡片", "primary")}${link("cards", "回工作流程卡", "ghost")}</div>
-    </form>
-    ${DEMO_TOOLS ? `<details class="jl-panel fl-demo-tools"><summary>驗收工具（示範用）</summary>
-      <div class="fl-demo">${button("journey-card-demo", "填入範例卡片", "ghost")}<span class="jl-muted">把 M04-30 的範例內容填進除「來源任務」以外的欄位（來源保留這份練習的編號），再由你按「儲存卡片」。</span></div>
-      <h3>M04-30 的範例卡片</h3><dl class="fl-example">${example}</dl></details>` : ""}`);
+  const c = skillCardFor(state, taskId);
+  if (!c) return wrap(`<section class="jl-panel"><h2>先提交練習，就會自動產生 AI Skill 卡</h2><p class="jl-muted">卡片會用你這次的選擇和驗算規則自動整理，不用另外填表。</p><div class="actions">${link("student-home", "回學員首頁", "primary")}</div></section>`);
+  const rows = c.rows.map(([k, v]) => `<dt>${escape(k)}</dt><dd>${escape(v)}</dd>`).join("");
+  const steps = c.steps.map((s, i) => `<li><span>${i + 1}</span>${escape(s)}</li>`).join("");
+  return wrap(`<header><h1>AI Skill 卡</h1><p class="jl-muted">練習提交時自動產生，下次換新資料可以直接重複使用。</p></header>
+    <article class="jl-panel sk-card" data-skill="${escape(taskId)}">
+      <p><span class="jl-pill">${escape(c.code)}</span> <strong class="sk-name">${escape(c.name)}</strong></p>
+      <h2>可重用設定</h2><dl class="sk-rows">${rows}</dl>
+      <h2>工作流程</h2><ol class="sk-steps">${steps}</ol>
+      <form data-form="journey-tweak" data-task="${escape(taskId)}"><label><h2>個人化調整（選填）</h2><small class="fl-hint">下次要改的地方，一行就好，例如新增渠道時先請負責人確認。</small>
+        <textarea name="tweak" rows="2" maxlength="200">${escape(c.tweak)}</textarea></label>
+        <div class="actions">${button("journey-skill-copy", "複製 Skill", "primary", { id: escape(taskId) })}${button("journey-tweak-save", "儲存調整", "secondary")}${button("journey-view-work", "看這次作品", "ghost", { id: escape(c.submissionId) })}${link("cards", "回工作流程卡", "ghost")}</div></form>
+    </article>`);
 }
 
-const read = () => {
-  const form = app.querySelector("form[data-form='journey-card']");
-  if (!form) return null;
-  return { taskId: form.dataset.task, fields: Object.fromEntries([...form.elements].filter(el => el.name).map(el => [el.name, el.value])) };
-};
-async function save() {
-  const cur = read();
-  if (!cur) return;
-  // 先在欄位旁指出缺哪一個；缺的在進階欄位就自動展開，焦點移到第一個缺的欄位，已填內容保留
-  app.querySelectorAll(".wb-field-error").forEach(el => { el.textContent = ""; });
-  app.querySelectorAll("[aria-invalid]").forEach(el => el.removeAttribute("aria-invalid"));
-  const form = app.querySelector("form[data-form='journey-card']");
-  const missing = CARD_FIELDS.filter(def => !String(cur.fields[def.key] ?? "").trim());
-  if (missing.length) {
-    let first = null;
-    for (const def of missing) {
-      const el = form.elements[def.key]; if (!el) continue;
-      const slot = app.querySelector(`#card-err-${def.key}`); if (slot) slot.textContent = `請填寫「${def.label}」`;
-      el.setAttribute("aria-invalid", "true");
-      const d = el.closest("details"); if (d) d.open = true;
-      first ??= el;
-    }
-    say(`還有 ${missing.length} 個欄位沒填，請看標示的欄位。`);
-    return first?.focus();
-  }
-  await mutate({ type: "journey:save-card", taskId: cur.taskId, fields: cur.fields });
-  say("工作流程卡已儲存。");
-  go("cards");
+async function saveTweak() {
+  const form = app.querySelector("form[data-form='journey-tweak']");
+  if (!form) return;
+  await mutate({ type: "journey:save-tweak", taskId: form.dataset.task, tweak: form.elements.tweak.value });
+  say("個人化調整已儲存。");
 }
 
-// 工作流程卡總覽：六個技能各一列。有卡的可以查看或修改；做完還沒整理的可以整理；還沒做的先去練習。
+async function copySkill(id) {
+  const c = skillCardFor(state, id);
+  if (!c) return say("找不到這張 AI Skill 卡。");
+  const form = app.querySelector("form[data-form='journey-tweak']");
+  const text = form?.elements.tweak ? c.text.replace(/\n個人化調整：.*/, "").replace("\n\n完整指令：", `${form.elements.tweak.value.trim() ? `\n個人化調整：${form.elements.tweak.value.trim()}` : ""}\n\n完整指令：`) : c.text;
+  try { await navigator.clipboard.writeText(text); say("已複製 Skill，可以貼到任何 AI 工具重複使用。"); }
+  catch { say("這個瀏覽器不能自動複製，請改用手動選取文字。"); }
+}
+
+// 總覽：六個技能各一列。有提交就已經有 AI Skill 卡；還沒練習的先去練習。
 function cardsOverview() {
-  const j = state.journey;
   const rows = Object.values(TASKS).sort((a, b) => a.id.localeCompare(b.id)).map(t => {
-    const sub = j.submissions.find(s => s.taskId === t.id);
-    const c = j.cards[t.id];
+    const c = skillCardFor(state, t.id);
     const code = t.id.toUpperCase();
-    const status = c ? `<span class="jl-pill">已整理</span>` : sub ? `<span class="jl-pill">待整理</span>` : `<span class="jl-pill">尚未練習</span>`;
-    const body = c ? `<p class="jl-muted">${escape(c.fields.name ?? "")}・${escape(c.fields.source ?? "")}・${escape(fmtDate.format(new Date(c.savedAt)))}</p>`
-      : sub ? `<p class="jl-muted">練習已提交，還沒整理成卡片。</p>` : `<p class="jl-muted">完成這個技能的練習後，可以整理成卡片。</p>`;
-    const act = c ? button("journey-card", "查看或修改", "secondary", { id: t.id })
-      : sub ? button("journey-card", "整理成工作流程卡", "primary", { id: t.id })
-      : link(`scenario-${t.id}`, "前往練習", "ghost");
-    return `<li class="mr-card cd-row" data-card="${escape(t.id)}"><span class="jl-pill">${code}</span><div class="cd-main"><strong>${escape(t.title)}</strong>${body}</div>${status}${act}</li>`;
+    const body = c ? `<p class="jl-muted">${escape(c.name)}・${escape(c.code)}${c.tweak ? "・已寫個人化調整" : ""}</p>` : `<p class="jl-muted">完成這個技能的練習後，會自動產生 AI Skill 卡。</p>`;
+    const act = c ? `${button("journey-card", "查看 Skill 卡", "secondary", { id: t.id })}${button("journey-skill-copy", "複製 Skill", "ghost", { id: t.id })}` : link(`scenario-${t.id}`, "前往練習", "ghost");
+    return `<li class="mr-card cd-row" data-card="${escape(t.id)}"><span class="jl-pill">${code}</span><div class="cd-main"><strong>${escape(t.title)}</strong>${body}</div><span class="jl-pill">${c ? "已產生" : "尚未練習"}</span>${act}</li>`;
   });
-  const made = Object.keys(j.cards).length;
-  return `<div class="jl-student jl-side flow-page card-page">${contextBar()}
-    <header><h1>工作流程卡</h1><p class="jl-muted">完成練習後，把做法整理成下次可以重用的卡片。已整理 ${made}／${rows.length} 張。</p></header>
-    <section class="jl-panel"><ul class="mr-card-list">${rows.join("")}</ul></section></div>`;
+  const made = rows.filter(r => r.includes("已產生")).length;
+  return wrap(`<header><h1>工作流程卡</h1><p class="jl-muted">每完成一個技能，系統就自動產生一張 AI Skill 卡，可以直接複製重複使用。已產生 ${made}／${rows.length} 張。</p></header>
+    <section class="jl-panel"><ul class="mr-card-list">${rows.join("")}</ul></section>`);
 }
 registerPage("card", guard("student", card));
 registerPage("cards", guard("student", cardsOverview));
 registerActions({
   "journey-card": id => go(`card-${id}`),
-  "journey-card-save": save,
-  "journey-card-demo": () => {
-    const form = app.querySelector("form[data-form='journey-card']");
-    if (!form) return;
-    for (const def of CARD_FIELDS) if (!def.readonly && form.elements[def.key]) form.elements[def.key].value = def.example;
-    say("已填入範例卡片，請看過內容再按「儲存卡片」。");
-  },
+  "journey-skill-copy": copySkill,
+  "journey-tweak-save": saveTweak,
 });
-registerForms({ "journey-card": save });
+registerForms({ "journey-tweak": saveTweak });
