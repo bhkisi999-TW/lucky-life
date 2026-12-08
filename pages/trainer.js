@@ -1,73 +1,59 @@
 // 培訓單位：班級總覽、學員作品（與學員端讀同一筆提交資料；淺色版型）
-import { selectTrainerOverview, selectTrainerWorks } from "../journey.js";
+import { selectTrainerOverview, selectTrainerDashboard, selectTrainerWorks } from "../journey.js";
 import { state, fmtDate, escape, button, link, registerPage } from "../core.js";
 import { guard, contextBar } from "./journey-shared.js";
 
 const bar = (pct, label) => `<div class="sh-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escape(label)}"><i style="width:${pct}%"></i></div>`;
 
-// 培訓成效儀表板（版型參考同學的「一頁式儀表板」示意圖；數字全為示範資料，不是真實成效）
-const DEMO = {
-  trainees: 4,
-  workflows: [{ name: "廣告成效分析", before: 120, after: 45 }, { name: "行銷週報製作", before: 90, after: 30 }],
-  runsEach: 4,
-  funnel: [["參與培訓", 4], ["完成教材", 3], ["獨立提交", 3], ["驗收通過", 2], ["實際應用", 2], ["跨情境複用", 1]],
-  review: { passed: 2, pending: 1, missing: 1 },
-  skills: ["問題定義", "提示詞", "資料清理", "數據分析", "工作流設計", "成果驗證"],
-  matrix: [[1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 0, 0], [1, 0, 0, 0, 0, 0]],
-};
-const pct = (n, d) => d ? Math.round(n / d * 100) : 0;
-const f1 = n => (Math.round(n * 10) / 10).toString();
+// 培訓成效儀表板（版型參考同學的「一頁式儀表板」）。
+// 數字只來自「學員 01」在這個瀏覽器留下的真實紀錄（selectTrainerDashboard）；沒有紀錄的指標顯示「尚無資料」，不編數字。
+const pct = (n, d) => d ? Math.round(n / d * 100) : null;
+const show = (p, unit = "%") => p === null ? "尚無資料" : `${p}${unit}`;
 
 function overview() {
-  const D = DEMO, N = D.trainees;
-  const saved = D.workflows.reduce((a, w) => a + (w.before - w.after) * D.runsEach, 0) / 60;
-  const applied = D.funnel.find(f => f[0] === "實際應用")[1];
-  const { passed, pending, missing } = D.review;
-  const reviewed = passed + pending, assigned = passed + pending + missing;
-  const cells = D.matrix.flat(), okCount = cells.filter(Boolean).length;
-  const maxMin = Math.max(...D.workflows.map(w => w.before));
-  const kpi = (t, v, s, warn) => `<div class="td-kpi${warn ? " warn" : ""}"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
-  const cmp = D.workflows.map(w => `<div class="td-cmp"><div class="n">${escape(w.name)}</div><div class="bars">
-    <div class="row"><b style="width:${w.before / maxMin * 100}%"></b>${w.before}</div>
-    <div class="row after"><b style="width:${w.after / maxMin * 100}%"></b>${w.after}</div></div>
-    <div class="d">−${f1((w.before - w.after) / w.before * 100)}%</div></div>`).join("");
-  const fun = D.funnel.map(([n, c]) => `<div class="td-fun${n === "實際應用" ? " hi" : ""}${n === "跨情境複用" ? " am" : ""}"><span>${n}</span><div class="tr"><b style="width:${pct(c, N)}%"></b></div><span class="p">${c}/${N} ${pct(c, N)}%</span></div>`).join("");
-  const head = `<div></div>${D.skills.map(s => `<div class="h">${s}</div>`).join("")}`;
-  const rows = D.matrix.map((r, i) => `<div class="lab">學員 0${i + 1}</div>${r.map(v => `<div class="c ${v ? "ok" : "pd"}">${v ? "✓" : "待"}</div>`).join("")}`).join("");
-  const rates = D.skills.map((_, c) => { const p = pct(D.matrix.filter(r => r[c]).length, N); return `<div class="rate${p <= 50 ? " a" : ""}">${p}%</div>`; }).join("");
-  const stat = (cls, label, n) => `<div><div class="l"><i class="${cls}"></i>${label}</div><div class="pc ${cls}">${pct(n, assigned)}%</div></div>`;
+  const D = selectTrainerDashboard(state), T = D.totals, N = D.total;
+  const kpi = (t, v, s, warn) => `<div class="td-kpi${warn ? " warn" : ""}"><div class="t">${t}</div><div class="v${v === "尚無資料" ? " none" : ""}">${v}</div><div class="s">${s}</div></div>`;
+  const bars = D.skills.map(k => `<div class="td-fun"><span title="${escape(k.name)}">${k.code}</span><div class="tr"><b style="width:${pct(k.minutes, 30) ?? 0}%"></b></div><span class="p">${k.minutes} 分鐘</span></div>`).join("");
+  const stages = [["開始練習", T.started], ["提交作品", T.submitted], ["自動檢查全過", T.allClear], ["補做 30 分鐘版", T.upgraded], ["技能點亮", T.lit]];
+  const fun = stages.map(([n, c]) => `<div class="td-fun${n === "技能點亮" ? " hi" : ""}"><span>${n}</span><div class="tr"><b style="width:${pct(c, N)}%"></b></div><span class="p">${c}/${N} ${pct(c, N)}%</span></div>`).join("");
+  const checkTotal = T.pass + T.warn + T.self;
+  const stat = (cls, label, n) => `<div><div class="l"><i class="${cls}"></i>${label}</div><div class="pc ${cls}">${show(pct(n, checkTotal))}</div></div>`;
+  const head = `<div></div>${D.skills.map(k => `<div class="h" title="${escape(k.name)}">${k.code}</div>`).join("")}`;
+  const cell = ok => `<div class="c ${ok ? "ok" : "pd"}">${ok ? "✓" : "待"}</div>`;
+  const mxRow = (label, f) => `<div class="lab">${label}</div>${D.skills.map(k => cell(f(k))).join("")}`;
+  const names = D.skills.map(k => `${k.code} ${escape(k.name)}`).join("　");
   const defs = [
-    ["已驗證節省工時", "實際執行且品質合格的淨節省工時", "原工時、實際工時（含人工校核）、執行紀錄", `Σ（基準分鐘－實際分鐘）÷ 60 = ${f1(saved)} 小時`, 1],
-    ["實際工作應用率", "有實際使用紀錄的培訓員工占比", `已應用 ${applied} 人／培訓 ${N} 人（人數去重）`, `${applied} ÷ ${N} × 100% = ${pct(applied, N)}%`, 1],
-    ["工作流驗收通過率", "已審查作品中符合標準的比例", `通過 ${passed}、待補件 ${pending}；未提交 ${missing} 不計入分母`, `${passed} ÷ ${reviewed} × 100% ≈ ${pct(passed, reviewed)}%`, 1],
-    ["技能實作達成率", "指派技能中通過實作驗收的比例", `${okCount} 項通過／${cells.length} 項指派（${N} 人×${D.skills.length} 技能）`, `${okCount} ÷ ${cells.length} × 100% ≈ ${pct(okCount, cells.length)}%`, 1],
-    ["單次作業時間節省率", "相同工作範圍及品質的耗時下降比例", D.workflows.map(w => `${w.name} ${w.before}→${w.after}`).join("；") + " 分鐘", `(前－後) ÷ 前 × 100% = ${D.workflows.map(w => f1((w.before - w.after) / w.before * 100) + "%").join("、")}`],
-    ["學習階段轉化率", "同一批員工各階段達成人數占比", `依序 ${D.funnel.map(f => f[1]).join("、")} 人`, `各階段去重人數 ÷ ${N} × 100%`],
-    ["驗收狀態占比", "各狀態占全部指派作品的比例", `通過 ${passed}、待補件 ${pending}、未提交 ${missing}；指派 ${assigned} 份`, `各狀態份數 ÷ ${assigned} × 100% = ${[passed, pending, missing].map(n => pct(n, assigned)).join("/")}%`],
-    ["單項技能通過率", "單項技能通過人數占指派該技能人數", `各技能通過人數 ${D.skills.map((_, c) => D.matrix.filter(r => r[c]).length).join("、")}`, `通過人數 ÷ ${N} × 100% = ${D.skills.map((_, c) => pct(D.matrix.filter(r => r[c]).length, N)).join("/")}%`],
+    ["已點亮技能", "完成並提交作品的技能數", `學員 01 已提交 ${T.submitted} 項（共 ${N} 項開放技能）`, `${T.lit} ÷ ${N} × 100% = ${show(pct(T.lit, N))}`, 1],
+    ["累計練習時間", "各技能提交的分鐘版加總，每個技能最多算 30 分鐘", `15 分鐘版、30 分鐘版的提交紀錄（${T.works} 份作品）`, `${T.minutes} ÷ ${T.maxMinutes} 分鐘`, 1],
+    ["自動檢查通過率", "系統能自動判斷的驗收項目中，通過的比例", `通過 ${T.pass}、有問題 ${T.warn}；「需自己核對」${T.self} 項不計入分母`, `${T.pass} ÷ ${T.pass + T.warn} × 100% = ${show(T.autoPassRate)}`, 1],
+    ["進階版完成率", "補做 30 分鐘版的技能占比", `已有 30 分鐘版作品的技能 ${T.upgraded} 項`, `${T.upgraded} ÷ ${N} × 100% = ${show(pct(T.upgraded, N))}`, 1],
+    ["學習階段轉化率", "各階段達成的技能數占開放技能數", stages.map(x => `${x[0]} ${x[1]}`).join("、"), `各階段技能數 ÷ ${N} × 100%`],
+    ["驗收項目結果占比", "每份作品的驗收清單，各種結果的項目數占比", `通過 ${T.pass}、有問題 ${T.warn}、需自己核對 ${T.self}；共 ${checkTotal} 項`, `各結果項數 ÷ ${checkTotal} × 100%`],
+    ["單項技能完成狀況", "每個技能的 15／30 分鐘版是否已提交", "各技能提交紀錄", "已提交 ✓、未提交 待"],
   ].map(r => `<tr><td${r[4] ? ' class="g"' : ""}>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
   return `<div class="jl-student trainer-page td-page">
-    <div class="jl-context"><span>${escape(selectTrainerOverview(state).className)}</span><span class="jl-demo">培訓單位 · 示範數據</span></div>
-    <header><h1>培訓成效總覽</h1><p class="jl-muted">${N} 位行銷員工・${D.skills.length} 項技能・4 週。以下數字為示範資料，不是真實成效。</p></header>
+    <div class="jl-context"><span>${escape(D.className)}</span><span class="jl-demo">培訓單位 · 示範資料</span></div>
+    <header><h1>培訓成效總覽</h1><p class="jl-muted">只統計${escape(D.student)}在這個瀏覽器留下的真實紀錄；學員 02～04 是示範名單，沒有作品細節，不納入。沒有紀錄的指標顯示「尚無資料」。</p></header>
     <section class="td-kpis" aria-label="關鍵指標">
-      ${kpi("已驗證節省工時", `${saved.toFixed(1)} 小時`, `${D.workflows.length} 項工作流・各 ${D.runsEach} 次`)}
-      ${kpi("實際工作應用率", `${pct(applied, N)}%`, `${applied} / ${N} 人`, true)}
-      ${kpi("工作流驗收通過率", `${pct(passed, reviewed)}%`, `${passed} / ${reviewed} 份已審查`)}
-      ${kpi("技能實作達成率", `${pct(okCount, cells.length)}%`, `${okCount} / ${cells.length} 項`)}
+      ${kpi("已點亮技能", `${T.lit} / ${N}`, `${show(pct(T.lit, N))}・學員 01`)}
+      ${kpi("累計練習時間", `${T.minutes} 分鐘`, `上限 ${T.maxMinutes} 分鐘・${T.works} 份作品`, true)}
+      ${kpi("自動檢查通過率", show(T.autoPassRate), `${T.pass} / ${T.pass + T.warn} 項可自動判斷`)}
+      ${kpi("進階版完成率", show(pct(T.upgraded, N)), `${T.upgraded} / ${N} 項技能有 30 分鐘版`)}
     </section>
     <div class="td-grid">
-      <section class="td-card"><h2>01 工作效率改善</h2><div class="td-legend"><span><i class="b"></i>改善前</span><span><i class="a"></i>改善後</span><span class="r">分鐘／次</span></div>${cmp}</section>
-      <section class="td-card"><h2>02 學習到工作落地</h2>${fun}</section>
-      <section class="td-card"><h2>03 工作流驗收狀態</h2>
-        <div class="td-stack" style="grid-template-columns:${passed}fr ${pending}fr ${missing}fr"><div class="s1">${passed} 份</div><div class="s2">${pending} 份</div><div class="s3">${missing} 份</div></div>
-        <div class="td-leg3">${stat("c1", "已通過", passed)}${stat("c2", "待補件", pending)}${stat("c3", "未提交", missing)}</div>
-        <p class="td-note">已審查通過率 ${pct(passed, reviewed)}%（${passed}/${reviewed}）｜指派作品通過占比 ${pct(passed, assigned)}%（${passed}/${assigned}）</p></section>
-      <section class="td-card"><h2>04 行銷技能實作</h2><div class="td-legend"><span class="r">✓ 通過　待：待驗收</span></div>
-        <div class="td-mx">${head}${rows}<div class="lab"><b>通過率</b></div>${rates}</div></section>
+      <section class="td-card"><h2>01 練習投入時間</h2><div class="td-legend"><span class="r">分鐘（每技能最多 30）</span></div><div class="td-bars td-time">${bars}</div></section>
+      <section class="td-card"><h2>02 學習歷程</h2><div class="td-bars">${fun}</div></section>
+      <section class="td-card"><h2>03 驗收項目結果</h2>
+        ${checkTotal ? `<div class="td-stack" style="grid-template-columns:${[T.pass, T.warn, T.self].filter(Boolean).map(n => n + "fr").join(" ")}">${[[T.pass, "s1"], [T.warn, "s2"], [T.self, "s3"]].filter(x => x[0]).map(x => `<div class="${x[1]}">${x[0]} 項</div>`).join("")}</div>` : `<p class="td-none">尚無資料：還沒有提交作品。</p>`}
+        <div class="td-leg3">${stat("c1", "自動通過", T.pass)}${stat("c2", "有問題", T.warn)}${stat("c3", "需自己核對", T.self)}</div>
+        <p class="td-note">這是系統的自動檢查，不是培訓單位的人工驗收。人工驗收功能目前沒有，所以不顯示「已審查」數字。</p></section>
+      <section class="td-card"><h2>04 技能實作</h2><div class="td-legend"><span class="r">✓ 已提交　待：未提交</span></div>
+        <div class="td-mx">${head}${mxRow("15 分鐘版", k => k.has15)}${mxRow("30 分鐘版", k => k.has30)}</div>
+        <p class="td-note">${names}</p></section>
     </div>
-    <section class="td-defs" aria-label="指標定義與計算方式"><div class="td-sec"><h2>指標定義與計算方式</h2><span>${N} 位行銷員工・${D.skills.length} 項技能・4 週｜示範數據</span></div>
+    <section class="td-defs" aria-label="指標定義與計算方式"><div class="td-sec"><h2>指標定義與計算方式</h2><span>${escape(D.student)}・${N} 項技能・即時紀錄</span></div>
       <div class="td-tw"><table><thead><tr><th>指標</th><th>定義</th><th>資料內容</th><th>公式／結果</th></tr></thead><tbody>${defs}</tbody></table></div>
-      <p class="td-foot">工時示例：${D.workflows.map(w => `(${w.before}−${w.after})×${D.runsEach}`).join(" + ")} = ${saved * 60} 分鐘 = ${f1(saved)} 小時；實際工時須包含人工校驗、返工等必要作業。<br>橘色＝優先追蹤（非未達標門檻）；驗收口徑：同等工作量及品質、實際紀錄、主管確認；負節省保留；分母為 0 顯示「尚無資料」；不得將待補件視為已通過。</p></section>
+      <p class="td-foot"><b>目前系統沒有、所以沒放進來的指標：</b>節省工時、實際工作應用率、跨情境複用、主管確認的驗收通過率。這些需要培訓單位另外收集真實工作紀錄與人工審查結果後才能計算。</p></section>
     <div class="actions">${link("trainer-works", "看學員作品", "secondary")}</div>
   </div>`;
 }
