@@ -350,3 +350,8 @@ dialog:has(.jr-work) .fl-cl.self { background: #fff; border-style: dashed; borde
 dialog:has(.jr-work) .fl-cl.pass .fl-cl-mark { color: #40663a; }
 dialog:has(.jr-work) .fl-cl ul { color: #8a5a2b; }
 dialog:has(.jr-work) .modal-head .tag { background: #fff; }
+/* 驗收卡：象牙底＋左側色條（和視窗同色系，不再是整塊淺綠） */
+dialog:has(.jr-work) .fl-cl { background: #fffdf9; border: 1px solid #e4dccd; border-left-width: 5px; border-radius: 10px; }
+dialog:has(.jr-work) .fl-cl.pass { background: #fffdf9; border-color: #e4dccd; border-left-color: #6aa56f; }
+dialog:has(.jr-work) .fl-cl.warn { background: #fffaf0; border-color: #e4dccd; border-left-color: #d9962f; }
+dialog:has(.jr-work) .fl-cl.self { background: #f7f2e9; border: 1px dashed #cdbfa6; border-left: 5px solid #c27a3d; }
