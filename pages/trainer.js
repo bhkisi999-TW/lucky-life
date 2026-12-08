@@ -42,7 +42,7 @@ function overview() {
   ].map(r => `<tr><td${r[4] ? ' class="g"' : ""}>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
   return `<div class="jl-student trainer-page td-page">
     <div class="jl-context"><span>${escape(D.className)}</span><span class="jl-demo">培訓單位 · 示範資料</span></div>
-    <header><h1>培訓成效總覽</h1><p class="jl-muted">只統計${escape(D.student)}在這個瀏覽器留下的真實紀錄；學員 02～04 是示範名單，沒有作品細節，不納入。<b>工時是學員自報的預估，尚未經培訓單位驗證。</b></p></header>
+    <header><h1>培訓成效總覽</h1><p class="jl-muted">統計${escape(D.student)}在這個瀏覽器裡的作品紀錄（含「載入示範成果」帶入的示範作品）；學員 02～04 是示範名單，沒有作品細節，不納入。<b>工時是學員自報的預估，尚未經培訓單位驗證。</b></p></header>
     <section class="td-kpis" aria-label="關鍵指標">
       ${kpi("學員自報節省工時", hours, `${w} 份作品有填前後分鐘・尚未驗證`)}
       ${kpi("單次作業時間節省率", show(T.saveRate), `節省 ${T.savedMin} ÷ 原本 ${T.beforeSum} 分鐘`, true)}
