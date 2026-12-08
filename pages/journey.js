@@ -108,7 +108,7 @@ async function draw(id) {
   if (reduced()) return resultModal(result.collectibleId);
   modal("扭蛋滾動中…", "", "", `<div class="draw-modal">${machineHTML("扭蛋機正在轉動")}</div>`);
   setDrawing(true);
-  try { await playDraw(dialog.querySelector(".gm"), result.collectibleId === "blue-cape" ? "limited" : "rare"); } finally { setDrawing(false); }
+  try { await playDraw(dialog.querySelector(".gm")); } finally { setDrawing(false); }
   resultModal(result.collectibleId);
 }
 
