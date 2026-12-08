@@ -536,3 +536,13 @@ test("培訓成效儀表板：只算學員 01 的真實紀錄，沒有紀錄就�
   assert.equal(d.totals.upgraded, 2);
   assert.equal(d.totals.pass + d.totals.warn + d.totals.self, d.skills.reduce((a, x) => a + x.pass + x.warn + x.self, 0));
 });
+
+test("培訓成效儀表板：前後工時只算學員自填的兩個分鐘都有的作品，節省率照實計算", () => {
+  const s = newState(); J(s, "preset", { name: "submitted" });
+  const d = selectTrainerDashboard(s);
+  const exp = d.work.reduce((a, r) => a + r.before - r.after, 0);
+  assert.equal(d.totals.savedMin, exp);
+  assert.equal(d.totals.beforeSum, d.work.reduce((a, r) => a + r.before, 0));
+  assert.ok(d.work.every(r => r.before > 0 && Number.isFinite(r.after)));
+  assert.equal(selectTrainerDashboard(newState()).totals.saveRate, null, "沒有資料不顯示節省率");
+});

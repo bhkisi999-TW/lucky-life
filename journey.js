@@ -532,9 +532,17 @@ export function selectTrainerDashboard(state) {
   const n = f => skills.filter(f).length;
   const total = skills.length;
   const auto = sum("pass") + sum("warn");
+  // 前後工時：只用學員自己填的「原本需要」與「AI 協作後預估」分鐘（尚未經培訓單位驗證）；兩個都有填的作品才計入，負節省保留
+  const work = j.submissions.map(x => ({ id: x.id, code: x.code, title: x.title, skillId: x.skillId, before: Number(x.fields?.before), after: Number(x.fields?.after) }))
+    .filter(r => r.before > 0 && r.after >= 0 && Number.isFinite(r.after));
+  const beforeSum = work.reduce((a, r) => a + r.before, 0);
+  const savedMin = work.reduce((a, r) => a + (r.before - r.after), 0);
+  const timed = new Set(work.map(r => r.skillId));
+  for (const k of skills) k.timed = timed.has(units.find(u => u.id === k.id).skillId);
   return {
-    className: CLASS_NAME, student: STUDENT.name, total, skills,
+    className: CLASS_NAME, student: STUDENT.name, total, skills, work,
     totals: {
+      savedMin, beforeSum, saveRate: beforeSum ? Math.round(savedMin / beforeSum * 1000) / 10 : null, timed: skills.filter(k => k.timed).length,
       lit: n(x => x.lit), submitted: n(x => x.submitted), started: n(x => x.started), upgraded: n(x => x.has30),
       allClear: n(x => x.submitted && x.warn === 0),
       works: j.submissions.length,
