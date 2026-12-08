@@ -236,6 +236,13 @@ test("驗收用示範狀態：zero／one／two／submitted／full", () => {
   assert.equal(selectMyResults(s).tree.decorations.find(d => d.collectibleId === "orange-scarf").equipped, true);
   assert.equal(selectMyResults(s).tree.decorations.find(d => d.collectibleId === "blue-cape").equipped, false, "穿圍巾時披風自動脫下");
   assert.equal(r.eligibility.available, 0);
+  J(s, "preset", { name: "collected" });
+  const c = selectMyResults(s);
+  assert.equal(c.collection.ownedCount, 16, "全收集示範：16 件都到手");
+  assert.equal(c.eligibility.available, 0, "全收集示範：12 次抽取都已抽完");
+  assert.equal(c.tree.doneCount ?? selectStudentHome(s).track.doneCount, 6);
+  J(s, "preset", { name: "tester" });
+  assert.equal(selectStudentHome(s).eligibility.available, 12, "預期成果示範：12 次還沒抽");
   J(s, "preset", { name: "zero" });
   assert.equal(selectStudentHome(s).track.doneCount, 0);
   assert.equal(s.journey.role, null);

@@ -139,6 +139,7 @@ registerActions({
   "journey-equip": async id => { await mutate({ type: "journey:equip", id }); },
   "journey-switch-role": () => go("identity"),
   "journey-demo-load": () => hasProgress(state.journey) ? confirmPreset("tester") : applyPreset("tester"),
+  "journey-demo-collected": () => hasProgress(state.journey) ? confirmPreset("collected") : applyPreset("collected"),
   "journey-demo-clear": () => hasProgress(state.journey) ? confirmPreset("zero") : applyPreset("zero"),
   "journey-preset": name => hasProgress(state.journey) ? confirmPreset(name) : applyPreset(name),
   "journey-preset-confirm": name => applyPreset(name),
@@ -147,6 +148,7 @@ registerActions({
 // ---------------------------------------------------------------- 驗收工具（只在示範預覽，開關在 demo-config.js）
 const PRESET_INFO = {
   zero: ["清除本次示範", "回到第一次使用的學員：沒有進度、作品、收藏，也沒有抽取資格。", "student-home", "已清除，回到 0／6，第一次使用的狀態。"],
+  collected: ["載入全收集示範", "六個技能都已提交 30 分鐘版，累計 180 分鐘，12 次抽取都已抽完，16 件收藏全部到手。用來檢查小屋、收藏頁與全部飾品的完整樣子。", "my-results", "已載入全收集示範：6 份作品、16 件收藏全部到手。"],
   tester: ["載入預期成果示範", "六個技能都已提交 30 分鐘版，累計 180 分鐘，12 次抽取都還沒抽，已解鎖觀察盆栽、兩張地毯與星夜小屋。可以直接看成果、抽取、擺放收藏，再用右上角切到培訓端看六份作品。", "my-results", "已載入預期成果：6 份作品、12 次抽取尚未使用。"],
 };
 const hasProgress = j => Boolean(j.done.length || j.submissions.length || j.collection.length || j.eligibilities.length || Object.keys(j.flows).length);

@@ -175,7 +175,7 @@ function unlockMilestones(j, now) {
 // zero＝第一次使用（0／6）；one＝M04 做 15 分鐘版（累計 15 分鐘）；
 // two＝M04 做 30 分鐘版（累計 30 分鐘，可抽 2 次），接著自己做 M05；
 // submitted＝M04、M05 都做 30 分鐘版（累計 60 分鐘，4 次抽取都還沒抽，已解鎖 2 件固定收藏）；full＝16 件收藏全配備
-export const PRESETS = ["zero", "one", "two", "submitted", "full", "tester"];
+export const PRESETS = ["zero", "one", "two", "submitted", "full", "tester", "collected"];
 function seed(j, now, plan) {
   plan.forEach(([unitId, minutes], i) => {
     const task = TASKS[unitId];
@@ -193,8 +193,9 @@ function preset(j, name, now) {
   if (name === "two") seed(j, now, [["m04", 30]]);
   if (name === "submitted" || name === "full") seed(j, now, [["m04", 30], ["m05", 30]]);
   // 預期成果（完全品）：六個技能都做了 30 分鐘版＝180 分鐘，12 次抽取都還沒抽，4 件固定解鎖已拿到
-  if (name === "tester") seed(j, now, ["m01", "m02", "m03", "m04", "m05", "m06"].map(id => [id, 30]));
-  if (name === "full") {
+  if (name === "tester" || name === "collected") seed(j, now, ["m01", "m02", "m03", "m04", "m05", "m06"].map(id => [id, 30]));
+  // 全收集示範：六個技能 180 分鐘，12 次抽取都已抽完，16 件收藏全部到手
+  if (name === "full" || name === "collected") {
     // 這一輪的練習最多 60 分鐘，為了驗收收藏，補足示範資格到 12 次，抽取池全抽完，並加上固定解鎖的收藏
     const drawIds = Object.values(COLLECTIBLES).filter(c => c.source === "draw").map(c => c.id);
     for (let n = j.eligibilities.length + 1; n <= GACHA.draws; n++) {
