@@ -179,10 +179,18 @@ test("抽取：只從還沒拿到的收藏抽；每次資格只能用一次", ()
   assert.equal(selectMyResults(s).milestone.available, 2);
 });
 
-test("抽取是等機率隨機：不同的亂數會抽到不同的第一顆", () => {
-  const first = roll => { const s = newState(); J(s, "preset", { name: "submitted" }); return J(s, "draw", { id: ELIG(1), roll }).collectibleId; };
-  const ids = Object.values(COLLECTIBLES).filter(c => c.source === "draw").map(c => c.id);
-  assert.equal(first(0.0), ids[0]); assert.equal(first(0.34), ids[4]); assert.equal(first(0.99), ids[11]);
+test("成果發表展示：整場第一次抽一定是藍色披風，不管亂數是多少", () => {
+  for (const roll of [0, 0.34, 0.99]) {
+    const s = newState(); J(s, "preset", { name: "submitted" });
+    assert.equal(J(s, "draw", { id: ELIG(1), roll }).collectibleId, "blue-cape");
+  }
+});
+
+test("第一顆之後照原本等機率隨機：不同的亂數會抽到不同的第二顆（披風已拿到，不會再出現）", () => {
+  const second = roll => { const s = newState(); J(s, "preset", { name: "submitted" }); J(s, "draw", { id: ELIG(1), roll: 0.5 }); return J(s, "draw", { id: ELIG(2), roll }).collectibleId; };
+  const ids = Object.values(COLLECTIBLES).filter(c => c.source === "draw" && c.id !== "blue-cape").map(c => c.id);
+  assert.equal(second(0.0), ids[0]); assert.equal(second(0.99), ids[10]);
+  assert.notEqual(second(0.0), second(0.99));
 });
 
 test("驗收工具可指定下一顆；用過就恢復隨機；正常狀態是隨機", () => {
