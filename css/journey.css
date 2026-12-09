@@ -355,3 +355,10 @@ dialog:has(.jr-work) .fl-cl { background: #fffdf9; border: 1px solid #e4dccd; bo
 dialog:has(.jr-work) .fl-cl.pass { background: #fffdf9; border-color: #e4dccd; border-left-color: #6aa56f; }
 dialog:has(.jr-work) .fl-cl.warn { background: #fffaf0; border-color: #e4dccd; border-left-color: #d9962f; }
 dialog:has(.jr-work) .fl-cl.self { background: #f7f2e9; border: 1px dashed #cdbfa6; border-left: 5px solid #c27a3d; }
+
+/* 平板寬度（661–1099px）頂部列：驗收工具按鈕與身分切換放不下時換行，不要把頁面撐寬 */
+@media (min-width: 661px) and (max-width: 1099px) {
+  .nav-shell { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; row-gap: 8px; padding-block: 8px; }
+  .nav { flex: 1 1 auto; min-width: 0; }
+  .header-actions { flex-wrap: wrap; justify-content: flex-end; }
+}
