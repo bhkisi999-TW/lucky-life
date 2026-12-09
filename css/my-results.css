@@ -292,3 +292,12 @@
   .mr-work-foot .mr-work-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .mr-work-foot .btn { width: 100%; min-height: 44px; }
 }
+
+/* 藍色披風的隱藏互動提示：收藏卡標籤、小屋「點我」氣泡 */
+.mr-egg-badge { position: absolute; top: 6px; left: 6px; z-index: 1; font-size: 11px; font-weight: 800; color: #7a4a00; background: #ffe9b8; border-radius: 999px; padding: 2px 9px; }
+.mr-egg-hint { margin: 2px 0 0; font-size: 12px; color: var(--jl-purple); }
+.mr-egg-bubble { position: absolute; left: 6%; top: -2%; z-index: 3; white-space: nowrap; background: #fff; color: var(--jl-purple); font-weight: 800; font-size: 13px; padding: 6px 12px; border-radius: 12px; box-shadow: 0 3px 10px #0000003d; pointer-events: none; }
+.mr-egg-bubble::after { content: ""; position: absolute; right: -6px; bottom: 8px; border: 6px solid transparent; border-left-color: #fff; border-right: 0; }
+@media (prefers-reduced-motion: no-preference) { .mr-egg-bubble { animation: mr-egg-bob 1.6s ease-in-out infinite; } }
+@keyframes mr-egg-bob { 50% { transform: translateY(-4px); } }
+.jr-secret { margin: 8px 0 0; text-align: center; font-size: 14px; color: var(--jl-purple, #514575); background: #f3effa; border-radius: 8px; padding: 8px 12px; }

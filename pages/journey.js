@@ -80,9 +80,11 @@ function resultModal(collectibleId) {
   const c = COLLECTIBLES[collectibleId];
   // 還有抽取資格時，多一顆「再抽下一顆」；帶著指定的資格 id，連點不會多扣
   const rest = state.journey.eligibilities.filter(e => !e.usedAt);
-  modal(`抽到『<span class="jr-prize-name">${c.name}</span>』`, tag("收藏", "gold", "sparkles"), "",
+  const egg = c.id === "blue-cape"; // 披風有隱藏互動：穿上後點狐狸會跳一下，這裡預告一句
+  modal(`抽到『<span class="jr-prize-name">${c.name}</span>』`, tag(egg ? "隱藏互動" : "收藏", "gold", "sparkles"), "",
     `<div class="jr-prize" data-collectible="${c.id}"><img class="jr-prize-fox" src="img/journey/fox-happy.webp" alt="" width="640" height="640"><span class="jr-prize-item" aria-hidden="true">${art(c.id)}</span></div>
-     <div class="actions jr-prize-actions">${rest.length ? button("journey-draw", `再抽下一顆（還剩 ${rest.length} 顆）`, "gold", { id: rest[0].id }) + button("journey-see-room", "到狐狸小屋看新飾品", "secondary jr-prize-room", { glyph: "home" }) : button("journey-see-room", "到狐狸小屋看新飾品", "gold", { glyph: "home" })}</div>`);
+     ${egg ? `<p class="jr-secret">披風已經穿在狐狸身上了，到小屋點一下狐狸看看。</p>` : ""}
+     <div class="actions jr-prize-actions">${rest.length ? button("journey-draw", `再抽下一顆（還剩 ${rest.length} 顆）`, "gold", { id: rest[0].id }) + button("journey-see-room", egg ? "到狐狸小屋點點看" : "到狐狸小屋看新飾品", "secondary jr-prize-room", { glyph: "home" }) : button("journey-see-room", egg ? "到狐狸小屋點點看" : "到狐狸小屋看新飾品", "gold", { glyph: "home" })}</div>`);
 }
 
 function skillModal(id) {
