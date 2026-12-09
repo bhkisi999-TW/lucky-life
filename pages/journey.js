@@ -131,7 +131,8 @@ function openWork(id) {
     document.querySelectorAll(".mr-work.is-new").forEach(el => el.classList.remove("is-new"));
     li.classList.add("is-new");
     li.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
-    li.querySelector("button, a")?.focus({ preventScroll: true });
+    li.tabIndex = -1; // 讓螢幕閱讀器與鍵盤焦點落在這份作品上，但不在按鈕外加焦點粗框
+    li.focus({ preventScroll: true });
   };
   requestAnimationFrame(tick);
 }
