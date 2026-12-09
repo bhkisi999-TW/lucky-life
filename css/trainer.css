@@ -21,6 +21,8 @@
 .td-cmp .row b { display: block; height: 22px; border-radius: 3px; background: var(--td-gray); max-width: 80%; }
 .td-cmp .row.after { color: var(--td-teal); } .td-cmp .row.after b { background: var(--td-teal); }
 .td-cmp .d { font-size: 18px; font-weight: 800; color: var(--td-teal); text-align: right; }
+.td-cmp .d small { display: block; font-size: 12px; font-weight: 700; line-height: 1.2; }
+.td-cmp .d.up { color: var(--td-mute); } /* 預估時間變長時不用綠色，避免看成進步 */
 .td-fun { display: grid; grid-template-columns: 112px 1fr 86px; align-items: center; gap: 10px; font-size: 14px; margin: 9px 0; }
 .td-fun .tr { height: 16px; background: var(--td-track); border-radius: 3px; overflow: hidden; }
 .td-fun .tr b { display: block; height: 100%; background: var(--td-gray); }

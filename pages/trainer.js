@@ -20,7 +20,7 @@ function overview() {
   const cmp = D.work.length ? D.work.map(w => `<div class="td-cmp"><div class="n" title="${escape(w.title)}">${escape(w.code)}<small>${escape(w.title)}</small></div><div class="bars">
       <div class="row"><b style="width:${w.before / maxMin * 100}%"></b>${w.before}</div>
       <div class="row after"><b style="width:${w.after / maxMin * 100}%"></b>${w.after}</div></div>
-      <div class="d">${w.after > w.before ? "+" : "−"}${f1(Math.abs(w.before - w.after) / w.before * 100)}%</div></div>`).join("")
+      <div class="d${w.after > w.before ? " up" : ""}"><small>${w.after > w.before ? "增加" : "節省"}</small>${f1(Math.abs(w.before - w.after) / w.before * 100)}%</div></div>`).join("")
     : `<p class="td-none">尚無資料：還沒有作品填寫「原本需要」與「AI 協作後預估」分鐘。</p>`;
   const stages = [["開始練習", T.started], ["提交作品", T.submitted], ["填寫前後工時", T.timed], ["自動檢查全過", T.allClear], ["補做 30 分鐘版", T.upgraded]];
   const fun = stages.map(([n, c]) => `<div class="td-fun${n === "填寫前後工時" ? " hi" : ""}"><span>${n}</span><div class="tr"><b style="width:${pct(c, N)}%"></b></div><span class="p">${c}/${N} ${pct(c, N)}%</span></div>`).join("");
