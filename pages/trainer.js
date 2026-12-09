@@ -39,7 +39,7 @@ function overview() {
     ["學習階段轉化率", "各階段達成的技能數占開放技能數", stages.map(x => `${x[0]} ${x[1]}`).join("、"), `各階段技能數 ÷ ${N} × 100%`],
     ["驗收項目結果占比", "每份作品的驗收清單，各種結果的項目數占比", `通過 ${T.pass}、有問題 ${T.warn}、需自己核對 ${T.self}；共 ${checkTotal} 項`, `各結果項數 ÷ ${checkTotal} × 100%`],
     ["單項技能完成狀況", "每個技能的 15／30 分鐘版是否已提交", "各技能提交紀錄", "已提交 ✓、未提交 待"],
-  ].map(r => `<tr><td${r[4] ? ' class="g"' : ""}>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
+  ].map(r => `<tr><td${r[4] ? ' class="g"' : ""}>${r[0]}</td><td data-label="定義">${r[1]}</td><td data-label="資料內容">${r[2]}</td><td data-label="公式／結果">${r[3]}</td></tr>`).join("");
   return `<div class="jl-student trainer-page td-page">
     <div class="jl-context"><span>${escape(D.className)}</span><span class="jl-demo">培訓單位 · 示範資料</span></div>
     <header><h1>培訓成效總覽</h1><p class="jl-muted">統計${escape(D.student)}在這個瀏覽器裡的作品紀錄（含「載入示範成果」帶入的示範作品）；學員 02～04 是示範名單，沒有作品細節，不納入。<b>工時是學員自報的預估，尚未經培訓單位驗證。</b></p></header>
