@@ -142,9 +142,8 @@ function openWork(id) {
   requestAnimationFrame(tick);
 }
 
-function seeRoom() {
-  if (dialog.open) dialog.close();
-  if (location.hash.slice(1) !== "fox-house") go("fox-house");
+// 捲到最上面的「目前的小屋」（等畫面重畫好再捲）
+function scrollToRoom() {
   let tries = 0;
   const tick = () => {
     const h = document.querySelector("#mr-house-title");
@@ -155,6 +154,11 @@ function seeRoom() {
     h.focus({ preventScroll: true });
   };
   requestAnimationFrame(tick);
+}
+function seeRoom() {
+  if (dialog.open) dialog.close();
+  if (location.hash.slice(1) !== "fox-house") go("fox-house");
+  scrollToRoom();
 }
 
 registerActions({
@@ -167,7 +171,12 @@ registerActions({
   "journey-skill": id => skillModal(id),
   "journey-draw": id => draw(id),
   "journey-collection-filter": id => { setCollectionFilter(id); render(); },
-  "journey-equip": async id => { await mutate({ type: "journey:equip", id }); },
+  "journey-equip": async id => {
+    // 在下方收藏卡片按「擺放／收起」後，自動回到最上面的小屋，馬上看到差異；小屋下方換裝列本來就貼著小屋，不用捲
+    const fromCollection = !document.activeElement?.closest?.(".mr-dress");
+    await mutate({ type: "journey:equip", id });
+    if (fromCollection) scrollToRoom();
+  },
   "journey-switch-role": () => go("identity"),
   "journey-demo-load": () => hasProgress(state.journey) ? confirmPreset("tester") : applyPreset("tester"),
   "journey-demo-collected": () => hasProgress(state.journey) ? confirmPreset("collected") : applyPreset("collected"),
