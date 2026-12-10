@@ -1,0 +1,41 @@
+/* 一般彈出視窗：奶油暖色（扭蛋結果與扭蛋滾動視窗維持深紫，才有對比） */
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) {
+  --c: #e2cfae; --ink: #2a2118; --muted: #6b5d4d; --lavender: #6b5d4d;
+  color: #2a2118; color-scheme: light;
+  background: linear-gradient(#fff6e8, #fdecd3);
+  border: 1px solid #ead9bd; border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(60, 40, 15, .32);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x)::backdrop { background: rgba(30, 22, 48, .55); }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) :is(h1, h2, h3, h4, p, li, dd, dt, label, strong, b, small, summary, .modal-status) { color: #2a2118; text-shadow: none; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) :is(.hint, .modal-head p, small) { color: #6b5d4d; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) .modal-head .tag, html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) .tag { background: #fff; color: #2a2118; border-color: #ead9bd; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) :is(.tag.gold, .tag.limited) { color: #8a5a10; background: #fff1cf; border-color: #e6c986; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) .tag.success { color: #1d6b4f; background: #e6f4ec; border-color: #b9dcc8; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) :is(.close, .icon-button) { background: #fff; color: #2a2118; border-color: #ead9bd; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) .btn.primary { background: #0f7f77; color: #fff; border: 1px solid transparent; box-shadow: 0 3px 0 #0a5c56; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) .btn.primary:hover { background: #0c6e67; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) :is(.btn.secondary, .btn.ghost) { background: #f6e8d0; color: #2a2118; border: 1px solid #ead9bd; box-shadow: none; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) :is(.btn.secondary, .btn.ghost):hover { background: #f0dcbb; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) .btn.gold { background: #f2b24a; color: #2a1c05; border-color: transparent; box-shadow: 0 3px 0 #b97f1c; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) :is(.btn:disabled) { background: #efe6d6; color: #8c8070; border-color: #e4d8c3; box-shadow: none; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) :is(.guide, input, textarea, select, .resource, .reward, .report-block, .fl-cl) { background: #fffdf9; color: #2a2118; border-color: #ead9bd; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) :focus-visible { outline: 3px solid #0f7f77; outline-offset: 3px; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) .modal-footer { border-top: 1px solid #ead9bd; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) a { color: #0f7f77; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x) .modal > p.hint { background: #fbd9a5; color: #6a3f06; border-radius: 10px; padding: 8px 12px; }
+/* 驗收工具確認視窗：左側狐狸導覽 */
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x):has([data-action="journey-preset-confirm"]) { width: min(560px, calc(100vw - 32px)); max-width: 560px; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x):has([data-action="journey-preset-confirm"]) .modal { display: grid; grid-template-columns: minmax(96px, 150px) 1fr; column-gap: 20px; align-items: start; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x):has([data-action="journey-preset-confirm"]) .modal::before { content: ""; grid-column: 1; grid-row: 1 / span 3; align-self: stretch; min-height: 180px; border-radius: 14px; background: #f3dfb6 url(../img/journey/fox-happy.webp) center / contain no-repeat; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x):has([data-action="journey-preset-confirm"]) .modal > :not(.modal-head, p) { grid-column: 1 / -1; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x):has([data-action="journey-preset-confirm"]) .modal > .modal-head { grid-column: 2; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x):has([data-action="journey-preset-confirm"]) .modal > p:not(.modal-status) { grid-column: 2; margin: 8px 0 0; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x):has([data-action="journey-preset-confirm"]) .actions { margin-top: 16px; padding-top: 14px; border-top: 1px solid #ead9bd; justify-content: flex-end; }
+html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x):has([data-action="journey-preset-confirm"]) .modal-footer { display: none; }
+@media (max-width: 480px) {
+  html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x):has([data-action="journey-preset-confirm"]) .modal { grid-template-columns: 1fr; }
+  html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x):has([data-action="journey-preset-confirm"]) .modal::before { grid-column: 1; grid-row: auto; min-height: 120px; max-height: 140px; margin-bottom: 12px; }
+  html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x):has([data-action="journey-preset-confirm"]) .modal > .modal-head, html body dialog:not(:has(.jr-prize, .draw-modal)):not(#x):has([data-action="journey-preset-confirm"]) .modal > p:not(.modal-status) { grid-column: 1; }
+}
