@@ -148,13 +148,16 @@ export const link = (anchor, text, variant = "secondary") => `<a href="#${anchor
 export const points = amount => tag(`<span class="price-flow">${amount} 幸運幣</span>`, "gold");
 export const pageHead = (kicker, title, copy) => `<section class="page-head"><span class="kicker">${kicker}</span><h1>${title}</h1><p>${copy}</p></section>`;
 
-export function modal(title, badge, summary, content) {
+export function modal(title, badge, summary, content, { variant = "", showCloseFooter = true, descriptionId } = {}) {
   if (!dialog.open) trigger = document.activeElement;
+  dialog.dataset.variant = variant;
+  if (descriptionId) dialog.setAttribute("aria-describedby", descriptionId);
+  else dialog.removeAttribute("aria-describedby");
   dialog.innerHTML = `<div class="modal">
     <div class="modal-head"><div>${badge}<h2 id="dialog-title" tabindex="-1">${title}</h2>${summary ? `<p class="hint">${summary}</p>` : ""}</div>
     <button type="button" class="icon-button close" data-action="close" aria-label="關閉視窗">${icon("close")}</button></div>
     ${content}<p class="modal-status" role="status" aria-live="polite"></p>
-    <footer class="modal-footer">${button("close", "關閉視窗", "secondary", { glyph: "close" })}</footer>
+    ${showCloseFooter ? `<footer class="modal-footer">${button("close", "關閉視窗", "secondary", { glyph: "close" })}</footer>` : ""}
   </div>`;
   dialog.classList.toggle("task-dialog", Boolean(dialog.querySelector(".modal > :is(.steps, form[data-form='report'])")));
   if (!dialog.open) dialog.showModal();
