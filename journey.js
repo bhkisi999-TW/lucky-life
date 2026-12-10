@@ -190,9 +190,9 @@ function seed(j, now, plan) {
 function preset(j, name, now) {
   if (!PRESETS.includes(name)) throw new Error("找不到這份示範資料。");
   const role = j.role;
-  // Demo 現場先寫的 M05 作品（非示範資料）：載入完整示範時保留，讓它也算進培訓單位的數字
+  // Demo 現場先寫的作品（任何技能、非示範資料）：載入完整示範時保留，讓它也算進培訓單位的數字
   const keepLive = ["submitted", "full", "tester", "collected"].includes(name);
-  const live = keepLive ? j.submissions.filter(x => x.taskId === "m05" && !x.demo) : [];
+  const live = keepLive ? j.submissions.filter(x => !x.demo) : [];
   Object.assign(j, newJourney(), { role });
   if (name === "one") seed(j, now, [["m04", 15]]);
   if (name === "two") seed(j, now, [["m04", 30]]);
@@ -210,12 +210,13 @@ function preset(j, name, now) {
     j.collection = Object.keys(COLLECTIBLES).map(id => ({ id, at: now - 1800e3, equipped: !EQUIP_GROUPS.some(g => g.includes(id) && g[0] !== id) }));
   }
   if (live.length) {
-    // 現場作品放回去；示範的 M05 同分鐘版本讓位，不同分鐘版本則當作「升級」另存
-    const liveMinutes = new Set(live.map(x => Number(x.minutes)));
-    j.submissions = j.submissions.filter(x => x.taskId !== "m05" || !liveMinutes.has(Number(x.minutes)));
-    for (const x of j.submissions) if (x.taskId === "m05" && Number(x.minutes) === 30 && !x.id.endsWith(":30")) x.id += ":30";
+    // 現場作品放回去；示範的同技能同分鐘版本讓位，不同分鐘版本則當作「升級」另存
+    const same = (x, y) => x.taskId === y.taskId && Number(x.minutes) === Number(y.minutes);
+    const liveTasks = new Set(live.map(x => x.taskId));
+    j.submissions = j.submissions.filter(x => !live.some(l => same(l, x)));
+    for (const x of j.submissions) if (liveTasks.has(x.taskId) && Number(x.minutes) === 30 && !x.id.endsWith(":30")) x.id += ":30";
     j.submissions.push(...live);
-    if (!j.done.includes("m05")) j.done.push("m05");
+    for (const id of liveTasks) if (!j.done.includes(id)) j.done.push(id);
   }
   j.done = [...new Set(j.done)];
 }

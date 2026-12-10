@@ -575,3 +575,26 @@ test("現場寫的 M05（15 分鐘版）載入完整示範後保留，也算進�
   J(s, "preset", { name: "zero" });
   assert.equal(s.journey.submissions.length, 0);
 });
+
+test("任何技能現場寫的作品（例如 M02）載入完整示範後都會保留；全收集示範也一樣", () => {
+  for (const name of ["tester", "collected"]) {
+    const s = newState(); J(s, "role", { role: "student" });
+    submit(s, "m02", 15, { before: "60", after: "15" });
+    J(s, "preset", { name });
+    const m02 = s.journey.submissions.filter(x => x.taskId === "m02");
+    assert.equal(m02.length, 2, `${name}：現場 15 分鐘版＋示範 30 分鐘升級版`);
+    assert.ok(m02.some(x => Number(x.minutes) === 15 && !x.demo && x.fields.before === "60"));
+    assert.equal(new Set(s.journey.submissions.map(x => x.id)).size, s.journey.submissions.length);
+    assert.equal(s.journey.submissions.filter(x => x.taskId === "m05").length, 1, "其他技能仍是示範資料");
+    const d = selectTrainerDashboard(s);
+    assert.equal(d.totals.minutes, 180);
+    assert.equal(d.work.find(x => x.skillId === TASKS.m02.skillId).before, 60);
+  }
+  // 現場寫的是 30 分鐘版：直接取代示範的同一份
+  const t = newState(); J(t, "role", { role: "student" });
+  submit(t, "m02", 30, { before: "80", after: "30" });
+  J(t, "preset", { name: "tester" });
+  const m = t.journey.submissions.filter(x => x.taskId === "m02");
+  assert.equal(m.length, 1);
+  assert.equal(m[0].fields.before, "80");
+});
