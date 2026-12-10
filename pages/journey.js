@@ -208,7 +208,7 @@ function confirmPreset(name) {
        <strong>${clearing ? "將清除這台裝置的示範進度" : "將取代這台裝置的示範進度"}</strong>
        <p>目前已點亮 ${done.length}／${TRACK.units.length} 項技能、${submissions.length} 份作品、${collection.length} 件收藏。</p>
      </div>
-     <div class="actions preset-guide-actions">${button("close", "取消", "secondary")}${button("journey-preset-confirm", clearing ? "確認清除" : "確定載入", "primary", { id: name })}</div>`,
+     <div class="actions preset-guide-actions">${button("journey-preset-confirm", clearing ? "確認清除" : "確定載入", "primary", { id: name })}${button("close", "取消", "secondary")}</div>`,
     { variant: "preset-guide", showCloseFooter: false, descriptionId: "preset-guide-warning" });
 }
 async function applyPreset(name) {
