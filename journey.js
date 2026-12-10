@@ -50,6 +50,8 @@ export const SLOT_NAMES = { room: "小屋擺設", fox: "狐狸穿戴", rug: "地
 // 扭蛋規則：練習時間累積，每滿 15 分鐘解鎖 1 次抽取；每個技能最多算 30 分鐘，六個技能最多 180 分鐘＝12 次抽取。
 // 抽取池是 12 件（擺飾 7、穿戴 5），每次從「還沒拿到」的裡面等機率隨機抽；
 // 另外 4 件（觀察盆栽、兩張地毯、星夜小屋）不用抽，完成第 1、2、4、6 個技能時直接解鎖。
+// 成果發表展示：第一次抽扭蛋固定抽到的收藏
+export const FIRST_DRAW_PRIZE = "blue-cape";
 export const GACHA = { cellMinutes: 15, drawMinutes: 15, cells: 12, draws: 12, perSkillMax: 30 };
 
 const CLIENT = "練習用模擬資料";
@@ -298,7 +300,9 @@ export function applyJourney(state, input, now = Date.now()) {
       const pool = Object.values(COLLECTIBLES).filter(c => c.source === "draw" && !j.collection.some(o => o.id === c.id)).map(c => c.id);
       if (!pool.length) throw new Error("可抽取的收藏已全部集齊。");
       const roll = Number.isFinite(input.roll) && input.roll >= 0 && input.roll < 1 ? input.roll : seeded(`${STUDENT.id}:${e.id}`)();
-      const result = pool.includes(j.nextPrize) ? j.nextPrize : pool[Math.floor(roll * pool.length)];
+      // 成果發表展示規則：整場第一次抽（還沒有任何已使用的抽取資格）一定是藍色披風，之後的抽取照原本等機率隨機
+      const firstDraw = !j.eligibilities.some(x => x.usedAt) && pool.includes(FIRST_DRAW_PRIZE);
+      const result = pool.includes(j.nextPrize) ? j.nextPrize : firstDraw ? FIRST_DRAW_PRIZE : pool[Math.floor(roll * pool.length)];
       j.nextPrize = null;
       e.usedAt = now;
       e.resultId = result;

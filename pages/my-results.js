@@ -73,9 +73,12 @@ const FOX_HAT = { "forest-beret": ["green-beret.webp", 640, 408, "left:37%;top:1
 const RUGS = ["rug-purple", "rug-navy"];
 // 彩蛋：穿藍色披風時點一下狐狸，換成開心眼 1 秒並跳一下（純裝飾，不記錄、不影響任何資料）
 let eggTimer;
+let eggSeen = false; // 「點我一下」氣泡：點過一次就不再出現（只記在這次開啟的頁面，不寫入資料）
 document.addEventListener("click", event => {
   const fox = event.target.closest?.(".mr-room-fox[data-egg]");
   if (!fox) return;
+  eggSeen = true;
+  fox.querySelector(".mr-egg-bubble")?.remove();
   clearTimeout(eggTimer);
   fox.classList.remove("is-happy");
   void fox.offsetWidth; // 連點時讓跳躍動畫重新開始
@@ -96,7 +99,7 @@ function foxRoom(decorations) {
   const names = equipped.map(d => escape(d.name)).join("、");
   const hat = hatId ? FOX_HAT[hatId] : null;
   const egg = bodyId === "blue-cape";
-  const fox = `<span class="mr-room-fox mr-fox-box"${egg ? " data-egg" : ""} aria-hidden="true"><img class="mr-fox-img" src="img/journey/${bodyId ? FOX_BODY[bodyId] : "fox-base.webp"}" alt="" width="1024" height="1024">${egg ? `<img class="mr-fox-img mr-fox-happy" src="img/journey/fox-cape-happy.webp" alt="" width="1024" height="1024">` : ""}${hat ? `<img class="mr-hat" src="img/journey/${hat[0]}" alt="" width="${hat[1]}" height="${hat[2]}" style="${hat[3]}">` : ""}</span>`;
+  const fox = `<span class="mr-room-fox mr-fox-box"${egg ? " data-egg" : ""} aria-hidden="true"><img class="mr-fox-img" src="img/journey/${bodyId ? FOX_BODY[bodyId] : "fox-base.webp"}" alt="" width="1024" height="1024">${egg ? `<img class="mr-fox-img mr-fox-happy" src="img/journey/fox-cape-happy.webp" alt="" width="1024" height="1024">${eggSeen ? "" : `<span class="mr-egg-bubble">點我一下 ✦</span>`}` : ""}${hat ? `<img class="mr-hat" src="img/journey/${hat[0]}" alt="" width="${hat[1]}" height="${hat[2]}" style="${hat[3]}">` : ""}</span>`;
   return `<div class="mr-room" data-body="${bodyId ?? ""}" data-hat="${hatId ?? ""}" data-rug="${rugId ?? ""}" data-bg="${starry ? "starry" : "default"}" role="img" aria-label="狐狸的小屋${equipped.length ? `，已使用${names}` : "，尚未擺放收藏"}">
     <p class="mr-room-fallback"><span class="ld">小屋圖片載入中…</span><span class="bk">小屋圖片暫時載入不了。請重新整理頁面；你的收藏仍保留在下方，可照常擺放。</span></p>
     <img class="mr-room-bg" src="${starry ? ROOM_BG_STARRY : ROOM_BG}" alt="" width="1586" height="992">
@@ -108,11 +111,11 @@ function foxRoom(decorations) {
   </div>`;
 }
 
-const workCard = s => `<li class="mr-work" data-work="${escape(s.id)}"><span class="jl-icon-box" aria-hidden="true">${icon("list")}</span>
-  <div class="mr-work-copy"><div class="mr-work-top"><h3>${escape(s.title)}</h3><span class="jl-pill">${escape(s.skillName)}・${s.minutes} 分鐘版</span></div>
-  ${s.summary ? `<p>${escape(s.summary)}</p>` : `<p class="mr-work-none">查看完整練習內容</p>`}
-  <div class="mr-work-meta"><span class="jl-status">${icon("check")}已提交</span><time datetime="${escape(s.submittedAt)}">${fmtDate.format(new Date(s.submittedAt))}</time></div></div>
-  <div class="mr-work-actions">${button("journey-view-work", "查看作品", "secondary", { id: escape(s.id) })}${button("journey-card", "查看 AI Skill 卡", "ghost", { id: escape(s.taskId) })}</div></li>`;
+const workCard = s => `<li class="mr-work" data-work="${escape(s.id)}"><div class="mr-work-body"><span class="jl-icon-box" aria-hidden="true">${icon("list")}</span>
+  <div class="mr-work-copy"><div class="mr-work-kick"><span class="mr-new">剛提交</span><span class="jl-pill">${escape(s.skillName)}・${s.minutes} 分鐘版</span></div><h3>${escape(s.title)}</h3>
+  ${s.summary ? `<p>${escape(s.summary)}</p>` : `<p class="mr-work-none">查看完整練習內容</p>`}</div></div>
+  <div class="mr-work-foot"><div class="mr-work-meta"><span class="jl-status">${icon("check")}已提交</span><time datetime="${escape(s.submittedAt)}">${fmtDate.format(new Date(s.submittedAt))}</time></div>
+  <div class="mr-work-actions">${button("journey-view-work", "查看作品", "primary", { id: escape(s.id) })}${button("journey-card", "查看 AI Skill 卡", "secondary", { id: escape(s.taskId) })}</div></div></li>`;
 
 function parts(vm) {
   const { submissions, tree, collection, eligibility, progress, milestone, practice, impact: im, badges, records } = vm;
@@ -125,8 +128,8 @@ function parts(vm) {
     : `<div class="mr-empty"><span class="jl-icon-box" aria-hidden="true">${icon("list")}</span><div><h3>完成並提交第一份練習後，作品會出現在這裡</h3><p>從一個工作情境開始，留下你的第一份成果。</p></div>${go}</div>`;
   const sorted = [...collection.items].sort((a, b) => Number(b.owned) - Number(a.owned)); // 已取得的排前面
   const items = sorted.map(i => `<li class="mr-item ${i.owned ? "owned" : "unowned"}" data-collectible="${escape(i.id)}"${filter !== "all" && i.slot !== filter ? " hidden" : ""}>
-    <div class="mr-item-art">${art(i.id)}${!i.owned ? `<span class="mr-item-lock">${icon("lock")}尚未取得</span>` : ""}</div>
-    <div class="mr-item-copy"><h3>${escape(i.name)}</h3><p>${SLOT_NAMES[i.slot] ?? "小屋擺設"}</p><span class="jl-item-state">${i.owned ? i.equipped ? (i.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用" : i.source === "unlock" ? `完成 ${i.unlockSkills} 個技能後解鎖` : "用扭蛋抽取"}</span></div>
+    <div class="mr-item-art">${art(i.id)}${i.id === "blue-cape" ? `<span class="mr-egg-badge">✦ 隱藏互動</span>` : ""}${!i.owned ? `<span class="mr-item-lock">${icon("lock")}尚未取得</span>` : ""}</div>
+    <div class="mr-item-copy"><h3>${escape(i.name)}</h3><p>${SLOT_NAMES[i.slot] ?? "小屋擺設"}</p>${i.id === "blue-cape" ? `<p class="mr-egg-hint">穿上後點狐狸有驚喜</p>` : ""}<span class="jl-item-state">${i.owned ? i.equipped ? (i.slot === "fox" ? "狐狸已穿上" : "已擺放在小屋") : "已收藏，尚未使用" : i.source === "unlock" ? `完成 ${i.unlockSkills} 個技能後解鎖` : "用扭蛋抽取"}</span></div>
     ${i.owned ? button("journey-equip", i.slot === "fox" ? (i.equipped ? "脫下" : "讓狐狸穿上") : (i.equipped ? "從小屋收起" : "擺放到小屋"), i.equipped ? "secondary" : "primary", { id: escape(i.id) }) : `<span class="mr-locked-label">${icon("lock")}未收藏</span>`}</li>`).join("");
   // 里程碑扭蛋：抽取入口只在這裡。每格 15 分鐘，兩格一顆，三顆對應三件收藏
   const status = milestone.allOwned ? "扭蛋已全部抽完"
