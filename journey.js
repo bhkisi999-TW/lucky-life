@@ -182,7 +182,7 @@ function seed(j, now, plan) {
   plan.forEach(([unitId, minutes], i) => {
     const task = TASKS[unitId];
     const fields = Object.fromEntries(task.fields.filter(d => visible(d, minutes)).map(d => [d.key, demoOf(task, minutes)[d.key]]));
-    j.submissions.push(makeSubmission(task, clean(task, { ...fields, checked: true }), minutes, now - (plan.length - i + 1) * 3600e3));
+    j.submissions.push(makeSubmission(task, clean(task, { ...fields, checked: true }), minutes, now - (plan.length - i + 1) * 3600e3, { demo: true }));
     j.done.push(unitId);
   });
   unlockMilestones(j, now - 1800e3);
@@ -190,6 +190,9 @@ function seed(j, now, plan) {
 function preset(j, name, now) {
   if (!PRESETS.includes(name)) throw new Error("找不到這份示範資料。");
   const role = j.role;
+  // Demo 現場先寫的 M05 作品（非示範資料）：載入完整示範時保留，讓它也算進培訓單位的數字
+  const keepLive = ["submitted", "full", "tester", "collected"].includes(name);
+  const live = keepLive ? j.submissions.filter(x => x.taskId === "m05" && !x.demo) : [];
   Object.assign(j, newJourney(), { role });
   if (name === "one") seed(j, now, [["m04", 15]]);
   if (name === "two") seed(j, now, [["m04", 30]]);
@@ -206,6 +209,15 @@ function preset(j, name, now) {
     j.eligibilities.forEach((e, i) => { e.usedAt = now - 1800e3 + i; e.resultId = drawIds[i]; });
     j.collection = Object.keys(COLLECTIBLES).map(id => ({ id, at: now - 1800e3, equipped: !EQUIP_GROUPS.some(g => g.includes(id) && g[0] !== id) }));
   }
+  if (live.length) {
+    // 現場作品放回去；示範的 M05 同分鐘版本讓位，不同分鐘版本則當作「升級」另存
+    const liveMinutes = new Set(live.map(x => Number(x.minutes)));
+    j.submissions = j.submissions.filter(x => x.taskId !== "m05" || !liveMinutes.has(Number(x.minutes)));
+    for (const x of j.submissions) if (x.taskId === "m05" && Number(x.minutes) === 30 && !x.id.endsWith(":30")) x.id += ":30";
+    j.submissions.push(...live);
+    if (!j.done.includes("m05")) j.done.push("m05");
+  }
+  j.done = [...new Set(j.done)];
 }
 
 function makeSubmission(task, fields, minutes, now, opts = {}) {
@@ -222,6 +234,7 @@ function makeSubmission(task, fields, minutes, now, opts = {}) {
     fields,
     checks: checklistOf(task, minutes, fields).map(c => ({ text: c.text, status: c.status, problems: c.problems })),
     submittedAt: now,
+    ...(opts.demo ? { demo: true } : {}),
   };
 }
 
@@ -537,7 +550,9 @@ export function selectTrainerDashboard(state) {
   const total = skills.length;
   const auto = sum("pass") + sum("warn");
   // 前後工時：只用學員自己填的「原本需要」與「AI 協作後預估」分鐘（尚未經培訓單位驗證）；兩個都有填的作品才計入，負節省保留
-  const work = j.submissions.map(x => ({ id: x.id, code: x.code, title: x.title, skillId: x.skillId, before: Number(x.fields?.before), after: Number(x.fields?.after) }))
+  const pick = new Map();
+  for (const x of j.submissions) { const o = pick.get(x.skillId); if (!o || (o.demo && !x.demo) || (o.demo === x.demo && x.minutes > o.minutes)) pick.set(x.skillId, x); }
+  const work = [...pick.values()].map(x => ({ id: x.id, code: x.code, title: x.title, skillId: x.skillId, before: Number(x.fields?.before), after: Number(x.fields?.after) }))
     .filter(r => r.before > 0 && r.after >= 0 && Number.isFinite(r.after));
   const beforeSum = work.reduce((a, r) => a + r.before, 0);
   const savedMin = work.reduce((a, r) => a + (r.before - r.after), 0);

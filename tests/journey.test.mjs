@@ -554,3 +554,24 @@ test("培訓成效儀表板：前後工時只算學員自填的兩個分鐘都�
   assert.ok(d.work.every(r => r.before > 0 && Number.isFinite(r.after)));
   assert.equal(selectTrainerDashboard(newState()).totals.saveRate, null, "沒有資料不顯示節省率");
 });
+
+test("現場寫的 M05（15 分鐘版）載入完整示範後保留，也算進培訓儀表板，不重複計工時", () => {
+  const s = newState(); J(s, "role", { role: "student" });
+  submit(s, "m05", 15, { before: "100", after: "20" });
+  J(s, "preset", { name: "tester" });
+  const live = s.journey.submissions.filter(x => x.taskId === "m05");
+  assert.equal(live.length, 2, "現場 15 分鐘版＋示範 30 分鐘升級版");
+  assert.ok(live.some(x => Number(x.minutes) === 15 && !x.demo && x.fields.before === "100"), "現場作品原樣保留");
+  assert.equal(new Set(s.journey.submissions.map(x => x.id)).size, s.journey.submissions.length, "id 不重複");
+  assert.equal(s.journey.done.filter(x => x === "m05").length, 1);
+  const d = selectTrainerDashboard(s);
+  assert.equal(d.totals.minutes, 180, "每個技能最多 30 分鐘，仍是 180");
+  const w = d.work.filter(x => x.skillId === TASKS.m05.skillId);
+  assert.equal(w.length, 1, "同一技能的工時只算一次");
+  assert.equal(w[0].before, 100, "用現場作品的自填工時");
+  // 沒有現場作品時行為不變；清除仍會全部清掉
+  const t = newState(); J(t, "preset", { name: "tester" });
+  assert.equal(t.journey.submissions.filter(x => x.taskId === "m05").length, 1);
+  J(s, "preset", { name: "zero" });
+  assert.equal(s.journey.submissions.length, 0);
+});
