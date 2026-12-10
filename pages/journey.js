@@ -45,6 +45,9 @@ registerNav(current => {
   if (!nav) return;
   nav.innerHTML = (NAV[r]?.() ?? []).map(([href, label, glyph, view]) =>
     `<a href="#${href}" data-view="${view}"${current === view ? ' aria-current="page"' : ""}>${icon(glyph)}${label}</a>`).join("");
+  // 「載入全收集示範」是給學員看小屋與收藏用的，培訓單位身分不顯示
+  const collected = document.querySelector('[data-action="journey-demo-collected"]');
+  if (collected) collected.hidden = !DEMO_TOOLS || r === "trainer";
   const chip = document.querySelector("#role-chip");
   if (chip) chip.innerHTML = `${icon("users")}<span>${r === "trainer" ? "培訓單位" : r === "student" ? "學員 01" : "選擇身分"}</span><small>切換</small>`;
 });
