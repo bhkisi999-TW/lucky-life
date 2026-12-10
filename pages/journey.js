@@ -44,7 +44,7 @@ registerNav(current => {
   const nav = document.querySelector("#main-nav");
   if (!nav) return;
   nav.innerHTML = (NAV[r]?.() ?? []).map(([href, label, glyph, view]) =>
-    `<a href="#${href}" data-view="${view}"${current === view ? ' aria-current="page"' : ""}>${icon(glyph)}${label}</a>`).join("");
+    `<a href="#${href}" data-view="${view}"${current === view || (view === "cards" && current === "card") ? ' aria-current="page"' : ""}>${icon(glyph)}${label}</a>`).join("");
   // 「載入全收集示範」是給學員看小屋與收藏用的，培訓單位身分不顯示
   const collected = document.querySelector('[data-action="journey-demo-collected"]');
   if (collected) collected.hidden = !DEMO_TOOLS || r === "trainer";
