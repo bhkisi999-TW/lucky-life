@@ -67,6 +67,10 @@ body:has(.jl-student) #toast { color: #fff; background: #332a43; border-color: #
 .sh-unit-name small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 2px; }
 .sh-unit-state { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .sh-unit.done .sh-unit-state { color: #426544; }
+.sh-progress-units { margin: 4px 0 8px; }
+.sh-progress-units .sh-unit { padding: 14px 0; }
+.sh-progress-units .sh-unit:last-child { border-bottom: 0; }
+.sh-progress-units .sh-unit-name { font-size: 15px; min-width: 0; }
 .sh-duration { color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 7px; }
 .sh-progress-number { display: flex; align-items: baseline; flex-wrap: wrap; gap: 15px; margin: 14px 0 10px; }
 .sh-progress-number strong { font-family: var(--font-num); font-size: 40px; line-height: 1.3; color: var(--jl-purple); }
@@ -182,11 +186,6 @@ body:has(.jl-student) #toast { color: #fff; background: #332a43; border-color: #
 @media (max-width: 640px) { .sh-unit.go .sh-unit-state { display: inline-block; padding: 4px 10px; font-size: 12px; } .sh-unit-link { gap: 10px; } }
 
 /* 進度摘要（取代重複的技能清單）與版本說明 */
-.sh-chips { list-style: none; margin: 14px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.sh-chip { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, #e3dff0); font-size: .8125rem; color: var(--muted); background: #fff; }
-.sh-chip b { color: var(--ink, #241d3a); }
-.sh-chip.lit { border-color: #8d6cd9; background: #f3edff; color: #4a2fa0; }
-.sh-chip.lit span::before { content: "✓ "; }
 .sh-versions { margin: 8px 0 0; padding-left: 1.1em; font-size: .875rem; color: var(--muted); display: grid; gap: 4px; }
 .sh-versions strong { color: inherit; }
 

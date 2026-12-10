@@ -53,7 +53,10 @@ export function studentHomeView(vm) {
       <div class="sh-progress-number"><strong>${track.doneCount}<span>／${track.total}</span></strong><span>個技能已完成</span></div>
       <div class="sh-bar" role="progressbar" aria-label="單元完成進度" aria-valuenow="${track.percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(0, Math.min(100, track.percent))}%"></i></div>
       <div class="sh-progress-meta"><span>${track.percent}% 完成</span><span>${submissions.length} 份作品</span></div>
-      <ul class="sh-chips" aria-label="六個技能的完成狀況">${skills.map(s => `<li class="sh-chip ${s.lit ? "lit" : ""}"><b>${escape(s.code)}</b><span>${s.lit ? "已點亮" : s.status === "progress" ? "進行中" : "未點亮"}</span></li>`).join("")}</ul>
+      <ol class="sh-units sh-progress-units" aria-label="六個技能的完成狀況">${skills.map(k => `<li class="sh-unit ${k.lit ? "done" : k.status === "progress" ? "current" : "locked"}">
+        <span class="sh-unit-no" aria-hidden="true">${k.lit ? icon("check") : icon(k.status === "progress" ? "list" : "lock")}</span>
+        <span class="sh-unit-name">${escape(k.name)}<small>${escape(k.code)}</small></span>
+        <span class="sh-unit-state">${k.lit ? "已點亮" : k.status === "progress" ? "進行中" : k.status === "soon" ? "即將開放" : "未點亮"}</span></li>`).join("")}</ol>
       ${link("my-results", `查看我的成果 ${icon("external")}`, "text")}
     </aside></div>
     <section class="jl-panel sh-method" aria-labelledby="sh-method-title"><div><h2 id="sh-method-title">學習成果，成為工作方法</h2><p>完成練習後，把做法存成可重複使用的 Skill，成果會留在「我的成果」。</p></div>${link("my-results", "查看我的成果", "secondary")}</section>
