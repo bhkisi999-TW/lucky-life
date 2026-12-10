@@ -342,23 +342,22 @@ html body dialog[data-variant="preset-guide"] .preset-guide-actions .btn.seconda
   border-color: #006264;
   color: #fff;
 }
-/* 只在抽到收藏的結果視窗繪製彩虹外框。 */
-dialog[open]:has(.jr-prize) { border: 3px solid #a38ce8; }
+/* 抽到收藏的結果視窗與「扭蛋滾動中」視窗：柔和彩虹外框（和里程碑扭蛋卡片同色），10 秒一圈 */
+dialog[open]:has(:is(.jr-prize, .draw-modal)) { border: 3px solid #a38ce8; }
 @supports (background: conic-gradient(red, blue)) {
-  dialog[open]:has(.jr-prize) {
+  dialog[open]:has(:is(.jr-prize, .draw-modal)) {
     border-color: transparent;
     background: var(--modal-sheen) padding-box, var(--modal-fill) padding-box,
       linear-gradient(#1b152b, #1b152b) padding-box,
       conic-gradient(from var(--crystal-border-angle),
-        #dc418c 0%, #f68835 13%, #edbd36 25%, #70ad46 37%, #00aeb4 49%,
-        #328de3 62%, #9164df 76%, #dc418c 89%, #fff5c2 94%, #dc418c 100%) border-box;
+        #8ff7e4, #c3b0ff, #ff9ad6, #ffc98a, #8ff7e4) border-box;
   }
   @media (prefers-reduced-motion: no-preference) {
-    dialog[open]:has(.jr-prize) { animation: cta-edge-flow 3.8s linear infinite; }
+    dialog[open]:has(:is(.jr-prize, .draw-modal)) { animation: cta-edge-flow 10s linear infinite; }
   }
 }
 @media (forced-colors: active) {
-  dialog[open]:has(.jr-prize) { border-color: CanvasText; animation: none; }
+  dialog[open]:has(:is(.jr-prize, .draw-modal)) { border-color: CanvasText; animation: none; }
 }
 
 /* 卡片裡的按鈕、標籤、圖示 */
