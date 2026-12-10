@@ -44,7 +44,7 @@ registerNav(current => {
   const nav = document.querySelector("#main-nav");
   if (!nav) return;
   nav.innerHTML = (NAV[r]?.() ?? []).map(([href, label, glyph, view]) =>
-    `<a href="#${href}" data-view="${view}"${current === view ? ' aria-current="page"' : ""}>${icon(glyph)}${label}</a>`).join("");
+    `<a href="#${href}" data-view="${view}"${current === view || (view === "cards" && current === "card") ? ' aria-current="page"' : ""}>${icon(glyph)}${label}</a>`).join("");
   const chip = document.querySelector("#role-chip");
   if (chip) chip.innerHTML = `${icon("users")}<span>${r === "trainer" ? "培訓單位" : r === "student" ? "學員 01" : "選擇身分"}</span><small>切換</small>`;
 });
