@@ -310,3 +310,17 @@
 @media (prefers-reduced-motion: no-preference) { .jr-secret { animation: jr-secret-glow 2.2s ease-in-out infinite; } }
 @keyframes jr-secret-glow { 50% { box-shadow: 0 0 0 4px #ffa6e633, 0 0 28px #ff9be7aa, inset 0 0 16px #ff8fd855; } }
 @media (max-width: 360px) { .jr-secret { font-size: 14px; gap: 6px; padding-inline: 8px; } }
+
+/* 里程碑扭蛋卡片：彩虹流光框（慢速旋轉；系統設為「減少動態效果」時變成靜態） */
+@property --mr-ms-angle { syntax: "<angle>"; inherits: false; initial-value: 210deg; }
+.mr-milestone { position: relative; isolation: isolate; }
+.mr-milestone::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; padding: 3px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--mr-ms-angle), #8ff7e4, #c3b0ff, #ff9ad6, #ffc98a, #8ff7e4);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mr-milestone::before { animation: mr-ms-spin 6s linear infinite; }
+}
+@keyframes mr-ms-spin { to { --mr-ms-angle: 570deg; } }
