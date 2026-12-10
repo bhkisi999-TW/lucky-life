@@ -365,3 +365,53 @@ index abf3a44..6ba8680 100644
          <ol class="mr-slots" aria-label="扭蛋進度：每 15 分鐘抽 1 顆，共 12 顆">${milestone.slots.map(slotCard).join("")}</ol>
          <p class="mr-ms-meta">累計 ${milestone.totalMinutes}／${milestone.maxMinutes} 分鐘・已取得 ${progress.collection.owned}／${progress.collection.total} 件收藏<br>每 15 分鐘抽 1 顆，12 顆全抽到就集滿；另有 4 件在完成技能時直接解鎖。</p>${mAction}</div>
 ```
+
+### 換裝列調整：小屋放回原本大小（負責人指示）
+
+- 原因：小屋縮小後（最寬 680px），和下方扭蛋框不同寬，整頁看起來不一致。
+- 改法：`css/my-results.css` 拿掉 `.fox-house .mr-home-room` 的 `max-width`／`margin-inline`／`width`，只留 `min-width: 0`。換裝列本身不變。已直接改在本分支。
+- 實測（1512×812）：小屋 1148×765，和扭蛋框同寬；沒有橫向捲動。測試 41 項通過。
+- 取捨：這個視窗高度下，小屋和飾品卡無法同時完整入鏡；往下捲到換裝列時，仍看得到小屋下半部與狐狸。
+
+### 需求清單（給整合窗口）：示範資料確認視窗
+
+負責人回報：
+1. 標題「載入示範資料？」在狐狸小屋等頁面是白字，看不到。
+2. 「確定載入」應該在左邊（「取消」在右邊）。
+
+原因：`student-home.css` 與深色主題的規則優先度較高，蓋掉了 `theme.css` 裡這個視窗自己的配色。
+
+改法（`pages/journey.js` 換按鈕順序；`css/theme.css` 提高優先度，恢復原本設計的青綠色確定鈕、米色取消鈕）。已在 main 的暫存副本試過：學員首頁與狐狸小屋顯示一致，測試 42 項通過。
+
+```diff
+diff --git a/css/theme.css b/css/theme.css
+index ba80a54..06a481f 100644
+--- a/css/theme.css
++++ b/css/theme.css
+@@ -321,6 +321,12 @@ dialog[data-variant="preset-guide"] .btn.primary { background: var(--guide-teal)
+ dialog[data-variant="preset-guide"] :is(.close, .btn):focus-visible { outline: 2px solid #006264; outline-offset: 2px; }
+ dialog[data-variant="preset-guide"] :is(.close, .btn.secondary):hover { background: #ebe0d1; }
+ dialog[data-variant="preset-guide"] .btn.primary:hover { background: #004b4d; }
++/* 其他頁面的深色／白色規則會蓋掉本視窗配色，這裡提高優先度 */
++html body dialog[data-variant="preset-guide"] .modal-head h2 { color: var(--guide-ink); text-shadow: none; }
++html body dialog[data-variant="preset-guide"] .preset-guide-actions .btn.primary { background: var(--guide-teal); color: #fff; border-color: var(--guide-teal); }
++html body dialog[data-variant="preset-guide"] .preset-guide-actions .btn.primary:hover { background: #004b4d; }
++html body dialog[data-variant="preset-guide"] .preset-guide-actions .btn.secondary { background: #f5ebde; color: var(--guide-ink); border-color: #d4c2ab; }
++html body dialog[data-variant="preset-guide"] .preset-guide-actions .btn.secondary:hover { background: #ebe0d1; }
+ @media (max-width: 430px) {
+   dialog[data-variant="preset-guide"] .modal { grid-template-columns: 54px minmax(0, 1fr); gap: 12px; }
+   dialog[data-variant="preset-guide"] .modal-head { grid-column: 1 / -1; }
+diff --git a/pages/journey.js b/pages/journey.js
+index aa933bc..69e4f40 100644
+--- a/pages/journey.js
++++ b/pages/journey.js
+@@ -208,7 +208,7 @@ function confirmPreset(name) {
+        <strong>${clearing ? "將清除這台裝置的示範進度" : "將取代這台裝置的示範進度"}</strong>
+        <p>目前已點亮 ${done.length}／${TRACK.units.length} 項技能、${submissions.length} 份作品、${collection.length} 件收藏。</p>
+      </div>
+-     <div class="actions preset-guide-actions">${button("close", "取消", "secondary")}${button("journey-preset-confirm", clearing ? "確認清除" : "確定載入", "primary", { id: name })}</div>`,
++     <div class="actions preset-guide-actions">${button("journey-preset-confirm", clearing ? "確認清除" : "確定載入", "primary", { id: name })}${button("close", "取消", "secondary")}</div>`,
+     { variant: "preset-guide", showCloseFooter: false, descriptionId: "preset-guide-warning" });
+ }
+ async function applyPreset(name) {
+```
