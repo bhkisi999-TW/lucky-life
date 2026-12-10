@@ -175,24 +175,49 @@ registerActions({
 
 // ---------------------------------------------------------------- 驗收工具（只在示範預覽，開關在 demo-config.js）
 const PRESET_INFO = {
-  zero: ["清除本次示範", "回到第一次使用的學員：沒有進度、作品、收藏，也沒有抽取資格。", null, "已清除，回到 0／6，第一次使用的狀態。"],
-  collected: ["載入全收集示範", "六個技能都已提交 30 分鐘版，累計 180 分鐘，12 次抽取都已抽完，16 件收藏全部到手。用來檢查小屋、收藏頁與全部飾品的完整樣子。", "fox-house", "已載入全收集示範：6 份作品、16 件收藏全部到手。"],
-  tester: ["載入預期成果示範", "六個技能都已提交 30 分鐘版，累計 180 分鐘，12 次抽取都還沒抽，已解鎖觀察盆栽、兩張地毯與星夜小屋。可以直接看成果、抽取、擺放收藏，再用右上角切到培訓端看六份作品。", null, "已載入預期成果：6 份作品、12 次抽取尚未使用。"],
+  zero: {
+    summary: "清除本次示範",
+    detail: "回到第一次使用的狀態，清除學習進度、作品、收藏及抽取資格。",
+    completion: "已清除，回到 0／6，第一次使用的狀態。",
+  },
+  collected: {
+    summary: "全收集示範",
+    stats: [[TRACK.units.length, "項技能"], [180, "分鐘"], [Object.keys(COLLECTIBLES).length, "件收藏"]],
+    detail: "所有技能皆完成 30 分鐘版，抽取已全數使用。載入後會前往狐狸小屋。",
+    target: "fox-house",
+    completion: "已載入全收集示範：6 份作品、16 件收藏全部到手。",
+  },
+  tester: {
+    summary: "預期成果示範",
+    stats: [[TRACK.units.length, "項技能"], [180, "分鐘"], [12, "次可抽"]],
+    detail: "所有技能皆完成 30 分鐘版。已解鎖觀察盆栽、兩張地毯與星夜小屋；切換到培訓端可查看六份作品。",
+    completion: "已載入預期成果：6 份作品、12 次抽取尚未使用。",
+  },
 };
 const hasProgress = j => Boolean(j.done.length || j.submissions.length || j.collection.length || j.eligibilities.length || Object.keys(j.flows).length);
 
 function confirmPreset(name) {
-  modal(name === "zero" ? "清除示範資料？" : "載入示範資料？", tag("驗收工具"), PRESET_INFO[name][0],
-    `<p>${PRESET_INFO[name][1]}</p><p class="hint">會取代這台裝置目前的示範進度（點亮 ${state.journey.done.length}／${TRACK.units.length} 個技能、作品 ${state.journey.submissions.length} 份、收藏 ${state.journey.collection.length} 件）。</p>
-     <div class="actions">${button("journey-preset-confirm", name === "zero" ? "確認清除" : "確定載入", "primary", { id: name })}${button("close", "取消", "ghost")}</div>`);
+  const { summary, stats, detail } = PRESET_INFO[name];
+  const clearing = name === "zero";
+  const { done, submissions, collection } = state.journey;
+  const metrics = stats ? `<ul class="preset-guide-stats">${stats.map(([value, label]) => `<li><strong>${value}</strong> ${label}</li>`).join("")}</ul>` : "";
+  modal(clearing ? "清除示範資料？" : "載入示範資料？", "", summary,
+    `<div class="preset-guide-art" aria-hidden="true"><img src="img/journey/fox-base.webp" alt=""></div>
+     <div class="preset-guide-copy">${metrics}<p>${detail}</p></div>
+     <div class="preset-guide-warning" id="preset-guide-warning">
+       <strong>${clearing ? "將清除這台裝置的示範進度" : "將取代這台裝置的示範進度"}</strong>
+       <p>目前已點亮 ${done.length}／${TRACK.units.length} 項技能、${submissions.length} 份作品、${collection.length} 件收藏。</p>
+     </div>
+     <div class="actions preset-guide-actions">${button("close", "取消", "secondary")}${button("journey-preset-confirm", clearing ? "確認清除" : "確定載入", "primary", { id: name })}</div>`,
+    { variant: "preset-guide", showCloseFooter: false, descriptionId: "preset-guide-warning" });
 }
 async function applyPreset(name) {
   // 只有「全收集示範」要帶去狐狸小屋（切到學員身分）；其他示範載入後留在原本的頁面與身分，只更新數字
-  const target = PRESET_INFO[name][2];
+  const { target, completion } = PRESET_INFO[name];
   await mutate({ type: "journey:preset", name });
   if (target) await mutate({ type: "journey:role", role: "student" });
   dialog.close();
   if (target) go(target);
-  say(PRESET_INFO[name][3]);
+  say(completion);
 }
 if (DEMO_TOOLS) document.querySelectorAll("[data-demo-tool]").forEach(el => { el.hidden = false; });
