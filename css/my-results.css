@@ -300,4 +300,9 @@
 .mr-egg-bubble::after { content: ""; position: absolute; right: -6px; bottom: 8px; border: 6px solid transparent; border-left-color: #fff; border-right: 0; }
 @media (prefers-reduced-motion: no-preference) { .mr-egg-bubble { animation: mr-egg-bob 1.6s ease-in-out infinite; } }
 @keyframes mr-egg-bob { 50% { transform: translateY(-4px); } }
-.jr-secret { margin: 8px 0 0; text-align: center; font-size: 14px; color: var(--jl-purple, #514575); background: #f3effa; border-radius: 8px; padding: 8px 12px; }
+/* 抽到披風的「小秘密」提示：粉紫發光框（深色結果視窗）；一行放得下，不斷行；減少動態時不閃 */
+.jr-secret { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px 0 4px; padding: 11px 12px; text-align: center; font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; border: 2px solid #d9a6ff; border-radius: 12px; background: #33215a; box-shadow: 0 0 0 3px #d9a6ff22, 0 0 18px #c58bff88, inset 0 0 12px #ff8fd833; }
+.jr-secret .jr-spark { color: #ffb3e6; }
+@media (prefers-reduced-motion: no-preference) { .jr-secret { animation: jr-secret-glow 2.2s ease-in-out infinite; } }
+@keyframes jr-secret-glow { 50% { box-shadow: 0 0 0 4px #ffa6e633, 0 0 28px #ff9be7aa, inset 0 0 16px #ff8fd855; } }
+@media (max-width: 360px) { .jr-secret { font-size: 14px; gap: 6px; padding-inline: 8px; } }
