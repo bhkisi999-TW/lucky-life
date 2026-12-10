@@ -127,7 +127,8 @@ export function render() {
   const current = view();
   navBuilder?.(current);
   for (const nav of document.querySelectorAll("[data-view]")) {
-    if (nav.dataset.view === current) nav.setAttribute("aria-current", "page");
+    // 單張 AI Skill 卡（card）屬於「工作流程卡」（cards），側欄一樣要亮起來
+    if (nav.dataset.view === current || (nav.dataset.view === "cards" && current === "card")) nav.setAttribute("aria-current", "page");
     else nav.removeAttribute("aria-current");
   }
   const coins = document.querySelector("#header-coins");
